@@ -60,7 +60,7 @@
     "prettier": "^3.9.9",
     "puppeteer-core": "25.13.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.71.1",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^5.0.3"
   }
 }
