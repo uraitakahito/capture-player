@@ -4,6 +4,17 @@
 packages:
   - "docs-site"
 
+# 親の範囲を越えて上げる依存。1 件ごとに、なぜ越えるかと、外す条件を書く。
+overrides:
+  # css-what: GHSA-4x64-245j-54h4・GHSA-2xp8-p559-r942・GHSA-9j36-46c5-8qff (moderate) は 8.1.0 で直る。
+  # docs-site の astro が持つ svgo 4.1.0 (最新) は css-what ^7.0.0 と css-select ^6.0.0 (css-what ^7.0.0)
+  # を要求し、8 に届かない。7 から 8.0.0 の違いは ESM だけになったことで、css-select 6 の CommonJS の
+  # build も Node 22.12 からの require(esm) で読める (Node 26 で svgo を ESM と CommonJS の両方から
+  # 動かし、<style> の選択子が効くのを確かめた。CAPTURE-574)。親の版で絞るので、親が上がれば黙って効かなくなる。
+  # 外す条件: svgo が css-what ^8.1.0 (css-select 7 以上) を要求する版を出したとき。
+  "svgo@4>css-what": "^8.1.0"
+  "css-select@6>css-what": "^8.1.0"
+
 # pnpm audit が見逃してよい勧告。この repo では直せず、届きもしないものだけを置く。
 # **足すなら、なぜ・いつ外すかを一緒に書くこと。**
 auditConfig:
