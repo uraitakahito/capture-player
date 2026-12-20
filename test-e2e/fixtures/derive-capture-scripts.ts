@@ -39,9 +39,14 @@ const swap = (text: string, from: string, to: string, where: string): string => 
   return text.replaceAll(from, to);
 };
 
-const sha256Base32 = (data: Buffer): string => {
-  const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+/**
+ * 計り直した sha256 を、元の欄の値と同じ書き方で書く。BrowserHive は v33.0.0（WARC Profile 1.8.0）まで `=` で埋めない
+ * base32、v34.0.0（WARC Profile 1.9.0）から小文字の 16 進で書く（CAPTURE-367）。元が 16 進なら 16 進、ほかは base32。
+ */
+const sha256Like = (original: string, data: Buffer): string => {
   const bytes = createHash("sha256").update(data).digest();
+  if (/^sha256:[0-9a-f]{64}$/.test(original)) return `sha256:${bytes.toString("hex")}`;
+  const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   let bits = 0;
   let value = 0;
   let out = "";
@@ -105,7 +110,10 @@ const rewriteRecord = (record: Buffer): Buffer | undefined => {
       throw new Error("payload の digest を持つレコードの本文は替えない");
     fixedHead = fixedHead
       .replace(/\r\nContent-Length: \d+/, `\r\nContent-Length: ${String(bodyBytes.length)}`)
-      .replace(/\r\nWARC-Block-Digest: \S+/, `\r\nWARC-Block-Digest: ${sha256Base32(bodyBytes)}`);
+      .replace(
+        /\r\nWARC-Block-Digest: (\S+)/,
+        (_, original: string) => `\r\nWARC-Block-Digest: ${sha256Like(original, bodyBytes)}`,
+      );
   }
   return Buffer.concat([
     Buffer.from(fixedHead, "latin1"),
