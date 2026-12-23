@@ -43,7 +43,8 @@ capture-player の直しには、見え方を変える物があります。Brows
    ```
 4. `upstream/replayweb.page/package.json` の `resolutions`（`portal:../wabac.js`）が残っているかを見て、Node 24 で `corepack yarn install` を流し、`yarn.lock` を進める。
 5. 直しを外した build が、npm のその版の `index.html`・`ui.js`・`sw.js` とバイトまで同じかを比べる（2026-11-12 の v2.5.0 では同じだった）。
-6. `pnpm run check`（`check:upstream` を含む）と、ビューアの build（`NODENV_VERSION=24.15.0 pnpm run build:viewer`）。上流の依存の脆弱性は、`upstream/*/` で `corepack yarn npm audit` を見る（pnpm audit には出ない）。
+6. `pnpm run check`（`check:upstream` を含む）と、ビューアの build（`NODENV_VERSION=24.15.0 pnpm run build:viewer`）。上流の依存の勧告は pnpm audit には出ない。実行時の依存（配る `ui.js`・`sw.js` の元）の勧告は `node scripts/audit-upstream.mjs` で見る（毎日の audit と同じ検査）。build の道具の勧告は、`upstream/*/` で `corepack yarn npm audit` を見る。
+   - `upstream/*/src/` が読み込む package が、その `package.json` の `dependencies` に載っているかも見る。`audit-upstream.mjs` が見るのは `dependencies` から届く物だけで、載っていない物が束に入ると見落とす。
 7. `NOTICE.md` と、この頁（`docs-site/src/content/docs/upstream.md` と `ja/upstream.md`）の版を直す。
 8. **PR は merge commit で入れる（squash しない）。** `git subtree pull` は、前の取り込みの commit の文の `git-subtree-dir:`・`git-subtree-split:` を履歴から探す。squash すると、その文が main から消える。
 9. リリース（minor）の後、capture-ledger の `.upstream/capture-player` を上げる。
