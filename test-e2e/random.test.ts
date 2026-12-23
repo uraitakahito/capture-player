@@ -2,7 +2,7 @@
 // 返すか。見本は test-e2e/fixtures/README.md の「乱数の記録」（BrowserHive v31.1.0 の e2e が撮った本物と、
 // そこから作った 2 本）。
 //
-// 見本の頁は capture-fixtures の /random/pick と /random/bytes。1 回引いた値を 0 … 999999 の数 n にし、
+// 見本のページは capture-fixtures の /random/pick と /random/bytes。1 回引いた値を 0 … 999999 の数 n にし、
 // /random/img/<n>.svg の絵を足して題を `pick <n>` にする。乱数の記録が無ければ wombat の固定の種の Math.random
 // （種は文書の時刻の秒）が値を出す（getRandomValues もそれで埋める）。
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -76,7 +76,7 @@ const frameOf = (page: Page, url: string): Promise<Frame> =>
     `${url} の枠`,
   );
 
-/** 枠の頁が選んだ数と、その絵が出たか */
+/** 枠のページが選んだ数と、その絵が出たか */
 const pickedIn = (frame: Frame): Promise<Picked> =>
   waitFor(
     () =>
@@ -93,7 +93,7 @@ const pickedIn = (frame: Frame): Promise<Picked> =>
           };
         }),
       ),
-    "頁が選んだ数",
+    "ページが選んだ数",
   );
 
 /** 見本を新しい profile で開く */

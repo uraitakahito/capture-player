@@ -31,7 +31,7 @@ export default defineConfig({
         { label: "Overview", translations: { ja: "概要" }, slug: "index" },
         {
           label: "The pages of one capture",
-          translations: { ja: "1 回の取り込みの頁" },
+          translations: { ja: "1 回の取り込みのページ" },
           slug: "pages",
         },
         {

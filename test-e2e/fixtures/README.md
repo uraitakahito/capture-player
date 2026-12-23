@@ -1,6 +1,6 @@
 # e2e の見本
 
-最初の表の見本は、BrowserHive が dev の一式（capture-fixtures の頁）で撮った WACZ を 2026-11-12 に保管庫から読んだ物と、
+最初の表の見本は、BrowserHive が dev の一式（capture-fixtures のページ）で撮った WACZ を 2026-11-12 に保管庫から読んだ物と、
 それを替えた物。後ろの節（合本・乱数の記録・撮った時の窓）の見本は、撮り方と日が違うので、由来を節ごとに書く。
 
 | ファイル                         | 元                                                                                                                                                                                                                                                                                          | 何を見るか                                                        |
@@ -18,18 +18,18 @@
 
 `frames.test.ts` が使う。`bucket/` を保管庫の代わりに配り（`startViewer(<配信>/bucket)`）、`/wacz/` と `/q/` を通す。
 
-| ファイル                                                                                   | 元                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `bucket/frames/*.wacz`（6 本）                                                             | capture-fixtures v0.35.0 の `/links/frameset`・`/links/iframe`・`/links/leaf/1`・`/links/leaf/3`・`/links/hub`・`/links/leaf/2` を、手元の BrowserHive（枝 `feat/c245-frame-links` の dist・Chrome for Testing 156）で 1 本ずつ撮った物。2026-11-12。頁は `127.0.0.1:18185` で配った |
-| `bucket/org/test/crawls/00000000-0000-4000-8000-000000000245/r1/pages.json`・`replay.json` | capture-ledger が書く形（`pagesQueryUrl` つき・クロールの id は 1 つ・`isSeed` は frameset だけ）に、6 本から組んだ物。`initialPages` は CAPTURE-456 より前の形（文書の行だけ）のまま                                                                                                |
+| ファイル                                                                                   | 元                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bucket/frames/*.wacz`（6 本）                                                             | capture-fixtures v0.35.0 の `/links/frameset`・`/links/iframe`・`/links/leaf/1`・`/links/leaf/3`・`/links/hub`・`/links/leaf/2` を、手元の BrowserHive（枝 `feat/c245-frame-links` の dist・Chrome for Testing 156）で 1 本ずつ撮った物。2026-11-12。ページは `127.0.0.1:18185` で配った |
+| `bucket/org/test/crawls/00000000-0000-4000-8000-000000000245/r1/pages.json`・`replay.json` | capture-ledger が書く形（`pagesQueryUrl` つき・クロールの id は 1 つ・`isSeed` は frameset だけ）に、6 本から組んだ物。`initialPages` は CAPTURE-456 より前の形（文書の行だけ）のまま                                                                                                    |
 
-**並びが要。** 押す先の `leaf-2.wacz` は、`resources` では 6 番目、名前の順では 5 番目に在る。上流の wabac.js（`upstream/wabac.js/src/wacz/multiwacz.ts` の `getWACZFilesToTry`・:1408-1499）は、頁の問い（`pagesQueryUrl`）を使わない要求では、要求が名指す WACZ のクロールに起点の頁（`isSeed`）が在ればその WACZ を（:1480-1488）、無ければ WACZ の一覧の先頭 3 本（`maxFallbackLookups`・:107・:1491-1498）だけを探す。この 3 本は `resources` の順ではなく **WACZ の名前の順** で選ばれる。2026-11-14 に CAPTURE-245 の改変を外して確かめた: いまの見本は frameset・hub・iframe の 3 本を読んで Not Found／`leaf-2.wacz` を名前の順で先頭に来る名前にすると（`resources` では 6 番目のまま）見つかる／名前を替えずに `resources` の 1 番目に動かしても Not Found。同じ context で 2 度目に開いても同じ。`<frame>` の中の遷移は、実測ではこの先頭 3 本の道に入った。名前の順で 3 本以内に置くと直しが無くても見つかり、試験が反証にならない。
+**並びが要。** 押す先の `leaf-2.wacz` は、`resources` では 6 番目、名前の順では 5 番目に在る。上流の wabac.js（`upstream/wabac.js/src/wacz/multiwacz.ts` の `getWACZFilesToTry`・:1408-1499）は、ページの問い（`pagesQueryUrl`）を使わない要求では、要求が名指す WACZ のクロールに起点のページ（`isSeed`）が在ればその WACZ を（:1480-1488）、無ければ WACZ の一覧の先頭 3 本（`maxFallbackLookups`・:107・:1491-1498）だけを探す。この 3 本は `resources` の順ではなく **WACZ の名前の順** で選ばれる。2026-11-14 に CAPTURE-245 の改変を外して確かめた: いまの見本は frameset・hub・iframe の 3 本を読んで Not Found／`leaf-2.wacz` を名前の順で先頭に来る名前にすると（`resources` では 6 番目のまま）見つかる／名前を替えずに `resources` の 1 番目に動かしても Not Found。同じ context で 2 度目に開いても同じ。`<frame>` の中の遷移は、実測ではこの先頭 3 本の道に入った。名前の順で 3 本以内に置くと直しが無くても見つかり、試験が反証にならない。
 
 ## 乱数の記録（`random-*.wacz`・CAPTURE-378）
 
 `random.test.ts` が使う。4 本は BrowserHive の e2e が dev の一式（capture-fixtures の `/random/*`）で撮った本物
 （BrowserHive v31.1.0 の build `ef8bf97e`・`datapackage.json` の `software` は `browserhive/31.0.0+5.gef8bf97e`・
-WACZ Profile 1.26.0）。2026-11-14 に保管庫から写した（撮ったのは 08:47 UTC 頃）。頁は
+WACZ Profile 1.26.0）。2026-11-14 に保管庫から写した（撮ったのは 08:47 UTC 頃）。ページは
 `http://capture-fixtures-1-a.browserhive:8080/random/...`。残りの 2 本は `random-pick.wacz` から
 `node test-e2e/fixtures/derive-random.ts` で作る（変えないエントリは圧縮したバイト列をそのまま写す。何度流しても
 同じバイト列）。
@@ -48,10 +48,10 @@ WACZ Profile 1.26.0）。2026-11-14 に保管庫から写した（撮ったの�
 
 ## 撮った時の窓（`viewport-*.wacz`・`bucket/viewport/`・CAPTURE-422）
 
-`viewport.test.ts` が使う。capture-fixtures v0.37.0 の `/viewport/*`（窓の幅・高さ・DPR で絵の版を選ぶ頁。どの絵も自分の名前を
+`viewport.test.ts` が使う。capture-fixtures v0.37.0 の `/viewport/*`（窓の幅・高さ・DPR で絵の版を選ぶページ。どの絵も自分の名前を
 描いた SVG）を、手元で起こした capture-fixtures（`127.0.0.1:19461`）と、手元の BrowserHive（v31.1.0 のタグから build した写し。
 `datapackage.json` の版は `31.1.0+local`。ループバックを撮れるように 1 行だけ替えた。Chrome for Testing 156）で、2026-11-14 12:00 UTC
-頃に 1 本ずつ撮った物。保管庫もコンテナも使っていない。頁は `http://127.0.0.1:19461/viewport/...`。
+頃に 1 本ずつ撮った物。保管庫もコンテナも使っていない。ページは `http://127.0.0.1:19461/viewport/...`。
 
 | ファイル                       | 撮り方                                                                 | 記録に在る絵       |
 | ------------------------------ | ---------------------------------------------------------------------- | ------------------ |
@@ -67,7 +67,7 @@ WACZ Profile 1.26.0）。2026-11-14 に保管庫から写した（撮ったの�
 `bucket/org/test/crawls/00000000-0000-4000-8000-000000000422/r1/` の `pages.json`・`replay.json` が束ねる（同じ URL を別の窓で
 撮った 2 本。capture-ledger が書く形）。
 
-## 頁の一覧の絵（CAPTURE-440）
+## ページの一覧の絵（CAPTURE-440）
 
 `thumbnails.test.ts` が使う。上の 3 本は capture-workbench v0.54.0 の `sandbox/samples/` から 2026-11-15 に写した物
 （BrowserHive v30.2.0 の e2e が capture-fixtures を 2026-11-13 に撮った WACZ。撮り方は capture-workbench の
@@ -75,15 +75,15 @@ WACZ Profile 1.26.0）。2026-11-14 に保管庫から写した（撮ったの�
 `thumbnail-only.wacz` と `bucket/thumbnails/pick-no-shot.wacz` は `random-pick.wacz` から
 `node test-e2e/fixtures/derive-random.ts` で作る（「乱数の記録」と同じ作り方）。
 
-| ファイル                              | 元                                                                                                                                                                                                                                                                                  | 何を見るか                                                                     |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `with-screenshots.wacz`               | `/marked/search/public` を検索するスクリプトつきで撮った物。節目のスクリーンショットが 2 枚（after-load は検索の前・after-behaviors は検索の後で、文書の URL も違う）。sha256 `abe9294e…`                                                                                           | 文書の行に after-load、写しの行に同じ時点の絵。1280×800 の絵を歪めない         |
-| `without-screenshots-secret.wacz`     | `/plain-html` をシークレットつきで撮った物。どの時点の絵も残していない（`skipped: secret`）。sha256 `5c6c28c2…`                                                                                                                                                                     | 絵の無い行は今までどおりの代わりの箱                                           |
-| `without-screenshots-withheld.wacz`   | `/marked/text/secret` を content-type の方針で伏せた物。絵を残していない（`skipped: withheld`）。sha256 `2db7f5a6…`                                                                                                                                                                 | 同上                                                                           |
-| `thumbnail-only.wacz`                 | `random-pick.wacz` の after-load の絵のレコードを写して `WARC-Target-URI` だけを `urn:thumbnail:<頁の url>` に替えた物を WARC の後ろに足し、索引の絵の行をそれを指す行に替えた物。wabac.js は索引の url とレコードの `WARC-Target-URI` が違うと読まないので、索引だけは替えられない | 上流の名前の絵だけを持つ WACZ では、それを出す。並べ替えても絵が自分の行に付く |
-| `bucket/thumbnails/pick.wacz`         | `random-pick.wacz` の写し                                                                                                                                                                                                                                                           | 合本で、同じ URL の別の回                                                      |
-| `bucket/thumbnails/twice.wacz`        | `random-twice.wacz` の写し                                                                                                                                                                                                                                                          | 同上                                                                           |
-| `bucket/thumbnails/pick-no-shot.wacz` | `random-pick.wacz` の索引から絵の行を抜いた物（WARC は替えない）                                                                                                                                                                                                                    | 合本で、絵の無い回                                                             |
+| ファイル                              | 元                                                                                                                                                                                                                                                                                      | 何を見るか                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `with-screenshots.wacz`               | `/marked/search/public` を検索するスクリプトつきで撮った物。節目のスクリーンショットが 2 枚（after-load は検索の前・after-behaviors は検索の後で、文書の URL も違う）。sha256 `abe9294e…`                                                                                               | 文書の行に after-load、写しの行に同じ時点の絵。1280×800 の絵を歪めない         |
+| `without-screenshots-secret.wacz`     | `/plain-html` をシークレットつきで撮った物。どの時点の絵も残していない（`skipped: secret`）。sha256 `5c6c28c2…`                                                                                                                                                                         | 絵の無い行は今までどおりの代わりの箱                                           |
+| `without-screenshots-withheld.wacz`   | `/marked/text/secret` を content-type の方針で伏せた物。絵を残していない（`skipped: withheld`）。sha256 `2db7f5a6…`                                                                                                                                                                     | 同上                                                                           |
+| `thumbnail-only.wacz`                 | `random-pick.wacz` の after-load の絵のレコードを写して `WARC-Target-URI` だけを `urn:thumbnail:<ページの url>` に替えた物を WARC の後ろに足し、索引の絵の行をそれを指す行に替えた物。wabac.js は索引の url とレコードの `WARC-Target-URI` が違うと読まないので、索引だけは替えられない | 上流の名前の絵だけを持つ WACZ では、それを出す。並べ替えても絵が自分の行に付く |
+| `bucket/thumbnails/pick.wacz`         | `random-pick.wacz` の写し                                                                                                                                                                                                                                                               | 合本で、同じ URL の別の回                                                      |
+| `bucket/thumbnails/twice.wacz`        | `random-twice.wacz` の写し                                                                                                                                                                                                                                                              | 同上                                                                           |
+| `bucket/thumbnails/pick-no-shot.wacz` | `random-pick.wacz` の索引から絵の行を抜いた物（WARC は替えない）                                                                                                                                                                                                                        | 合本で、絵の無い回                                                             |
 
 合本は 2 つ。どちらも capture-ledger が CAPTURE-456 より前に書いた形（`initialPages` は文書の行だけ）に、手で組んだ物
 （いまの capture-ledger は写しの行も `initialPages` に入れる。この 2 つは直していない）:
@@ -97,17 +97,17 @@ WACZ Profile 1.26.0）。2026-11-14 に保管庫から写した（撮ったの�
 
 ## 子フレームの写し（`frame-snapshots*.wacz`・`bucket/frame-snapshots/`・CAPTURE-147）
 
-`frame-snapshots.test.ts` が使う。capture-fixtures v0.38.0 の頁を、手元で起こした capture-fixtures（v0.38.0 のタグから build・
+`frame-snapshots.test.ts` が使う。capture-fixtures v0.38.0 のページを、手元で起こした capture-fixtures（v0.38.0 のタグから build・
 `127.0.0.1:19471`）と、手元の BrowserHive（v31.2.0 のタグから build した写し。`datapackage.json` の版は `31.2.0+local`。
 ループバックを撮れるように 1 行だけ替えた。Chrome for Testing 156）で、2026-11-14 20:47〜20:52 UTC に 1 本ずつ撮った物。
-保管庫もコンテナも使っていない。頁は `http://127.0.0.1:19471/...`。どれも 1280×800・DPR [1]・WACZ Profile 1.27.0。
+保管庫もコンテナも使っていない。ページは `http://127.0.0.1:19471/...`。どれも 1280×800・DPR [1]・WACZ Profile 1.27.0。
 
 取り込みには、その場のスクリプトを 1 本（id `marker`）付けた。枠を前順にたどり、名前が `right` の枠の文書の body に
 `<p data-capture-script="marker">frame snapshot marker</p>` を、`menu`・`left` の枠の文書に
 `<p data-capture-script="menu-marker">menu snapshot marker</p>` を足す。印は after-behaviors の子の写しにだけ在り、記録した
 元の文書（response）と after-load の写しには無い。スクリプトの中身は各 WACZ の `behaviors/custom.jsonl` に残っている。
 
-| ファイル                                                            | 頁                       | 子の写し（after-behaviors）                                                                 |
+| ファイル                                                            | ページ                   | 子の写し（after-behaviors）                                                                 |
 | ------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------- |
 | `frame-snapshots.wacz`・`bucket/frame-snapshots/portrait.wacz`      | `/portrait/`             | 1 `menu.htm`（menu-marker）・2 `top.htm`（marker。絵 `mona.jpg` を参照）                    |
 | `frame-snapshots-nested.wacz`・`bucket/frame-snapshots/nested.wacz` | `/links/frameset-nested` | 1 `/links/frameset`・2 `/links/frame/menu`（menu-marker）・3 `/links/frame/empty`（marker） |
@@ -123,7 +123,7 @@ metadata の `document-record` は、どれも同じ WARC の子の文書の res
 - `pages.json` は 12 行（4 本の文書の行と、写しの行 8 つ）。写しの行は `keys` が空なので、`/q/?url=` では見つからない。
 - `replay.json` の `initialPages` も 12 行で、写しの行を含む（2026-11-15・CAPTURE-456 で、capture-ledger の新しい形に合わせて
   `pages.json` から組み直した。それまでは文書の行 4 つだけ）。並びは問い無しの `/q/` と同じ深さ → 時刻 → `id`（4 本とも深さ 0
-  なので時刻の順。portrait・nested・frameset・iframe）。`isSeed` は写しの行も同じ頁の文書の行と同じ true、`filename` は WACZ の名前。
+  なので時刻の順。portrait・nested・frameset・iframe）。`isSeed` は写しの行も同じページの文書の行と同じ true、`filename` は WACZ の名前。
 - 写しの行の WACZ は、`initialPages` の行の `filename` で決まる。一覧の行のリンクは `filename` から付いた `waczhash` を持ち、押すと
   その WACZ を名指して開く。`waczhash` を付けずに URL で開いても、手元の IndexedDB の行（wabac.js の `getPagesByUrl`）に当たって
   同じ WACZ が開く。`filename` が無ければ、`waczhash` を付けずに URL で開くと名前の順の先頭 3 本しか探さず、portrait の写しは
@@ -131,7 +131,7 @@ metadata の `document-record` は、どれも同じ WARC の子の文書の res
 - ただし一覧を開いた後は、写しの行の `filename` を消しても、押すと portrait の写しが開く（2026-11-15 に確かめた）。portrait の
   文書の行の `filename` も消し、`pages.json` の文書の行の `keys` も空にすると開かない。一覧の中の何かの要求（見当: 行の絵の
   `urn:browserhive:screenshot:…` で、URL の http の部分を `/q/?url=` で問う）が文書の行の `keys` に当たり、`portrait.wacz` を
-  読み込むと見ている（要求までは追っていない）。だから一覧の試験（「合本の頁の一覧に写しの行が並び…」）は、押した結果に加えて、行のリンクの `waczhash` が
+  読み込むと見ている（要求までは追っていない）。だから一覧の試験（「合本のページの一覧に写しの行が並び…」）は、押した結果に加えて、行のリンクの `waczhash` が
   `portrait.wacz` の hash であることを見る。
 
 ## Resources の Download（`download.wacz`・CAPTURE-24）
@@ -141,22 +141,22 @@ metadata の `document-record` は、どれも同じ WARC の子の文書の res
 `outside.invalid`（どちらも名前の解けない試験の名。漏れても外へは繋がらない）。WACZ の中の file は圧縮しない
 （STORED）。wabac.js は WARC の record を ZIP の中から範囲で読むので、ZIP で圧縮すると記録が引けない。
 
-| 記録（`http://fixture.test` の下） | 答え                                    | 何を見るか                                    |
-| ---------------------------------- | --------------------------------------- | --------------------------------------------- |
-| `/file.txt`                        | 200・`hello download`                   | 本文が落ち、画面は残る                        |
-| `/redirect`                        | 302・相対の `Location: /file.txt`       | 転送の先（記録に在る）が落ちる                |
-| `/outside`                         | 302・`https://outside.invalid/canary`   | 外へ要求が出ず、`outside.not-in-archive.txt`  |
-| `/loop`・`/loop-a`・`/loop-b`      | 302 で自分を指す・`/loop-a` ⇄ `/loop-b` | 画面は残り、`.not-in-archive.txt`             |
-| `/missing`                         | 404・HTML の本文                        | 本文が `missing.status-404.html` の名で落ちる |
-| `/missing.js`                      | 500・JavaScript の本文                  | 本文が `missing.status-500.js` の名で落ちる   |
-| `/`                                | 200・HTML                               | 頁の一覧の 1 行（Resources を開くための頁）   |
+| 記録（`http://fixture.test` の下） | 答え                                    | 何を見るか                                          |
+| ---------------------------------- | --------------------------------------- | --------------------------------------------------- |
+| `/file.txt`                        | 200・`hello download`                   | 本文が落ち、画面は残る                              |
+| `/redirect`                        | 302・相対の `Location: /file.txt`       | 転送の先（記録に在る）が落ちる                      |
+| `/outside`                         | 302・`https://outside.invalid/canary`   | 外へ要求が出ず、`outside.not-in-archive.txt`        |
+| `/loop`・`/loop-a`・`/loop-b`      | 302 で自分を指す・`/loop-a` ⇄ `/loop-b` | 画面は残り、`.not-in-archive.txt`                   |
+| `/missing`                         | 404・HTML の本文                        | 本文が `missing.status-404.html` の名で落ちる       |
+| `/missing.js`                      | 500・JavaScript の本文                  | 本文が `missing.status-500.js` の名で落ちる         |
+| `/`                                | 200・HTML                               | ページの一覧の 1 行（Resources を開くためのページ） |
 
 本文を残さなかった行は、前からある `truncated-document.wacz` の `redirect-target` の行で見る。
 
 ## 同期の XHR で読む部品（`sync-xhr.wacz`・t-xm8s）
 
 `sync-xhr.test.ts` が使う。`node test-e2e/fixtures/make-sync-xhr.ts` が手で組む WACZ（組み方は `download.wacz` と同じで、
-どちらも `pack-wacz.ts` を使う）。`http://fixture.test/` の頁が、同期の XHR で `/part.txt` を読んで差し込む。読み方は
+どちらも `pack-wacz.ts` を使う）。`http://fixture.test/` のページが、同期の XHR で `/part.txt` を読んで差し込む。読み方は
 jQuery の `$.ajax({ async: false })` と同じ（送った後に `readyState` が 4 なら `responseText` を必ず読む）。本物では
 https://www.ana.co.jp/group/ が、この形の読み方で読み直しを起こし、読み直した後にヘッダーとフッターを出す
-（2026-12-24 に確かめた）。status だけを見てやめる頁では、読み直しは起きない。
+（2026-12-24 に確かめた）。status だけを見てやめるページでは、読み直しは起きない。

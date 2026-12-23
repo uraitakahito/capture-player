@@ -3,40 +3,40 @@ title: 上流から変えたこと
 description: capture-player が ReplayWeb.page 2.5.8 と wabac.js 2.28.3 から変えた所の全部。
 ---
 
-`upstream/` の下で変えたファイルは、変えた日と一緒に [NOTICE.md](https://github.com/uraitakahito/capture-player/blob/main/NOTICE.md) に載っています。この頁は、その直しが何をするかを書きます。
+`upstream/` の下で変えたファイルは、変えた日と一緒に [NOTICE.md](https://github.com/uraitakahito/capture-player/blob/main/NOTICE.md) に載っています。このページは、その直しが何をするかを書きます。
 
 ## 署名
 
 capture-player は、[wacz-signer](https://github.com/uraitakahito/wacz-signer) や authsign が作る DER（Distinguished Encoding Rules、ASN.1 のバイナリの形）の ECDSA 署名を照合します。上流はこれを WebCrypto にそのまま渡していたので一度も合わず、それでも署名を「検証済み」と数えていました。capture-player は、合ったかどうかで署名を数え、署名の無いアーカイブは「not signed」と数えます。
 
-## 頁の一覧の写し
+## ページの一覧の写し
 
-頁の一覧で、BrowserHive の写しは `urn:` の代わりに、時点（「Snapshot after load」）と元の文書の URL を出します。Capture scripts の後の時点は、BrowserHive WACZ Profile 1.30.0 から `after-capture-scripts`、それより前は `after-behaviors` で、どちらも「Snapshot after capture scripts」と出ます。
+ページの一覧で、BrowserHive の写しは `urn:` の代わりに、時点（「Snapshot after load」）と元の文書の URL を出します。Capture scripts の後の時点は、BrowserHive WACZ Profile 1.30.0 から `after-capture-scripts`、それより前は `after-behaviors` で、どちらも「Snapshot after capture scripts」と出ます。
 
 ## 写しの中の枠
 
 BrowserHive の写しは、枠を BrowserHive がその枠を撮った写しで開きます（[BrowserHive WARC Profile 1.5.0](https://uraitakahito.github.io/browserhive-warc-spec/1.5.0/#frame-snapshots)・[BrowserHive WACZ Profile 1.27.0](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.27.0/#snapshot-frames)）。写しの中の `<frame>`・`<iframe>` は、元の `src` を残し、子の写し（`urn:browserhive:frame-snapshot:`）を `data-browserhive-snapshot` で名指します。
 
-改変していない ReplayWeb.page はこの属性を読まず、枠に記録した文書を出します。そのため枠には、写しを撮った時ではなく、読み込んだ時の頁が出ます。capture-player は枠を子の写しで開き、子の写しの中の枠も同じように開きます。記録した文書（写しでない物）の枠は、上流と同じに開きます。
+改変していない ReplayWeb.page はこの属性を読まず、枠に記録した文書を出します。そのため枠には、写しを撮った時ではなく、読み込んだ時のページが出ます。capture-player は枠を子の写しで開き、子の写しの中の枠も同じように開きます。記録した文書（写しでない物）の枠は、上流と同じに開きます。
 
-合本では、写しは頁の一覧の行（WACZ を名指す）から開き、子の写しは同じ WACZ から読みます。
+合本では、写しはページの一覧の行（WACZ を名指す）から開き、子の写しは同じ WACZ から読みます。
 
 ## Capture scripts が足した要素
 
 写しか、その枠の子の写しに、capture scripts が足した要素（`data-capture-script`。[capture-scripts](https://github.com/uraitakahito/capture-scripts) の capture scripts が足した物に付ける属性）が在ると、再生の帯に「Elements added by capture scripts: N」と出ます。capture script ごとの数は、hover と click で出ます。
 
-## 頁の一覧の絵
+## ページの一覧の絵
 
-頁の一覧に、BrowserHive の節目のスクリーンショットを出します。上流は `urn:thumbnail:<url>` だけを探しますが、BrowserHive WACZ にはそれが無いので、絵が出ませんでした。
+ページの一覧に、BrowserHive の節目のスクリーンショットを出します。上流は `urn:thumbnail:<url>` だけを探しますが、BrowserHive WACZ にはそれが無いので、絵が出ませんでした。
 
 - 文書の行には after-load のスクリーンショット（`urn:browserhive:screenshot:after-load:<url>`）、写しの行には同じ時点のスクリーンショットを出します。
 - 無ければ、上流と同じに出します（`urn:thumbnail:`、次に favicon か「No image」）。
 - 合本では、行には自分の WACZ のスクリーンショットだけを出し、同じ URL を別に撮った物は出しません。
-- 読み込む前に遷移した頁の文書の行には、スクリーンショットを出しません（スクリーンショットは読み込んだ URL で名付くため）。
+- 読み込む前に遷移したページの文書の行には、スクリーンショットを出しません（スクリーンショットは読み込んだ URL で名付くため）。
 
 ## アーカイブが残さなかった本文
 
-アーカイブが本文を残さなかった文書（`WARC-Truncated`）は、空の頁の代わりに理由の知らせを出します。
+アーカイブが本文を残さなかった文書（`WARC-Truncated`）は、空のページの代わりに理由の知らせを出します。
 
 ## Archive Info
 
@@ -44,39 +44,39 @@ Archive Info に BrowserHive の欄があります。すべての本文を残し
 
 ## 記録した乱数
 
-撮った頁のスクリプトが受け取った乱数を BrowserHive WACZ が持つとき（`random/values.jsonl`、[BrowserHive WACZ Profile 1.26.0](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.26.0/#random-reading)）、再生した文書の中でスクリプトが `Math.random`・`crypto.getRandomValues`・`crypto.randomUUID` を呼ぶ n 回目には、そのスクリプトと関数について記録した n 番目の値を返します。乱数で見せる物を選ぶ頁は、撮った時に選んだ物を選べます。記録した値の無い呼び出しには、改変していない ReplayWeb.page と同じ値を返します。
+撮ったページのスクリプトが受け取った乱数を BrowserHive WACZ が持つとき（`random/values.jsonl`、[BrowserHive WACZ Profile 1.26.0](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.26.0/#random-reading)）、再生した文書の中でスクリプトが `Math.random`・`crypto.getRandomValues`・`crypto.randomUUID` を呼ぶ n 回目には、そのスクリプトと関数について記録した n 番目の値を返します。乱数で見せる物を選ぶページは、撮った時に選んだ物を選べます。記録した値の無い呼び出しには、改変していない ReplayWeb.page と同じ値を返します。
 
-値を使うのは、sha256 が `datapackage.json` と合うときだけです。`random/recorder.js` は走らせません。頁が乱数の記録の値を 1 つでも受け取ると、再生の帯に「Random: recorded values」と出て、hover で数が出ます。
+値を使うのは、sha256 が `datapackage.json` と合うときだけです。`random/recorder.js` は走らせません。ページが乱数の記録の値を 1 つでも受け取ると、再生の帯に「Random: recorded values」と出て、hover で数が出ます。
 
 これで再生が撮った時と同じになるわけではありません。ほかの呼び出しも、ほかの物も、再生の側から来ます。
 
 ## 撮った時の窓
 
-capture-player は BrowserHive の頁を、撮った時の窓で出します。頁は、自分の居る窓で絵を選び（`srcset`・`<picture>`・CSS の `image-set()` と `resolution`）、スクリプトを走らせます（`devicePixelRatio`・`matchMedia`）。アーカイブが持つのは、撮ったブラウザがその窓で求めた物だけです（`datapackage.json` の `browserhive:capture.settings.viewport` と `devicePixelRatios`。BrowserHive の既定は 1280 × 800、DPR（device pixel ratio）1）。
+capture-player は BrowserHive のページを、撮った時の窓で出します。ページは、自分の居る窓で絵を選び（`srcset`・`<picture>`・CSS の `image-set()` と `resolution`）、スクリプトを走らせます（`devicePixelRatio`・`matchMedia`）。アーカイブが持つのは、撮ったブラウザがその窓で求めた物だけです（`datapackage.json` の `browserhive:capture.settings.viewport` と `devicePixelRatios`。BrowserHive の既定は 1280 × 800、DPR（device pixel ratio）1）。
 
-capture-player は、再生の枠を撮った時の窓の大きさにし、枠の DPR が撮った時と同じになるよう CSS の `zoom` を置き、見る人の窓に収まるよう枠を縮め、頁のスクリプトには撮った時の `devicePixelRatio` を読ませます（上流は、アーカイブが言わないときはいつも 2 を返します）。枠の上の帯がそう知らせ、ボタンが 2 つあります。
+capture-player は、再生の枠を撮った時の窓の大きさにし、枠の DPR が撮った時と同じになるよう CSS の `zoom` を置き、見る人の窓に収まるよう枠を縮め、ページのスクリプトには撮った時の `devicePixelRatio` を読ませます（上流は、アーカイブが言わないときはいつも 2 を返します）。枠の上の帯がそう知らせ、ボタンが 2 つあります。
 
 - **Actual size** — 同じ枠を縮めずに出し、スクロールで見ます。
-- **Use my window** — 上流と同じに、枠を窓いっぱいにします。頁は見る人の窓の版を求め、それはアーカイブに無いことがあります。スクリプトは撮った時の `devicePixelRatio` を読むままです。
+- **Use my window** — 上流と同じに、枠を窓いっぱいにします。ページは見る人の窓の版を求め、それはアーカイブに無いことがあります。スクリプトは撮った時の `devicePixelRatio` を読むままです。
 
 窓を記録していないアーカイブは、上流と同じに再生します。
 
-Chrome for Testing 156 で測りました。CSS の `zoom` で枠の DPR が変わることは、ほかのブラウザでは確かめていません。`zoom` が 1 より小さいとき（DPR 1 で撮った物を Retina の画面で見るとき）、マウスのホイールは見る人の窓よりも先まで頁をスクロールします。
+Chrome for Testing 156 で測りました。CSS の `zoom` で枠の DPR が変わることは、ほかのブラウザでは確かめていません。`zoom` が 1 より小さいとき（DPR 1 で撮った物を Retina の画面で見るとき）、マウスのホイールは見る人の窓よりも先までページをスクロールします。
 
 ## 同期の XHR で読む部品
 
-Chrome は、同期の `XMLHttpRequest` を service worker に渡しません。だから、記録から直に答えることはできません。上流が再生の頁の中で動かす script（wombat）は、同じ URL を非同期に取っておき、頁が失敗した答えを読んだ時に、頁を読み直して、取っておいた物で答えます。上流は wombat 3.10.8 から、同期の要求そのものを送らなくなりました。要求は終わらないままになり、終わりを待って答えを読む頁（jQuery の `$.ajax({ async: false })` など）は答えを読まず、読み直しも起きず、部品が欠けたままになります。capture-player は、3.10.7 までの上流と同じに要求を送ります。capture-player の server が 404 を返し、読み直しが続きます。
+Chrome は、同期の `XMLHttpRequest` を service worker に渡しません。だから、記録から直に答えることはできません。上流が再生のページの中で動かす script（wombat）は、同じ URL を非同期に取っておき、ページが失敗した答えを読んだ時に、ページを読み直して、取っておいた物で答えます。上流は wombat 3.10.8 から、同期の要求そのものを送らなくなりました。要求は終わらないままになり、終わりを待って答えを読むページ（jQuery の `$.ajax({ async: false })` など）は答えを読まず、読み直しも起きず、部品が欠けたままになります。capture-player は、3.10.7 までの上流と同じに要求を送ります。capture-player の server が 404 を返し、読み直しが続きます。
 
-失敗した要求の status だけを見て、答えを読まない頁の部品は、capture-player でも上流でも出ません。
+失敗した要求の status だけを見て、答えを読まないページの部品は、capture-player でも上流でも出ません。
 
-同期の要求の URL が読み込むたびに替わる頁（名が `_` で始まらない query に時刻を付ける、など）は、読み直しが止まらないことがあります。取っておいた物は URL で探すので、見つからないためです。wombat 3.10.7 までの上流も同じでした。jQuery の `cache: false` が付ける `_` は当たりません。
+同期の要求の URL が読み込むたびに替わるページ（名が `_` で始まらない query に時刻を付ける、など）は、読み直しが止まらないことがあります。取っておいた物は URL で探すので、見つからないためです。wombat 3.10.7 までの上流も同じでした。jQuery の `cache: false` が付ける `_` は当たりません。
 
 ## Resources の Download
 
 上流では、Resources のタブの Download Resource のアイコンを押しても、Chrome では何も落ちません。リンクに `download` の属性があると、Chrome は要求を service worker に渡さずにサーバーへ送り、サーバーは 404 を返します。capture-player は属性を外し、download を service worker が答えます（CAPTURE-24）。
 
 - 記録の本文が attachment で落ち、Resources のタブは画面に残ります。確かめたのは Chrome だけで、Safari と Firefox は試していません。
-- 転送は記録の中で辿ります。ビューアが WACZ を名指すために作る転送も合わせて、10 回までです。ブラウザには `Location` を返さないので、記録の転送がほかのサイトを指していても、頁はそのサイトへ移りません。
+- 転送は記録の中で辿ります。ビューアが WACZ を名指すために作る転送も合わせて、10 回までです。ブラウザには `Location` を返さないので、記録の転送がほかのサイトを指していても、ページはそのサイトへ移りません。
 - 渡せる物が無い時（URL や転送の先が記録に無い・転送が多すぎる・本文を残さなかった）は、代わりに字の file `<名>.not-in-archive.txt` が落ちます。訳と、capture-player が作った物でアーカイブの中身ではないことを書きます。
 - 記録された 404・500 の本文は、file の名の拡張子の前に status を入れて落とします（`missing.status-404.html`・`app.status-500.js` など）。
 
@@ -90,4 +90,4 @@ About は、改変した物であること、ソースの在処、ライセン�
 
 ## 変えていないこと: WebRTC
 
-capture-player は、再生した頁が WebRTC（UDP）の通信を送るのを**止めません**。頁は見る人のブラウザで自分の JavaScript を走らせて再生され、Content-Security-Policy でも差し込んだスクリプトでも止まりません（2026-11-11 に Chrome for Testing 156 で測りました）。
+capture-player は、再生したページが WebRTC（UDP）の通信を送るのを**止めません**。ページは見る人のブラウザで自分の JavaScript を走らせて再生され、Content-Security-Policy でも差し込んだスクリプトでも止まりません（2026-11-11 に Chrome for Testing 156 で測りました）。

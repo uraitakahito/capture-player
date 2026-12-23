@@ -1,10 +1,10 @@
-// e2e の見本のうち、同期の XHR で部品を読む頁を試す sync-xhr.wacz を、手で組んで書き出す（t-xm8s）。
+// e2e の見本のうち、同期の XHR で部品を読むページを試す sync-xhr.wacz を、手で組んで書き出す（t-xm8s）。
 //
 //   node test-e2e/fixtures/make-sync-xhr.ts
 //
-// 頁の読み方は jQuery の `$.ajax({ async: false })` と同じ: send() から戻った時に readyState が 4 なら、
+// ページの読み方は jQuery の `$.ajax({ async: false })` と同じ: send() から戻った時に readyState が 4 なら、
 // 答えの良し悪しに依らず responseText を読む。Chrome は同期の XHR を service worker に渡さないので、1 度目は
-// server の 404 で終わる。wombat は、その答えが読まれた時に、非同期に取っておいた記録を控えて頁を読み直す。
+// server の 404 で終わる。wombat は、その答えが読まれた時に、非同期に取っておいた記録を控えてページを読み直す。
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { packWacz, type Rec } from "./pack-wacz.ts";

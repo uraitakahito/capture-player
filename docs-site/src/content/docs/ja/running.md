@@ -3,7 +3,7 @@ title: 動かす
 description: capture-player の server の環境変数・port・配る物。
 ---
 
-capture-player は Node の process 1 つで動きます（`node dist/main.js`。image の入口）。ビューアを配り、S3 互換の保管庫から WACZ を中継し、合本の頁の問いに答えます。ほかからは何も取りに行かず、CORS の header も付けません。
+capture-player は Node の process 1 つで動きます（`node dist/main.js`。image の入口）。ビューアを配り、S3 互換の保管庫から WACZ を中継し、合本のページの問いに答えます。ほかからは何も取りに行かず、CORS の header も付けません。
 
 ## 環境変数
 
@@ -32,18 +32,18 @@ image の中では、443 を開くために root で起き、開いた後に `no
 
 ## 配る物
 
-| path                                   | 何か                                              |
-| -------------------------------------- | ------------------------------------------------- |
-| `/wacz/<鍵>`                           | 保管庫の `<S3_BUCKET_URL>/<鍵>`                   |
-| `/q/<置き場>/pages`                    | 合本の頁の問い。合本の `pages.json` から答えます  |
-| `/`・`/index.html`・`/ui.js`・`/sw.js` | ビューア                                          |
-| `/__version`                           | capture-player のタグと revision、上流の版の JSON |
-| `/SOURCE.txt`                          | この build のソースの在処（AGPL-3.0 の §13）      |
-| `/LICENSE`                             | ライセンスの文                                    |
+| path                                   | 何か                                                 |
+| -------------------------------------- | ---------------------------------------------------- |
+| `/wacz/<鍵>`                           | 保管庫の `<S3_BUCKET_URL>/<鍵>`                      |
+| `/q/<置き場>/pages`                    | 合本のページの問い。合本の `pages.json` から答えます |
+| `/`・`/index.html`・`/ui.js`・`/sw.js` | ビューア                                             |
+| `/__version`                           | capture-player のタグと revision、上流の版の JSON    |
+| `/SOURCE.txt`                          | この build のソースの在処（AGPL-3.0 の §13）         |
+| `/LICENSE`                             | ライセンスの文                                       |
 
 ほかは 404 です。ビューアのファイルの一覧は [`src/static.ts`](https://github.com/uraitakahito/capture-player/blob/main/src/static.ts) にあります。
 
-合本の形、頁の問い、`/wacz/` の鍵の綴りは、この server の写し元の [replayweb-player](https://github.com/uraitakahito/replayweb-player) が決めています（[`docs/replay-bundle.md`](https://github.com/uraitakahito/replayweb-player/blob/main/docs/replay-bundle.md)）。
+合本の形、ページの問い、`/wacz/` の鍵の綴りは、この server の写し元の [replayweb-player](https://github.com/uraitakahito/replayweb-player) が決めています（[`docs/replay-bundle.md`](https://github.com/uraitakahito/replayweb-player/blob/main/docs/replay-bundle.md)）。
 
 ## image を建てる
 

@@ -1,8 +1,8 @@
-// 同期の XHR で部品を読む頁が、再生でも部品を出すことを見る（t-xm8s）。見本は test-e2e/fixtures/make-sync-xhr.ts。
+// 同期の XHR で部品を読むページが、再生でも部品を出すことを見る（t-xm8s）。見本は test-e2e/fixtures/make-sync-xhr.ts。
 //
-// 上流の wombat 3.10.8 からは、同期の XHR を送らずに戻る（XHR が終わらないので、頁は答えを読まず、読み直しも
+// 上流の wombat 3.10.8 からは、同期の XHR を送らずに戻る（XHR が終わらないので、ページは答えを読まず、読み直しも
 // 起きない）。capture-player は patch（upstream/wabac.js/.yarn/patches/）でその 1 行を外している。patch が外れると、
-// 頁の字は "not loaded" のままで、この試験は落ちる。
+// ページの字は "not loaded" のままで、この試験は落ちる。
 import type { Server } from "node:http";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { Browser } from "puppeteer-core";

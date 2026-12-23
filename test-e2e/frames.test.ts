@@ -1,10 +1,10 @@
 // 合本の <frame> の中の遷移（CAPTURE-245）。見本は test-e2e/fixtures/README.md の「合本」。
 //
-// 上流の wabac.js は、頁の遷移を destination が document か iframe のときだけと見る。<frame> の中の
-// リンクを押すと destination は frame で、頁の問い（pagesQueryUrl）を使わず、WACZ の名前の順で先頭の 3 本しか
+// 上流の wabac.js は、ページの遷移を destination が document か iframe のときだけと見る。<frame> の中の
+// リンクを押すと destination は frame で、ページの問い（pagesQueryUrl）を使わず、WACZ の名前の順で先頭の 3 本しか
 // 探さない（見本の README の「並びが要」）。見本の合本の押す先（leaf-2）は名前の順で 5 番目なので、直しが無いと
 // Not Found になる。
-// 同じ頁を <iframe> の中から押すと、直しが無くても見つかる（対照）。
+// 同じページを <iframe> の中から押すと、直しが無くても見つかる（対照）。
 import { readFileSync } from "node:fs";
 import type { Server } from "node:http";
 import { join } from "node:path";
@@ -37,7 +37,7 @@ afterAll(async () => {
   await new Promise((ok) => fixtures.close(ok));
 });
 
-/** 合本の頁を開く（workbench のリンクと同じ形の URL） */
+/** 合本のページを開く（workbench のリンクと同じ形の URL） */
 const openPage = async (path: string): Promise<Page> => {
   const entry = replay.initialPages.find((p) => p.url.endsWith(path));
   if (entry === undefined) throw new Error(`見本の合本に ${path} が無い`);
@@ -66,7 +66,7 @@ const frameAt = (page: Page, path: string): Promise<Frame> =>
  * menu の枠から leaf 2 へ移り、移った枠に出た物の題と文字を返す。
  *
  * - `click`: リンクを押す。`target="right"` なので、frameset の右の枠が移る（destination は frame）
- * - `self`: リンクの target を `_self` にして押し、menu の枠そのものを移す。iframe の頁には right の窓が無いので、
+ * - `self`: リンクの target を `_self` にして押し、menu の枠そのものを移す。iframe のページには right の窓が無いので、
  *   対照はこの形（destination は iframe）
  */
 const toLeaf2 = async (
@@ -99,7 +99,7 @@ const toLeaf2 = async (
 };
 
 describe("合本の <frame> の中の遷移", () => {
-  it("<frameset> の menu の枠で押した先を、頁の問いで別の WACZ から出す", async () => {
+  it("<frameset> の menu の枠で押した先を、ページの問いで別の WACZ から出す", async () => {
     const page = await openPage("/links/frameset");
     const shown = await toLeaf2(page, "click");
     expect(shown.text).not.toContain("Not Found");

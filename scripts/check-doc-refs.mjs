@@ -1,6 +1,6 @@
 // docs サイト (docs-site/) の参照を照らす。`pnpm run site:check` が `site:build` の後に流す。
 //
-// 1. 英語の頁と日本語の頁 (ja/ の下) が、ファイル名で対になっている
+// 1. 英語のページと日本語のページ (ja/ の下) が、ファイル名で対になっている
 // 2. 建てた HTML の <a href> と言語の <option value> のうち、サイトの中を指す物が、全部 dist の
 //    ファイルに解決する (本文は相対リンクで書くので、行き先は建てた物で照らすしかない)
 // 3. 本文が名指す repo の path (`scripts/…` などの code と、GitHub の blob/tree/main/… のリンク) が在る
@@ -58,7 +58,7 @@ const resolvesInDist = (pathname) => {
 let linkCount = 0;
 for (const file of htmlFiles) {
   const name = posix(relative(dist, file));
-  if (name === "404.html") continue; // 無い頁の答えで、無い /404/ を指す
+  if (name === "404.html") continue; // 無いページの答えで、無い /404/ を指す
   const html = readFileSync(file, "utf8");
   const pageUrl = new URL(`${SITE}${BASE}/${name.replace(/index\.html$/, "")}`);
   const refs = [
@@ -110,6 +110,6 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  `check-doc-refs — 頁 ${String(en.size)} 組は en・ja で対、リンク ${String(linkCount)} 本は dist に在り、` +
+  `check-doc-refs — ページ ${String(en.size)} 組は en・ja で対、リンク ${String(linkCount)} 本は dist に在り、` +
     `本文の repo の path ${String(pathCount)} 個は在り、README の URL は astro.config.ts と合う`,
 );

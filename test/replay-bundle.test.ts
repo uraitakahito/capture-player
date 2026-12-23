@@ -67,7 +67,7 @@ describe("parsePagesJson（合本の pages.json の形 v1）", () => {
   });
 });
 
-describe("queryPages の ?url=（頁を開くときの問い）", () => {
+describe("queryPages の ?url=（ページを開くときの問い）", () => {
   it("keys が同じ行を先に、keys が問いで始まる行を後に返す（深さで先の行より、同じ行が先）", () => {
     const index = parsePagesJson(
       pagesJson([

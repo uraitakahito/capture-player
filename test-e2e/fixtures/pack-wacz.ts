@@ -35,7 +35,7 @@ const base32 = (b: Buffer) => {
   return out;
 };
 
-/** `host` は `http://fixture.test` の形。頁は `/` の 1 つ。`records` は urlkey の順に揃えて渡す */
+/** `host` は `http://fixture.test` の形。ページは `/` の 1 つ。`records` は urlkey の順に揃えて渡す */
 export const packWacz = (host: string, id: string, title: string, records: Rec[]): Buffer => {
   const surtHost = new URL(host).hostname.split(".").reverse().join(",");
   const warcParts: Buffer[] = [];
