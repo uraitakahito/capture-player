@@ -50,10 +50,12 @@ capture-player の直しには、見え方を変える物があります。Brows
 
 ## `upstream/` への Dependabot の PR
 
-Dependabot は `upstream/wabac.js/yarn.lock` に security の PR を出します。中の package はビューア（`sw.js`）か、その build に入るので、`upstream/` のほかの直しと同じに扱います。
+Dependabot は `upstream/wabac.js/yarn.lock` と `upstream/replayweb.page/yarn.lock` に security の PR を出します。PR は 1 本につき片方の directory だけを動かします。下は `upstream/wabac.js/` 向けの PR の扱いです。`upstream/replayweb.page/` 向けの PR の扱いは、まだ決めていません。
+
+`upstream/wabac.js/` の package はビューア（`sw.js`）か、その build に入るので、`upstream/` のほかの直しと同じに扱います。
 
 - `NOTICE.md` には `upstream/wabac.js/yarn.lock` と `upstream/replayweb.page/yarn.lock` が載っているので、`upstream/wabac.js/yarn.lock` だけを動かす PR は `check:upstream` を通ります。`NOTICE.md` の日付は、次に `upstream/` を直すときに進めます。
-- Dependabot が動かすのは `upstream/wabac.js/yarn.lock` だけです。`upstream/wabac.js/package.json` も変える PR では、`upstream/replayweb.page/yarn.lock` も追わせます（`portal:` で wabac の依存を写している）。追わせないと、ビューアの build が `yarn install --immutable` で落ちます。Node 24 で `upstream/replayweb.page/` の `corepack yarn install` を流して、結果を commit します。
+- `upstream/wabac.js/` 向けの PR は、`upstream/replayweb.page/yarn.lock` を動かしません。`upstream/wabac.js/package.json` も変える PR では、`upstream/replayweb.page/yarn.lock` も追わせます（`portal:` で wabac の依存を写している）。追わせないと、ビューアの build が `yarn install --immutable` で落ちます。Node 24 で `upstream/replayweb.page/` の `corepack yarn install` を流して、結果を commit します。
 - 次に上流を取り込むとき、`yarn.lock` がぶつかることがあります。上流のファイルを取って `corepack yarn install` を流し、勧告のためにまだ要る所だけ新しい版を残します。
 
 ## 直しを上流へ返すなら
