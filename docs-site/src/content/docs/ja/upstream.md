@@ -49,15 +49,27 @@ capture-player の直しには、見え方を変える物があります。Brows
 8. **PR は merge commit で入れる（squash しない）。** `git subtree pull` は、前の取り込みの commit の文の `git-subtree-dir:`・`git-subtree-split:` を履歴から探す。squash すると、その文が main から消える。
 9. リリース（minor）の後、capture-ledger の `.upstream/capture-player` を上げる。
 
-## `upstream/` への Dependabot の PR
+## `upstream/` の依存の勧告
 
-Dependabot は `upstream/wabac.js/yarn.lock` と `upstream/replayweb.page/yarn.lock` に security の PR を出します。PR は 1 本につき片方の directory だけを動かします。下は `upstream/wabac.js/` 向けの PR の扱いです。`upstream/replayweb.page/` 向けの PR の扱いは、まだ決めていません。
+`upstream/` の 2 つの lockfile（`upstream/wabac.js/yarn.lock`・`upstream/replayweb.page/yarn.lock`）の勧告は、Dependabot の PR では直しません。この repo の Dependabot security updates は、無効にしてあります（2026-12-23）。Dependabot alerts は有効のままで、勧告は repo の Security の画面に出ます。
 
-`upstream/wabac.js/` の package はビューア（`sw.js`）か、その build に入るので、`upstream/` のほかの直しと同じに扱います。
-
-- `NOTICE.md` には `upstream/wabac.js/yarn.lock` と `upstream/replayweb.page/yarn.lock` が載っているので、`upstream/wabac.js/yarn.lock` だけを動かす PR は `check:upstream` を通ります。`NOTICE.md` の日付は、次に `upstream/` を直すときに進めます。
-- `upstream/wabac.js/` 向けの PR は、`upstream/replayweb.page/yarn.lock` を動かしません。`upstream/wabac.js/package.json` も変える PR では、`upstream/replayweb.page/yarn.lock` も追わせます（`portal:` で wabac の依存を写している）。追わせないと、ビューアの build が `yarn install --immutable` で落ちます。Node 24 で `upstream/replayweb.page/` の `corepack yarn install` を流して、結果を commit します。
+- **実行時の依存**（配る `ui.js`・`sw.js` の元）の勧告は、毎日の audit が赤にします（`.github/workflows/audit.yml` が流す `scripts/audit-upstream.mjs`）。赤になったら、`upstream/` のほかの直しと同じに、人が直します。
+  - lockfile に直った版が既に在るなら、その directory で `corepack yarn dedupe <名>` を流して寄せます。
+  - `upstream/wabac.js/package.json` も変えるときは、`upstream/replayweb.page/yarn.lock` も追わせます（`portal:` で wabac の依存を写している）。追わせないと、ビューアの build が `yarn install --immutable` で落ちます。Node 24 で `upstream/replayweb.page/` の `corepack yarn install` を流して、結果を commit します。
+  - 変えたファイルは `NOTICE.md` に載せます。lockfile 2 本と `upstream/wabac.js/package.json` の行は在るので、日付と中身を進めます。
+  - 直せず、配る物に届かないと確かめた勧告だけ、`scripts/audit-upstream-rules.mjs` の除外の表に、訳と外す条件を書いて置きます（例: 配っていない Electron 版だけが使う electron-updater の下の物）。
+- **build・試験の道具**（`devDependencies`）の勧告は、配る物に入りません。audit は見ないので、alert に残し、上流を取り込むときに見ます。
 - 次に上流を取り込むとき、`yarn.lock` がぶつかることがあります。上流のファイルを取って `corepack yarn install` を流し、勧告のためにまだ要る所だけ新しい版を残します。
+
+無効にした訳は 3 つです。
+
+- Dependabot の PR は、ほとんどが build の道具の依存でした（2026-11-11 からの 6 週で来た 38 本のうち、実行時の依存は 3 本）。
+- 上げられない依存では、`Dependabot Updates` の回が、lockfile を変えた push や新しい勧告の後に落ち続けました。`upstream/` で落ちた依存と directory の 17 組は、6 週で 1 度も通っていません（16 組は親の依存が古い範囲に留め、1 組は `portal:` の所で yarn が落ちた）。
+- `upstream/` だけを確実に外す設定が、GitHub の文書に見つかりませんでした。`dependabot.yml` の `exclude-paths` は、文書では版を上げる PR にだけ効きます。
+
+設定は repo の全体に効くので、根の `pnpm-lock.yaml` にも security の PR は来ません。根の依存は、同じ audit の `pnpm audit` が見ます。
+
+無効にした時に開いていた Dependabot の PR は、手で閉じました。設定を有効に戻すと、開いている alert に、PR と回がまた来る見込みです。閉じた PR と同じ版は、その PR を reopen しないと来ません。
 
 ## 直しを上流へ返すなら
 

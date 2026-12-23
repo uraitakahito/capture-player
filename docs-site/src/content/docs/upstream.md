@@ -105,30 +105,61 @@ opens an issue when there is a newer version.
 9. After the release (minor), move capture-ledger's `.upstream/capture-player`
    forward.
 
-## Dependabot's pull requests for `upstream/`
+## Advisories for dependencies in `upstream/`
 
-Dependabot opens security pull requests for `upstream/wabac.js/yarn.lock`
-and for `upstream/replayweb.page/yarn.lock`. Each pull request moves one of
-the two directories. What follows is for the pull requests for
-`upstream/wabac.js/`. How to take the ones for `upstream/replayweb.page/` is
-not decided yet.
+Advisories for the two lockfiles in `upstream/` (`upstream/wabac.js/yarn.lock`
+and `upstream/replayweb.page/yarn.lock`) are not fixed through Dependabot pull
+requests. Dependabot security updates are turned off for this repository
+(2026-12-23). Dependabot alerts stay on, so the advisories show on the
+repository's Security page.
 
-The packages in `upstream/wabac.js/` go into the viewer (`sw.js`) or its
-build, so take them like any other change to `upstream/`:
-
-- `upstream/wabac.js/yarn.lock` and `upstream/replayweb.page/yarn.lock` are
-  listed in `NOTICE.md`, so `check:upstream` passes on a pull request that only
-  moves `upstream/wabac.js/yarn.lock`. Bring their date in `NOTICE.md`
-  forward with the next change to `upstream/`.
-- A pull request for `upstream/wabac.js/` does not move
-  `upstream/replayweb.page/yarn.lock`. When it also changes
-  `upstream/wabac.js/package.json`, `upstream/replayweb.page/yarn.lock`
-  has to follow (it records wabac's dependencies through `portal:`), or the
-  viewer build fails on `yarn install --immutable`. Run `corepack yarn install`
-  on Node 24 in `upstream/replayweb.page/` and commit the result.
-- On the next upstream pull, `yarn.lock` may conflict. Take upstream's file,
-  run `corepack yarn install`, and keep the newer versions only where an
+- Advisories for the **runtime dependencies** (what the shipped `ui.js` and
+  `sw.js` are built from) turn the daily audit red
+  (`scripts/audit-upstream.mjs`, run by `.github/workflows/audit.yml`). When it
+  is red, fix it by hand, like any other change under `upstream/`.
+  - If the lockfile already holds a fixed version, run
+    `corepack yarn dedupe <name>` in that directory.
+  - If `upstream/wabac.js/package.json` changes too, make
+    `upstream/replayweb.page/yarn.lock` follow (it mirrors wabac's dependencies
+    through `portal:`). Otherwise the viewer build fails at
+    `yarn install --immutable`. Run `corepack yarn install` in
+    `upstream/replayweb.page/` on Node 24 and commit the result.
+  - List the changed files in `NOTICE.md`. The two lockfiles and
+    `upstream/wabac.js/package.json` already have rows; move their dates and
+    descriptions forward.
+  - Only an advisory that cannot be fixed here and has been checked not to
+    reach what is shipped goes into the exceptions in
+    `scripts/audit-upstream-rules.mjs`, with why and when to remove it (for
+    example, what electron-updater pulls in: only the Electron app, which is not
+    shipped, uses it).
+- Advisories for the **build and test tools** (`devDependencies`) are not in
+  what is shipped. The audit does not look at them. They stay as alerts and are
+  looked at when upstream is pulled.
+- The next time upstream is pulled, `yarn.lock` may conflict. Take upstream's
+  file, run `corepack yarn install`, and keep newer versions only where an
   advisory still needs them.
+
+Security updates were turned off for three reasons.
+
+- Dependabot's pull requests were almost all for build tools (of the 38 opened in
+  the six weeks from 2026-11-11, three were for runtime dependencies).
+- For dependencies it could not update, the `Dependabot Updates` run kept failing
+  after pushes that changed a lockfile and after new advisories. The 17 pairs of
+  dependency and directory that failed in `upstream/` never succeeded once in
+  those six weeks (in 16 a parent dependency holds an old range; in one, yarn
+  failed on `portal:`).
+- GitHub's documentation shows no setting that reliably leaves out `upstream/`
+  alone. According to it, `exclude-paths` in `dependabot.yml` only applies to
+  version updates.
+
+The setting covers the whole repository, so no security pull requests come for
+the root `pnpm-lock.yaml` either. The same audit watches the root dependencies
+with `pnpm audit`.
+
+The Dependabot pull requests that were open at that time were closed by hand.
+Turning the setting back on is expected to bring the pull requests and the runs
+back for the open alerts. A version whose pull request was closed does not come
+back unless that pull request is reopened.
 
 ## Sending a change upstream
 
