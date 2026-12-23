@@ -2,8 +2,15 @@ import { type RWOpts } from "../types";
 import { type Rule, RxRewriter } from "./rxrewriter";
 import * as acorn from "acorn";
 
+type HoistEntry = {
+  name: string;
+  kind: "let" | "const" | "var";
+  hoist: boolean;
+};
+
 const IMPORT_RX = /^\s*?import\s*?[{"'*]/;
-const EXPORT_RX = /^\s*?export\s*?({([\s\w,$\n]+?)}[\s;]*|default|class)\s+/m;
+const EXPORT_RX =
+  /^\s*?export\s*?({([\s\w,$\n]+?)}[\s;]*|default|\*|class|const|let|var|(?:async\s+)?function)\s+/m;
 
 const IMPORT_EXPORT_MATCH_RX =
   /(^|;)\s*?(?:im|ex)port(?:['"\s]*(?:[\w*${}\s,]+from\s*)?['"\s]?['"\s])(?:.*?)['"\s]/;
@@ -114,14 +121,13 @@ const createJSRules: () => Rule[] = () => {
 
   function replaceThisProp() {
     return (x: string, _opts: RWOpts, offset: number, str: string) => {
-      const firstChar = str[offset];
-      if (firstChar === "\n") {
+      // starts with a space, and there's a newline in leading up to
+      // this, add ';'
+      if (x.match(/^\s/) && str.slice(0, offset).match(/\n\s*$/)) {
         return x.replace("this", ";" + thisRw);
-      } else if (firstChar !== "." && firstChar !== "$") {
-        return x.replace("this", thisRw);
-      } else {
-        return x;
       }
+
+      return x.replace("this", thisRw);
     };
   }
 
@@ -136,8 +142,9 @@ const createJSRules: () => Rule[] = () => {
 
   return [
     // rewriting 'eval(...)' - invocation
+    // .. but not 'function eval()', 'static eval()' or 'eval(a, b) {'
     [
-      /(?<!static|function|})(?:^|\s)\beval\s*\(/,
+      /(?<!static|function|})(?:^|\s)\beval\s*\((?![^()'"`/]*\)[ \t]*\{)/,
       replacePrefixFrom(evalStr, "eval"),
     ],
 
@@ -169,7 +176,7 @@ const createJSRules: () => Rule[] = () => {
     // if prev char is '\n', or if prev is not '.' or '$', no semi
     [
       new RegExp(
-        `[^$.]\\s?\\bthis\\b(?=(?:\\.(?:${GLOBAL_OVERRIDES.join("|")})\\b))`,
+        `(?<![.]\\s*)(?:[^$]|^)\\bthis\\b(?=(?:\\.(?:${GLOBAL_OVERRIDES.join("|")})\\b))`,
       ),
       replaceThisProp(),
     ],
@@ -251,7 +258,7 @@ if (!self.__WB_pmw) { self.__WB_pmw = function(obj) { this.__WB_source = obj; re
     text: string,
     overrides: string[],
   ): {
-    names: { name: string; kind: string }[];
+    names: HoistEntry[];
     letOffsets: number[];
     firstBuff: string;
     lastBuff: string;
@@ -260,7 +267,7 @@ if (!self.__WB_pmw) { self.__WB_pmw = function(obj) { this.__WB_source = obj; re
 
     let hasDocWrite = false;
 
-    const names: { name: string; kind: string }[] = [];
+    const names: HoistEntry[] = [];
 
     const excludeOverrides = new Set();
 
@@ -278,22 +285,28 @@ if (!self.__WB_pmw) { self.__WB_pmw = function(obj) { this.__WB_source = obj; re
 
             if (overrides.includes(name)) {
               excludeOverrides.add(name);
-            } else if (kind === "const" || kind === "let") {
-              names.push({ name, kind });
-              if (kind === "let") {
-                if (lastStart !== start) {
-                  letOffsets.unshift(start);
-                }
-                lastStart = start;
+            } else if (kind === "const") {
+              names.push({ name, kind, hoist: true });
+            } else if (kind === "let") {
+              names.push({ name, kind, hoist: false });
+              if (lastStart !== start) {
+                letOffsets.unshift(start);
               }
+              lastStart = start;
             }
           }
         }
-        // Check for class declarations
+        // Check for class declarations, treat as 'let'
       } else if (type === "ClassDeclaration") {
         if (expr.id.name) {
           const name = expr.id.name;
-          names.push({ name, kind: "const" });
+          names.push({ name, kind: "let", hoist: true });
+        }
+        // Check for function declarations, treat as 'var'
+      } else if (type === "FunctionDeclaration") {
+        if (expr.id.name) {
+          const name = expr.id.name;
+          names.push({ name, kind: "var", hoist: true });
         }
         // Check for document.write() calls
       } else if (!hasDocWrite && type === "ExpressionStatement") {
@@ -417,15 +430,15 @@ if (!self.__WB_pmw) { self.__WB_pmw = function(obj) { this.__WB_source = obj; re
             newText = newText.slice(0, value) + newText.slice(value + 3);
           }
 
-          // set directly on global scope to avoid discrepancies between 'const X' and 'self.X' checks
-          for (const { name, kind } of globalNames) {
-            if (kind === "const") {
-              const varname = `self.___WB_const_${name}`;
+          // hoist: pass directly to global scope
+          // then, declare with appropriate declaration kind (const, let or var)
+          for (const { name, kind, hoist } of globalNames) {
+            if (hoist) {
+              const varname = `self.___WB_hoist_${name}`;
               inScopeGlobals += `${varname} = ${name};\n`;
               postScopeGlobals += `${kind} ${name} = ${varname}; delete ${varname};\n`;
-            } else if (kind === "let") {
+            } else {
               preScopeGlobals += `let ${name};\n`;
-              //newText = newText.replace(new RegExp("let\\s+" + name + "\\b"), name);
             }
           }
           if (inScopeGlobals) {

@@ -152,12 +152,30 @@ test(
 
 test(
   rewriteJS,
+  `this.location = x;`,
+  `_____WB$wombat$check$this$function_____(this).location = x;`,
+);
+
+test(
+  rewriteJS,
   `a = 5
 
 this.location = x;`,
   `a = 5
 
 ;_____WB$wombat$check$this$function_____(this).location = x;`,
+);
+
+test(
+  rewriteJS,
+  "stmt  \n   this.location = 'x';",
+  "stmt  \n   ;_____WB$wombat$check$this$function_____(this).location = 'x';",
+);
+
+test(
+  rewriteJS,
+  "stmt$  \n   this.location = 'x';",
+  "stmt$  \n   ;_____WB$wombat$check$this$function_____(this).location = 'x';",
 );
 
 test(
@@ -253,6 +271,8 @@ test(
   const B = 5;
   let C = 4;
   var D = 3;
+  function E() {}
+  async function* F() {}
 
   location = "http://example.com/2"`,
 
@@ -262,15 +282,21 @@ ${wrapScriptOpen(`
   const B = 5;
    C = 4;
   var D = 3;
+  function E() {}
+  async function* F() {}
 
   location = ((self.__WB_check_loc && self.__WB_check_loc(location, [])) || {}).maybeHref = "http://example.com/2"`)}
-;self.___WB_const_A = A;
-self.___WB_const_B = B;
+;self.___WB_hoist_A = A;
+self.___WB_hoist_B = B;
+self.___WB_hoist_E = E;
+self.___WB_hoist_F = F;
 
 
 }
-const A = self.___WB_const_A; delete self.___WB_const_A;
-const B = self.___WB_const_B; delete self.___WB_const_B;
+let A = self.___WB_hoist_A; delete self.___WB_hoist_A;
+const B = self.___WB_hoist_B; delete self.___WB_hoist_B;
+var E = self.___WB_hoist_E; delete self.___WB_hoist_E;
+var F = self.___WB_hoist_F; delete self.___WB_hoist_F;
 `,
 );
 
@@ -298,6 +324,24 @@ test(
 
 test(
   rewriteJS,
+  "while (x && eval(a)) { b(); }",
+  "while (x && WB_wombat_runEval2((_______eval_arg, isGlobal) => { var ge = eval; return isGlobal ? ge(_______eval_arg) : eval(_______eval_arg); }).eval(this, (function() { return arguments })(),a)) { b(); }",
+);
+
+test(
+  rewriteJS,
+  'eval(s + ") {")',
+  'WB_wombat_runEval2((_______eval_arg, isGlobal) => { var ge = eval; return isGlobal ? ge(_______eval_arg) : eval(_______eval_arg); }).eval(this, (function() { return arguments })(),s + ") {")',
+);
+
+test(
+  rewriteJS,
+  "eval(a)\n{ b(); }",
+  "WB_wombat_runEval2((_______eval_arg, isGlobal) => { var ge = eval; return isGlobal ? ge(_______eval_arg) : eval(_______eval_arg); }).eval(this, (function() { return arguments })(),a)\n{ b(); }",
+);
+
+test(
+  rewriteJS,
   "return(1, eval)(data);",
   "return WB_wombat_runEval2((_______eval_arg, isGlobal) => { var ge = eval; return isGlobal ? ge(_______eval_arg) : eval(_______eval_arg); }).eval(this, (function() { return arguments })(),data);",
 );
@@ -315,11 +359,11 @@ test(
   `let a;\n${wrapScriptOpen(
     ` a = document.location.href; var b = 5; const foo = 4`,
   )}
-;self.___WB_const_foo = foo;
+;self.___WB_hoist_foo = foo;
 
 
 }
-const foo = self.___WB_const_foo; delete self.___WB_const_foo;
+const foo = self.___WB_hoist_foo; delete self.___WB_hoist_foo;
 `,
 );
 
@@ -344,13 +388,13 @@ ${wrapScriptOpen(
   ` a = document.location.href, b = 1, c = 2;
 const foo = 4, bar = 5`,
 )}
-;self.___WB_const_foo = foo;
-self.___WB_const_bar = bar;
+;self.___WB_hoist_foo = foo;
+self.___WB_hoist_bar = bar;
 
 
 }
-const foo = self.___WB_const_foo; delete self.___WB_const_foo;
-const bar = self.___WB_const_bar; delete self.___WB_const_bar;
+const foo = self.___WB_hoist_foo; delete self.___WB_hoist_foo;
+const bar = self.___WB_hoist_bar; delete self.___WB_hoist_bar;
 `,
 );
 
@@ -366,11 +410,11 @@ document.write(x);`,
 
 const y = document.location;
 document.write(x);`)}
-;self.___WB_const_y = y;
+;self.___WB_hoist_y = y;
 ;document.close();
 
 }
-const y = self.___WB_const_y; delete self.___WB_const_y;
+const y = self.___WB_hoist_y; delete self.___WB_hoist_y;
 `,
 );
 
@@ -428,6 +472,98 @@ export { a };
 a = _____WB$wombat$check$this$function_____(this).location
 
 export { a };
+`,
+);
+
+// additional tests for esm module detection based on export
+// `export class`)
+test(
+  rewriteJSImport,
+  `\
+a = this.location
+
+export const b = 1;
+`,
+
+  `\
+a = _____WB$wombat$check$this$function_____(this).location
+
+export const b = 1;
+`,
+);
+
+test(
+  rewriteJSImport,
+  `\
+a = this.location
+
+export let b = 1;
+`,
+
+  `\
+a = _____WB$wombat$check$this$function_____(this).location
+
+export let b = 1;
+`,
+);
+
+test(
+  rewriteJSImport,
+  `\
+a = this.location
+
+export var b = 1;
+`,
+
+  `\
+a = _____WB$wombat$check$this$function_____(this).location
+
+export var b = 1;
+`,
+);
+
+test(
+  rewriteJSImport,
+  `\
+a = this.location
+
+export function b() {}
+`,
+
+  `\
+a = _____WB$wombat$check$this$function_____(this).location
+
+export function b() {}
+`,
+);
+
+test(
+  rewriteJSImport,
+  `\
+a = this.location
+
+export async function b() {}
+`,
+
+  `\
+a = _____WB$wombat$check$this$function_____(this).location
+
+export async function b() {}
+`,
+);
+
+test(
+  rewriteJSImport,
+  `\
+a = this.location
+
+export * from "./other.js";
+`,
+
+  `\
+a = _____WB$wombat$check$this$function_____(this).location
+
+export * from "http://localhost:8080/prefix/20201226101010esm_/https://example.com/some/path/other.js";
 `,
 );
 
@@ -517,13 +653,15 @@ test(rewriteJS, "{foo: bar, this: other}", "");
 
 test(rewriteJS, "this.$location = http://example.com/", "");
 
+test(rewriteJS, " $this.location = http://example.com/", "");
+
 test(rewriteJS, "this.  $location = http://example.com/", "");
 
 test(rewriteJS, "this. _location = http://example.com/", "");
 
 test(rewriteJS, "this. alocation = http://example.com/", "");
 
-test(rewriteJS, "this.location = http://example.com/", "");
+test(rewriteJS, "aaa.   this.window=red", "");
 
 test(rewriteJS, ",eval(a)", "");
 
@@ -534,6 +672,8 @@ test(rewriteJS, "x = $eval; x(a);", "");
 test(rewriteJS, "static eval(a,b){ }", "");
 test(rewriteJS, "function eval(a,b){ }", "");
 test(rewriteJS, "} eval(a,b){ }", "");
+test(rewriteJS, "obj = {\n  eval(a, b = 0) {\n    return 1;\n  }\n}", "");
+test(rewriteJS, "class A { eval() { } }", "");
 
 test(rewriteJSWrapped, "window.eval(a)", "");
 
