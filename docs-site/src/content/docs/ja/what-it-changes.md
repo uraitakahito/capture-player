@@ -63,6 +63,14 @@ capture-player は、再生の枠を撮った時の窓の大きさにし、枠�
 
 Chrome for Testing 156 で測りました。CSS の `zoom` で枠の DPR が変わることは、ほかのブラウザでは確かめていません。`zoom` が 1 より小さいとき（DPR 1 で撮った物を Retina の画面で見るとき）、マウスのホイールは見る人の窓よりも先までページをスクロールします。
 
+## ページのスクリプトが見た言語
+
+ページのスクリプトは、見る人のブラウザの言語（`navigator.language`・`navigator.languages`）を読み、その言語のページへ移ることがあります。アーカイブが持つのは、撮ったブラウザが行ったページだけなので、ほかの言語ではアーカイブに無い所へ移り、「Archived Page Not Found」になります。
+
+capture-player は、アーカイブから言語を読み、見る人の言語の代わりにページのスクリプトに渡します。読むのは、主の文書の応答の記録の後に続く要求の記録の `Accept-Language` です（BrowserHive は 2 つを続けて書き、要求が `WARC-Concurrent-To` で応答を名指します）。アーカイブの中のどの文書も、枠の中の物も、撮った時の言語を読みます。枠の上の帯がそれを出します（「Page language en-US, en (as captured)」。**Use my window** の時も）。
+
+替えるのは `navigator.language` と `navigator.languages` だけです。`Intl` の既定の locale と時間帯、worker が読む言語は、見る人の物のままです（ページが `blob:` の URL から作る worker は、アーカイブに依らずに動き、見る人の言語を見ます）。要求の記録が capture-player の読む所に無いアーカイブと、`browserhive:capture.settings.acceptLanguage` を記録したアーカイブ（その設定は見出しだけを替えたので、見出しはページのスクリプトが見た言語ではありません）は、上流と同じに再生します。同じ主のページを 10 分前までに撮ったほかのアーカイブと一緒に開いたアーカイブも同じです（capture-player は主のページの行をアーカイブを分けずに引くので、ほかのアーカイブの行が先に当たり、読みません）。
+
 ## 同期の XHR で読む部品
 
 Chrome は、同期の `XMLHttpRequest` を service worker に渡しません。だから、記録から直に答えることはできません。上流が再生のページの中で動かす script（wombat）は、同じ URL を非同期に取っておき、ページが失敗した答えを読んだ時に、ページを読み直して、取っておいた物で答えます。上流は wombat 3.10.8 から、同期の要求そのものを送らなくなりました。要求は終わらないままになり、終わりを待って答えを読むページ（jQuery の `$.ajax({ async: false })` など）は答えを読まず、読み直しも起きず、部品が欠けたままになります。capture-player は、3.10.7 までの上流と同じに要求を送ります。capture-player の server が 404 を返し、読み直しが続きます。

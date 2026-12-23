@@ -45,6 +45,12 @@ import {
   chooseDocumentDpr,
   getCaptureEnv,
 } from "./capturePlayerEnv";
+// capture-player: 2026-12-24 に足した（CAPTURE-585）
+import {
+  buildLanguageInsert,
+  getCaptureLanguages,
+  isLanguageSource,
+} from "./capturePlayerLanguage";
 // capture-player: 2026-11-15 に足した（CAPTURE-147）
 import {
   isBrowserHiveSnapshot,
@@ -583,6 +589,8 @@ export class Collection {
     const snapshotInsert = isBrowserHiveSnapshot(response.url)
       ? SCRIPT_MARKS_INSERT
       : "";
+    // capture-player: 2026-12-24 に足した（CAPTURE-585）。撮った時の言語を navigator に返す断片（読めなければ空）
+    let languageInsert = "";
 
     const headInsertFunc = (url: string) => {
       const topUrl = basePrefixTS + (requestTS ? "/" : "") + url;
@@ -597,6 +605,7 @@ export class Collection {
         randomInsert,
         capture,
         snapshotInsert,
+        languageInsert,
       );
     };
 
@@ -660,6 +669,21 @@ export class Collection {
           selection?.dpr,
         );
         capture = { pixelRatio, insert: buildEnvInsert(env, pixelRatio) };
+      }
+    }
+
+    // capture-player: 2026-12-24 に足した（CAPTURE-585）。同じ条件の HTML の文書に、その応答の記録を持つ WACZ の
+    // 撮った時の言語（主の文書の要求の記録の Accept-Language）を返す。乱数の記録が無い WACZ にも効く
+    if (
+      !noRewrite &&
+      !isAjaxRequest(request) &&
+      response.waczName &&
+      isLanguageSource(this.store) &&
+      rewriter.getRewriteMode(request, response, baseUrl) === "html"
+    ) {
+      const languages = await getCaptureLanguages(this.store, response.waczName);
+      if (languages) {
+        languageInsert = buildLanguageInsert(languages, response.url);
       }
     }
 
@@ -1007,6 +1031,8 @@ window.home = "${this.rootPrefix}";
     capture: { pixelRatio: number; insert: string } | null = null,
     // capture-player: 2026-11-15 に足した（CAPTURE-147）。空なら挿し込みは改変前と同じ
     snapshotInsert = "",
+    // capture-player: 2026-12-24 に足した（CAPTURE-585）。空なら挿し込みは改変前と同じ
+    languageInsert = "",
   ) {
     const coll = this.name;
 
@@ -1127,7 +1153,7 @@ ${colorScheme ? `  wbinfo.colorScheme = "${colorScheme}";` : ``}
   }
     ${disableMSE ? DISABLE_MEDIASOURCE_SCRIPT : ""}
 </script>
-${randomInsert}${capture ? capture.insert : ""}${snapshotInsert}${this.injectScripts.map((script) => `<script src='${this.proxyPrefix}${script}'> </script>`).join("")}
+${randomInsert}${languageInsert}${capture ? capture.insert : ""}${snapshotInsert}${this.injectScripts.map((script) => `<script src='${this.proxyPrefix}${script}'> </script>`).join("")}
 <!-- End WB Insert -->
 `;
   }

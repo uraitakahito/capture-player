@@ -160,3 +160,18 @@ metadata の `document-record` は、どれも同じ WARC の子の文書の res
 jQuery の `$.ajax({ async: false })` と同じ（送った後に `readyState` が 4 なら `responseText` を必ず読む）。本物では
 https://www.ana.co.jp/group/ が、この形の読み方で読み直しを起こし、読み直した後にヘッダーとフッターを出す
 （2026-12-24 に確かめた）。status だけを見てやめるページでは、読み直しは起きない。
+
+## ページのスクリプトが見た言語（`language*.wacz`・CAPTURE-585）
+
+`language.test.ts` が使う。`node test-e2e/fixtures/make-language.ts` が `pack-wacz.ts` で手で組む WACZ（4 本）。
+`http://fixture.test/` のページの script は、`navigator.language` の頭の 2 字が `ja` か `ko` なら、記録に無い `/ja/`・`/ko/` へ
+移る。子の枠 `/frame` は、ページの JS が見た `navigator.language` と `navigator.languages` を字に書く。`pack-wacz.ts` は
+`requestHeaders` を渡すと応答の記録の直後に対の要求の記録（`WARC-Concurrent-To`）を書き、`capture` を渡すと
+`datapackage.json` に `browserhive:capture` を置く（どちらも渡さなければ、組む WACZ は前と同じバイト列）。
+
+| ファイル                   | 組み方                                                                 | 何を見るか                                                                         |
+| -------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `language.wacz`            | 要求の記録の `accept-language: en-US,en;q=0.9`・`settings` は窓だけ    | 日本語・韓国語・英語のブラウザで撮った時のページが開き、子の枠も `en-US`。帯に言語 |
+| `language-no-window.wacz`  | 要求の記録は `language.wacz` と同じ・`settings` が空（窓の記録が無い） | 言語は返し、帯は窓の無い形（No capture window recorded）で言語も出す               |
+| `language-no-request.wacz` | 要求の記録が無い                                                       | 上流のまま（日本語で `/ja/` へ移り Not Found・帯に言語が無い）                     |
+| `language-asked.wacz`      | 要求の記録の `accept-language: ja`・`settings.acceptLanguage: "ja"`    | 上流のまま（頼んだ見出しは、ページの JS が見た言語ではないので読まない）           |

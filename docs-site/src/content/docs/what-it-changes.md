@@ -122,6 +122,33 @@ Measured with Chrome for Testing 156; CSS `zoom` changing a frame's DPR is not
 checked in other browsers. With `zoom` below 1 (a capture at DPR 1 on a Retina
 screen), the mouse wheel scrolls the page further than in the viewer's window.
 
+## The languages the page's script saw
+
+A page's script can read the viewer's browser language (`navigator.language`,
+`navigator.languages`) and move to a page for that language. The archive only
+holds the pages the capturing browser went to, so in another language the page
+moves somewhere the archive does not hold and shows "Archived Page Not Found".
+
+capture-player reads the languages from the archive and gives them to the
+page's script instead of the viewer's: the `Accept-Language` of the request
+record that follows the main document's response record (BrowserHive writes the
+two together, the request naming the response with `WARC-Concurrent-To`). Every
+document in the archive, frames included, reads the captured languages. The bar
+above the frame shows them ("Page language en-US, en (as captured)"), also with
+**Use my window**.
+
+It changes only `navigator.language` and `navigator.languages`: `Intl`'s
+default locale and the time zone stay the viewer's, and so do the languages a
+worker reads (a worker the page builds from a `blob:` URL runs without the
+archive and sees the viewer's languages). An archive whose request
+record is not where capture-player reads it, or that records
+`browserhive:capture.settings.acceptLanguage` (that setting changed the header
+only, so the header is not what the page's script saw), replays as upstream
+does. So does an archive opened together with another one that captured the
+same main page up to ten minutes earlier: capture-player looks up the main
+page's line without telling the archives apart, finds the other archive's line
+first, and does not read it.
+
 ## Parts a page loads with a sync XHR
 
 Chrome does not hand a synchronous `XMLHttpRequest` to the service worker, so
