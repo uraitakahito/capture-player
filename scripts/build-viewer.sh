@@ -25,6 +25,13 @@ export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 cd "$root/upstream/wabac.js"
 corepack yarn install --immutable
 corepack yarn build
+# wombat への patch（.yarn/patches/。同期の XHR を送らない `return;` を外す）が、build した物に入ったかを見る。
+# wombat は sw.js の中に、縮めずに文字列として入る（改行は \n の 2 字）。
+if ! grep -qF 'capture-player: removed `return;` (added in wombat 3.10.8)' dist/sw.js ||
+  grep -qF "xhrResponseOverride(this, 'responseXML');\\n          return;" dist/sw.js; then
+  echo "build-viewer: sw.js の wombat に capture-player の patch が当たっていない（upstream/wabac.js/package.json の @webrecorder/wombat を見る）" >&2
+  exit 1
+fi
 
 cd "$root/upstream/replayweb.page"
 rm -rf node_modules/.cache
@@ -33,6 +40,7 @@ corepack yarn run webpack --mode production --config webpack.capture-player.cjs
 
 rwp=$(node -p 'require("./package.json").version')
 wabac=$(node -p 'require("../wabac.js/package.json").version')
+wombat=$(node -p 'require("../wabac.js/node_modules/@webrecorder/wombat/package.json").version')
 tag=${GIT_TAG:-}
 rev=${GIT_REV:-dev}
 
@@ -41,6 +49,6 @@ cp index.html ui.js sw.js "$out/"
 cp "$root/LICENSE" "$out/LICENSE"
 printf '{"version":"%s","revision":"%s","replaywebpage":"%s","wabac":"%s"}\n' \
   "${tag:-unknown}" "$rev" "$rwp" "$wabac" > "$out/__version"
-printf 'capture-player %s (%s)\nlicense: AGPL-3.0-or-later\nsource: https://github.com/uraitakahito/capture-player/tree/%s\nbased on: replayweb.page %s and wabac.js %s by Webrecorder (modified; see NOTICE.md)\n' \
-  "${tag:-unknown}" "$rev" "${tag:-main}" "$rwp" "$wabac" > "$out/SOURCE.txt"
+printf 'capture-player %s (%s)\nlicense: AGPL-3.0-or-later\nsource: https://github.com/uraitakahito/capture-player/tree/%s\nbased on: replayweb.page %s, wabac.js %s and wombat %s by Webrecorder (modified; see NOTICE.md)\n' \
+  "${tag:-unknown}" "$rev" "${tag:-main}" "$rwp" "$wabac" "$wombat" > "$out/SOURCE.txt"
 echo "build-viewer: ${out} に 6 つを置いた（replayweb.page ${rwp}・wabac.js ${wabac}・${tag:-タグなし}）"

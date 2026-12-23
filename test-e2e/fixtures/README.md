@@ -152,3 +152,11 @@ metadata の `document-record` は、どれも同じ WARC の子の文書の res
 | `/`                                | 200・HTML                               | 頁の一覧の 1 行（Resources を開くための頁）   |
 
 本文を残さなかった行は、前からある `truncated-document.wacz` の `redirect-target` の行で見る。
+
+## 同期の XHR で読む部品（`sync-xhr.wacz`・t-xm8s）
+
+`sync-xhr.test.ts` が使う。`node test-e2e/fixtures/make-sync-xhr.ts` が手で組む WACZ（組み方は `download.wacz` と同じで、
+どちらも `pack-wacz.ts` を使う）。`http://fixture.test/` の頁が、同期の XHR で `/part.txt` を読んで差し込む。読み方は
+jQuery の `$.ajax({ async: false })` と同じ（送った後に `readyState` が 4 なら `responseText` を必ず読む）。本物では
+https://www.ana.co.jp/group/ が、この形の読み方で読み直しを起こし、読み直した後にヘッダーとフッターを出す
+（2026-12-24 に確かめた）。status だけを見てやめる頁では、読み直しは起きない。

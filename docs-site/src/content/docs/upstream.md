@@ -12,8 +12,8 @@ are listed in [NOTICE.md](https://github.com/uraitakahito/capture-player/blob/ma
 
 | Upstream       | Version                                                        | Path                       |
 | -------------- | -------------------------------------------------------------- | -------------------------- |
-| replayweb.page | v2.5.0                                                         | `upstream/replayweb.page/` |
-| wabac.js       | v2.27.1 (the version replayweb.page v2.5.0's `yarn.lock` pins) | `upstream/wabac.js/`       |
+| replayweb.page | v2.5.8                                                         | `upstream/replayweb.page/` |
+| wabac.js       | v2.28.3 (the version replayweb.page v2.5.8's `yarn.lock` pins) | `upstream/wabac.js/`       |
 
 These are the same versions as in
 [replayweb-player](https://github.com/uraitakahito/replayweb-player), which
@@ -50,6 +50,10 @@ Some of capture-player's changes change what a page looks like:
   capture-player. When a snapshot holds elements a capture script added
   (`data-capture-script`), capture-player's replay bar says
   "Elements added by capture scripts: N".
+- A page that loads parts with a synchronous `XMLHttpRequest` (jQuery's
+  `async: false`, for example) can miss those parts in replayweb-player and show
+  them in capture-player (see
+  [What it changes](../what-it-changes/#parts-a-page-loads-with-a-sync-xhr)).
 
 ## Upstream's `static/wombat*.js` is not served
 
@@ -58,7 +62,7 @@ kept in the upstream wabac.js repository (an old version that fixes
 `window.devicePixelRatio` at 1). capture-player's build does not use them. The
 wombat served to replayed pages is built by the `wombat` entry of
 `upstream/wabac.js/webpack.config.cjs` from `@webrecorder/wombat` on npm
-(3.10.7 now) and bundled into `sw.js` (it sets `devicePixelRatio` from
+(3.11.6 now, with a patch; see step 4 below) and bundled into `sw.js` (it sets `devicePixelRatio` from
 `wbinfo.pixel_ratio`). `scripts/build-viewer.sh` serves only `index.html`,
 `ui.js` and `sw.js`. The copies are left in place so that they need not be
 deleted again on every upstream pull.
@@ -82,7 +86,20 @@ opens an issue when there is a newer version.
    ```
 4. Check that `resolutions` (`portal:../wabac.js`) is still in
    `upstream/replayweb.page/package.json`, run `corepack yarn install` on
-   Node 24, and move `yarn.lock` forward.
+   Node 24 in `upstream/wabac.js/` and then in `upstream/replayweb.page/`.
+   - For a conflict in `yarn.lock`, take upstream's file. It can bring back
+     older versions that `main` had already moved past, so compare it with
+     `main`'s entry by entry. Put back what goes into `sw.js` or `ui.js`, or
+     what an advisory needs, at the version `main` has
+     (`corepack yarn set resolution "<name>@npm:<range>" npm:<version>`), and run
+     `corepack yarn dedupe <name>` where two versions had been merged into one.
+   - `upstream/wabac.js/package.json` takes `@webrecorder/wombat` through a
+     patch of one exact version (`.yarn/patches/`). When upstream moves wombat,
+     that line conflicts: make the patch again for the new version
+     (`corepack yarn patch @webrecorder/wombat`, then `patch-commit -s`), and
+     write its path as `#./.yarn/patches/…`, not `#~/…`, or the install in
+     `upstream/replayweb.page/` cannot find it. `scripts/build-viewer.sh` stops
+     when the built `sw.js` does not hold the patch.
 5. Compare a build without capture-player's changes byte for byte with
    `index.html`, `ui.js` and `sw.js` of that version on npm (they were the same
    for v2.5.0 on 2026-11-12).

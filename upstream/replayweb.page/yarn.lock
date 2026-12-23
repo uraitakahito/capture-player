@@ -1315,7 +1315,7 @@ __metadata:
     "@peculiar/asn1-schema": "npm:^2.3.3"
     "@peculiar/x509": "npm:^1.9.2"
     "@types/js-levenshtein": "npm:^1.1.3"
-    "@webrecorder/wombat": "npm:^3.11.6"
+    "@webrecorder/wombat": "patch:@webrecorder/wombat@npm%3A3.11.6#./.yarn/patches/@webrecorder-wombat-npm-3.11.6-0157678cea.patch"
     acorn: "npm:^8.15.0"
     auto-js-ipfs: "npm:^2.3.0"
     base64-js: "npm:^1.5.1"
@@ -1338,12 +1338,21 @@ __metadata:
   languageName: node
   linkType: soft
 
-"@webrecorder/wombat@npm:^3.11.6":
+"@webrecorder/wombat@npm:3.11.6":
   version: 3.11.6
   resolution: "@webrecorder/wombat@npm:3.11.6"
   dependencies:
     warcio: "npm:^2.4.12"
   checksum: 10c0/b01911ab93c22fe46d5a6659e59de18fcf111c813c36ac6dd618dc6f0a4aecfcc3d21ad8f5ff0a69b7d215fffff457ef2a12910117605dd5a8778be09df3059d
+  languageName: node
+  linkType: hard
+
+"@webrecorder/wombat@patch:@webrecorder/wombat@npm%3A3.11.6#./.yarn/patches/@webrecorder-wombat-npm-3.11.6-0157678cea.patch::locator=%40webrecorder%2Fwabac%40portal%3A..%2Fwabac.js%3A%3Alocator%3Dreplaywebpage%2540workspace%253A.":
+  version: 3.11.6
+  resolution: "@webrecorder/wombat@patch:@webrecorder/wombat@npm%3A3.11.6#./.yarn/patches/@webrecorder-wombat-npm-3.11.6-0157678cea.patch::version=3.11.6&hash=9c3491&locator=%40webrecorder%2Fwabac%40portal%3A..%2Fwabac.js%3A%3Alocator%3Dreplaywebpage%2540workspace%253A."
+  dependencies:
+    warcio: "npm:^2.4.12"
+  checksum: 10c0/026cd0973ded7828c45431a19094704d545e24ed71b4953e656f0489ca84effa2b860bd906c2148d5142f8bfdc987da43e989a415f92793810b6d5b3179d91b0
   languageName: node
   linkType: hard
 

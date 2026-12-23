@@ -1,6 +1,6 @@
 ---
 title: What it changes
-description: Every way capture-player differs from ReplayWeb.page 2.5.0 and wabac.js 2.27.1.
+description: Every way capture-player differs from ReplayWeb.page 2.5.8 and wabac.js 2.28.3.
 ---
 
 Every file changed under `upstream/` is listed, with the date, in
@@ -121,6 +121,21 @@ An archive that does not record the window replays as upstream does.
 Measured with Chrome for Testing 156; CSS `zoom` changing a frame's DPR is not
 checked in other browsers. With `zoom` below 1 (a capture at DPR 1 on a Retina
 screen), the mouse wheel scrolls the page further than in the viewer's window.
+
+## Parts a page loads with a sync XHR
+
+Chrome does not hand a synchronous `XMLHttpRequest` to the service worker, so
+the archive cannot answer it directly. wombat, the script upstream runs inside
+replayed pages, fetches the same URL asynchronously and, when the page reads the
+failed response, reloads the page and answers from that copy. From wombat 3.10.8
+on, upstream no longer sends the sync request at all. The request then never
+completes, a page that waits for it to complete (jQuery's
+`$.ajax({ async: false })`, for example) never reads the response, the reload
+does not happen, and the parts stay missing. capture-player sends it, as upstream did
+up to 3.10.7: its own server answers 404, and the reload follows.
+
+A page that looks only at the status of the failed request, and never reads the
+response, still does not get its parts, in capture-player as in upstream.
 
 ## Download Resource in Resources
 

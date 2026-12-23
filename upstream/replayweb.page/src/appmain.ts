@@ -838,8 +838,8 @@ export class ReplayWebApp extends LitElement {
       </div>
 
       <p>
-        capture-player is a modified version of ReplayWeb.page ${VERSION} and
-        wabac.js, made for Web Capture (modified since 2026-11-12). The
+        capture-player is a modified version of ReplayWeb.page ${VERSION},
+        wabac.js and wombat, made for Web Capture (modified since 2026-11-12). The
         changes are listed in NOTICE.md in the source.
       </p>
 
@@ -863,7 +863,7 @@ export class ReplayWebApp extends LitElement {
       </p>
 
       <p>
-        ReplayWeb.page and wabac.js are developed by
+        ReplayWeb.page, wabac.js and wombat are developed by
         <a href="https://webrecorder.net/" target="_blank">Webrecorder</a>.
       </p>
 
