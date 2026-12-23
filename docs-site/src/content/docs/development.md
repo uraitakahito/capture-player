@@ -59,7 +59,8 @@ name under `ja/`, and the other way round. `site:check` fails otherwise.
 [`ci.yml`](https://github.com/uraitakahito/capture-player/blob/main/.github/workflows/ci.yml)
 runs the server's checks, builds and tests the viewer, and builds the image and
 probes a running container. `site.yml` runs `site:check`. `docs.yml` publishes
-this site when a `v*` tag is pushed.
+this site, and `release.yml` attaches the built viewer to a GitHub release, when
+a `v*` tag is pushed.
 
 ## Merging an upstream pull
 
@@ -73,4 +74,34 @@ are in [Following upstream](../upstream/).
 A release is a pull request titled `release: vX.Y.Z — summary` that also sets `version` in
 `package.json` to `X.Y.Z`; `.github/workflows/release-version.yml` fails it when the two
 differ. After it is merged, the merge commit on `main` gets the annotated tag `vX.Y.Z`.
-Pushing the tag publishes this site.
+Pushing the tag publishes this site and writes the GitHub release of that tag.
+
+### The built viewer
+
+[`release.yml`](https://github.com/uraitakahito/capture-player/blob/main/.github/workflows/release.yml)
+builds the viewer from the tag on Linux and attaches two files to the release:
+
+| File                                         | What                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `capture-player-viewer-vX.Y.Z.tar.gz`        | The six viewer files the server serves: `index.html`, `ui.js`, `sw.js`, `__version`, `SOURCE.txt`, `LICENSE` |
+| `capture-player-viewer-vX.Y.Z.tar.gz.sha256` | The SHA-256 of the archive, as `sha256sum -c` reads it                                                       |
+
+It is for programs that carry the viewer, such as
+[capture-player-mac](https://github.com/uraitakahito/capture-player-mac). To check
+what you took:
+
+```sh
+tag=vX.Y.Z
+base=https://github.com/uraitakahito/capture-player/releases/download/$tag
+curl -fLO "$base/capture-player-viewer-$tag.tar.gz" -O "$base/capture-player-viewer-$tag.tar.gz.sha256"
+shasum -a 256 -c "capture-player-viewer-$tag.tar.gz.sha256"            # it arrived whole
+tar -xzOf "capture-player-viewer-$tag.tar.gz" __version                # the tag, and in "revision" the start of the commit
+git ls-remote https://github.com/uraitakahito/capture-player "refs/tags/$tag^{}"   # the commit of the tag
+```
+
+The hash shows that the archive arrived whole. It does not prove who built it: it
+comes from the same place as the archive. Record it when you take the archive.
+
+A tag without a release gets one when `release.yml` is started by hand from
+`main` with the tag's name. The workflow never changes a release that exists. Releases
+begin with v0.7.0; earlier tags have none.
