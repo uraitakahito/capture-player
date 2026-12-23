@@ -56,7 +56,9 @@ let viewer: TestViewer;
 
 beforeAll(async () => {
   store = await startStore();
-  viewer = await startViewer(store.bucketUrl, { upstreamTimeoutMs: 300, pagesCacheEntries: 2 });
+  // 保管庫を待つ上限は既定のまま。短い上限は、機械が忙しく process が回らない間に、すぐ答えた
+  // 保管庫でも時間切れ (504) に変える。短い上限は、時間切れを見る試験だけが自分の viewer で使う
+  viewer = await startViewer(store.bucketUrl, { pagesCacheEntries: 2 });
 });
 
 afterAll(async () => {
@@ -266,6 +268,11 @@ describe("/q/ が読む pages.json", () => {
 
   it("保管庫が答えないまま時間が切れたら 504", async () => {
     store.delay(5_000);
-    expect((await send(viewer.base, `/q/${freshDir()}/pages`)).status).toBe(504);
+    const hasty = await startViewer(store.bucketUrl, { upstreamTimeoutMs: 300 });
+    try {
+      expect((await send(hasty.base, `/q/${freshDir()}/pages`)).status).toBe(504);
+    } finally {
+      await hasty.close();
+    }
   });
 });

@@ -15,7 +15,9 @@ let viewer: TestViewer;
 
 beforeAll(async () => {
   store = await startStore();
-  viewer = await startViewer(store.bucketUrl, { upstreamTimeoutMs: 300 });
+  // 保管庫を待つ上限は既定のまま。短い上限は、機械が忙しく process が回らない間に、すぐ答えた
+  // 保管庫でも時間切れ (504) に変える。短い上限は、時間切れを見る試験だけが自分の viewer で使う
+  viewer = await startViewer(store.bucketUrl);
 });
 
 afterAll(async () => {
@@ -209,13 +211,23 @@ describe("/wacz/<鍵> の届かない保管庫", () => {
 
   it("保管庫が答えないまま時間が切れたら 504", async () => {
     store.delay(5_000);
-    const res = await send(viewer.base, "/wacz/org/acme/2026-11/a_c1.wacz");
-    expect(res.status).toBe(504);
+    const hasty = await startViewer(store.bucketUrl, { upstreamTimeoutMs: 300 });
+    try {
+      const res = await send(hasty.base, "/wacz/org/acme/2026-11/a_c1.wacz");
+      expect(res.status).toBe(504);
+    } finally {
+      await hasty.close();
+    }
   });
 
   it("本文の途中で保管庫が黙ったら、受け手への接続も切る", async () => {
     store.stallAfterFirstChunk(true);
-    await expect(send(viewer.base, "/wacz/org/acme/2026-11/a_c1.wacz")).rejects.toThrow();
+    const hasty = await startViewer(store.bucketUrl, { upstreamTimeoutMs: 300 });
+    try {
+      await expect(send(hasty.base, "/wacz/org/acme/2026-11/a_c1.wacz")).rejects.toThrow();
+    } finally {
+      await hasty.close();
+    }
   });
 
   it("本文の途中で保管庫が切れたら、受け手への接続も切る", async () => {

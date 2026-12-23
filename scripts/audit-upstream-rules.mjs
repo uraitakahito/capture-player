@@ -12,7 +12,8 @@
 // - ACCEPTED に在るのに、もう出ない勧告も誤りにする。除外の訳は「この版が、この親の下に在る」ことなので、
 //   出なくなった除外を残すと、後で同じ勧告が別の所に出た時に、確かめずに隠してしまう。
 // - yarn が勧告の報告を返さずに終わった時・出力を読めなかった時は、誤りにする (「勧告なし」と読まない)。
-//   通信の失敗を緑と読むと、見張りが黙って止まる。
+//   通信の失敗を緑と読むと、見張りが黙って止まる。この repo の Dependabot security updates は無効にしてある
+//   ので (2026-12-23。訳は docs サイトの Following upstream)、upstream/ の勧告を赤にするのは、この検査だけ。
 
 /** 見る directory (それぞれが yarn.lock を持つ) */
 export const DIRS = ["upstream/wabac.js", "upstream/replayweb.page"];
