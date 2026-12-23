@@ -14,6 +14,15 @@ overrides:
   # 外す条件: svgo が css-what ^8.1.0 (css-select 7 以上) を要求する版を出したとき。
   "svgo@4>css-what": "^8.1.0"
   "css-select@6>css-what": "^8.1.0"
+  # domutils: GHSA-42h4-gpjh-8xhf・GHSA-67qx-9g9r-35qr (high)、GHSA-qx47-vpjg-465w・GHSA-f3vc-4w2g-4762・
+  # GHSA-5pwf-qwq7-cwxj・GHSA-pvqx-4ghw-x6gp (moderate) は 4.1.0 で直る (深い入れ子・広い文書で時間か stack が
+  # 溢れる)。3 系に直った版は無く、css-select 6 (svgo 4.1.0 が ^6 に留める) が domutils ^3.2.2 を要求する。
+  # css-select 6 が domutils を使うのは adapter を渡されなかった時の既定だけで、svgo は呼ぶたびに自前の
+  # adapter を渡す (svgo/lib/xast.js)。docs-site は astro の experimental.svgOptimizer を置かないので、
+  # 今の docs の build は svgo を読まない。browserhive の t-bk5g と同じ直し (t-uray)。
+  # 外す条件: svgo が css-select ^7 を要求する版を出したとき (`npm view svgo dependencies.css-select`) か、
+  # lockfile から css-select 6 が消えたとき。
+  "css-select@6>domutils": "^4.1.0"
 
 # pnpm audit が見逃してよい勧告。この repo では直せず、届きもしないものだけを置く。
 # **足すなら、なぜ・いつ外すかを一緒に書くこと。**
