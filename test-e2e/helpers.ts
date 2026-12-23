@@ -118,11 +118,17 @@ export const startFixtures = async (): Promise<{ server: Server; base: string }>
   return { server, base: `http://127.0.0.1:${String((server.address() as AddressInfo).port)}` };
 };
 
-export const launch = (): Promise<Browser> =>
+/** `args` は足す Chrome の引数（見る人のブラウザの言語を `--lang`・`--accept-lang` で替える時など） */
+export const launch = (args: string[] = []): Promise<Browser> =>
   puppeteer.launch({
     executablePath: chromePath(),
     headless: true,
-    args: ["--use-mock-keychain", "--disable-features=LocalNetworkAccessChecks", "--no-sandbox"],
+    args: [
+      "--use-mock-keychain",
+      "--disable-features=LocalNetworkAccessChecks",
+      "--no-sandbox",
+      ...args,
+    ],
   });
 
 /** ビューアの UI の shadow DOM を全部たどった文字 */

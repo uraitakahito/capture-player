@@ -99,6 +99,12 @@ class Replay extends LitElement {
   >();
   private randomSum: RandomCounts | null = null;
 
+  // capture-player: 2026-12-24 に足した（CAPTURE-585）。再生の一番上の文書が知らせた、撮った時の言語
+  // （ページの JS に返した navigator.languages）。知らせた文書と一緒に持ち、文書が替わったら帯に出さない
+  @state()
+  private captureLanguage: { languages: string[]; doc: Document | null } | null =
+    null;
+
   // capture-player: 2026-11-15 に足した（CAPTURE-147）。BrowserHive の写しの文書（主・枠の中の子の写しとも）が送る、
   // スクリプトが足した要素の数。乱数の数と同じく、送った窓ごとに送った文書と一緒に持ち、文書が替わった窓の数は
   // 捨てる。どの文書も自分の中の要素だけを数えるので、足しても同じ要素を 2 度数えない
@@ -323,6 +329,23 @@ class Replay extends LitElement {
     if (iframe && event.data?.wb_type === "bh-env") {
       if (event.source === iframe.contentWindow) {
         void this.onCaptureEnv(iframe, event.data);
+      }
+      return;
+    }
+
+    // capture-player: 2026-12-24 に足した（CAPTURE-585）。撮った時の言語は、再生の一番上の文書の物だけを帯に出す
+    if (iframe && event.data?.wb_type === "bh-language") {
+      const languages: unknown = event.data.languages;
+      if (
+        event.source === iframe.contentWindow &&
+        Array.isArray(languages) &&
+        languages.length > 0 &&
+        languages.every((l) => typeof l === "string")
+      ) {
+        this.captureLanguage = {
+          languages: languages as string[],
+          doc: this.windowDocument(event.source as Window),
+        };
       }
       return;
     }
@@ -693,14 +716,17 @@ class Replay extends LitElement {
       return nothing;
     }
     const env = this.captureEnv;
+    const language = this.renderCaptureLanguage();
     if (!env) {
       return html`<div class="capture-bar" id="capture-bar">
         <span>No capture window recorded — shown in your window</span>
+        ${language}
       </div>`;
     }
     if (this.viewMode === "window") {
       return html`<div class="capture-bar is-window" id="capture-bar">
         <span>Your window — images and layout may differ from the capture</span>
+        ${language}
         <button @click=${() => void this.setViewMode("capture")}>
           Use capture window
         </button>
@@ -718,6 +744,7 @@ class Replay extends LitElement {
       <span
         >Capture window ${env.width}×${env.height} · ${dpr} — ${size}</span
       >
+      ${language}
       <button
         @click=${() =>
           void this.setViewMode(
@@ -730,6 +757,22 @@ class Replay extends LitElement {
         Use my window
       </button>
     </div>`;
+  }
+
+  // capture-player: 2026-12-24 に足した（CAPTURE-585）。ページの JS に返した言語。今の枠の文書が知らせた時だけ出す
+  private renderCaptureLanguage() {
+    const entry = this.captureLanguage;
+    const iframe = this.renderRoot.querySelector("iframe");
+    if (
+      !entry ||
+      !iframe?.contentWindow ||
+      this.windowDocument(iframe.contentWindow) !== entry.doc
+    ) {
+      return nothing;
+    }
+    return html`<span id="capture-language"
+      >· Page language ${entry.languages.join(", ")} (as captured)</span
+    >`;
   }
 
   // capture-player: 2026-11-14 に足した（CAPTURE-422）。枠の入れ物と枠の style。window の見せ方と、環境の無いときは上流のまま

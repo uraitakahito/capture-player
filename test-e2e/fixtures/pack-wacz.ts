@@ -15,6 +15,14 @@ export interface Rec {
   body: string;
 }
 
+/** 足さなければ、組む WACZ は前と同じバイト列（今の見本を作り直さない） */
+export interface PackOptions {
+  /** 在れば、応答の記録の直後に対の要求の記録を書く（BrowserHive の並び）。値は要求の HTTP の見出し */
+  requestHeaders?: Record<string, string>;
+  /** 在れば、datapackage.json の `browserhive:capture` にする */
+  capture?: Record<string, unknown>;
+}
+
 const reason: Record<number, string> = { 200: "OK", 302: "Found", 404: "Not Found" };
 
 const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
@@ -36,7 +44,13 @@ const base32 = (b: Buffer) => {
 };
 
 /** `host` は `http://fixture.test` の形。ページは `/` の 1 つ。`records` は urlkey の順に揃えて渡す */
-export const packWacz = (host: string, id: string, title: string, records: Rec[]): Buffer => {
+export const packWacz = (
+  host: string,
+  id: string,
+  title: string,
+  records: Rec[],
+  opts: PackOptions = {},
+): Buffer => {
   const surtHost = new URL(host).hostname.split(".").reverse().join(",");
   const warcParts: Buffer[] = [];
   const cdx: string[] = [];
@@ -70,6 +84,38 @@ export const packWacz = (host: string, id: string, title: string, records: Rec[]
       Buffer.concat([Buffer.from(warcHead, "utf8"), block, Buffer.from("\r\n\r\n")]),
       { level: 9 },
     );
+    // 対の要求の記録（索引には載せない）。応答の記録の id を WARC-Concurrent-To で名指す
+    const requestRec =
+      opts.requestHeaders === undefined
+        ? null
+        : (() => {
+            const reqBlock = Buffer.from(
+              [
+                `GET ${r.path} HTTP/1.1`,
+                `host: ${new URL(host).host}`,
+                ...Object.entries(opts.requestHeaders).map(([k, v]) => `${k}: ${v}`),
+                "",
+                "",
+              ].join("\r\n"),
+              "utf8",
+            );
+            const reqHead = [
+              "WARC/1.1",
+              "WARC-Type: request",
+              `WARC-Record-ID: <urn:uuid:00000000-0000-4000-9000-${String(i + 1).padStart(12, "0")}>`,
+              `WARC-Date: ${DATE}`,
+              `WARC-Target-URI: ${url}`,
+              `WARC-Concurrent-To: <urn:uuid:${recordId}>`,
+              "Content-Type: application/http; msgtype=request",
+              `Content-Length: ${String(reqBlock.length)}`,
+              "",
+              "",
+            ].join("\r\n");
+            return gzipSync(
+              Buffer.concat([Buffer.from(reqHead, "utf8"), reqBlock, Buffer.from("\r\n\r\n")]),
+              { level: 9 },
+            );
+          })();
     const surt = `${surtHost})${r.path}`;
     const mime = (r.headers["Content-Type"] ?? "unk").split(";")[0];
     cdx.push(
@@ -85,6 +131,10 @@ export const packWacz = (host: string, id: string, title: string, records: Rec[]
     );
     warcParts.push(rec);
     offset += rec.length;
+    if (requestRec) {
+      warcParts.push(requestRec);
+      offset += requestRec.length;
+    }
   });
 
   const files: [string, Buffer][] = [
@@ -113,6 +163,7 @@ export const packWacz = (host: string, id: string, title: string, records: Rec[]
     created: DATE,
     mainPageURL: host + "/",
     mainPageDate: DATE,
+    ...(opts.capture === undefined ? {} : { "browserhive:capture": opts.capture }),
     resources: files.map(([path, data]) => ({
       name: path.split("/").at(-1),
       path,
