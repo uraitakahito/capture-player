@@ -87,9 +87,15 @@ opens an issue when there is a newer version.
    `index.html`, `ui.js` and `sw.js` of that version on npm (they were the same
    for v2.5.0 on 2026-11-12).
 6. Run `pnpm run check` (it includes `check:upstream`) and the viewer build
-   (`NODENV_VERSION=24.15.0 pnpm run build:viewer`). For vulnerabilities in
-   upstream's dependencies, run `corepack yarn npm audit` in `upstream/*/`
-   (they do not show in `pnpm audit`).
+   (`NODENV_VERSION=24.15.0 pnpm run build:viewer`). Advisories for upstream's
+   dependencies do not show in `pnpm audit`. For the runtime dependencies (what
+   the shipped `ui.js` and `sw.js` are built from), run
+   `node scripts/audit-upstream.mjs` (the same check as the daily audit). For
+   the build tools, run `corepack yarn npm audit` in `upstream/*/`.
+   - Also check that every package `upstream/*/src/` imports is listed under
+     `dependencies` in its `package.json`. `audit-upstream.mjs` only sees what
+     `dependencies` reach, so a bundled package that is not listed there would
+     be missed.
 7. Update the versions in `NOTICE.md` and on this page
    (`docs-site/src/content/docs/upstream.md` and `ja/upstream.md`).
 8. **Merge the pull request with a merge commit (do not squash).**

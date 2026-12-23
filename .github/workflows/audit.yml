@@ -1,10 +1,15 @@
-# Known-vulnerability gate for pnpm-lock.yaml (the server's dev tools). Advisories
-# this repository cannot fix are skipped in pnpm-workspace.yaml under
-# auditConfig.ignoreGhsas, next to why and when to remove them. The viewer's own
-# dependencies live in upstream/*/yarn.lock and are checked when upstream is
-# pulled (the docs site's Following upstream,
-# docs-site/src/content/docs/upstream.md). Keeping the exception there rather than in a
-# flag here means a local `pnpm audit` gives the same answer as this job.
+# Known-vulnerability gate, in two steps.
+#
+# 1. pnpm-lock.yaml (the server's dev tools). Advisories this repository cannot
+#    fix are skipped in pnpm-workspace.yaml under auditConfig.ignoreGhsas, next
+#    to why and when to remove them. Keeping the exception there rather than in a
+#    flag here means a local `pnpm audit` gives the same answer as this job.
+# 2. upstream/*/yarn.lock (what the viewer is built from), narrowed to the
+#    runtime dependencies: only those can end up in the ui.js and sw.js this
+#    repository ships. scripts/audit-upstream.mjs runs yarn's audit there and
+#    holds its own exceptions, each with why and when to remove it. Advisories
+#    in the build tools (devDependencies) are looked at when upstream is pulled
+#    (the docs site's Following upstream, docs-site/src/content/docs/upstream.md).
 #
 # Advisories are published independently of our pull requests, so this also
 # runs every day. `schedule` and `workflow_dispatch` only run workflows that
@@ -44,3 +49,12 @@ jobs:
 
       - name: Audit the lockfile
         run: pnpm audit --audit-level=low
+
+      # Node 26 does not ship corepack. The script calls `corepack yarn`, and
+      # yarn's version comes from `packageManager` in upstream/*/package.json.
+      # No install: yarn's audit reads the lockfiles.
+      - name: Enable corepack
+        run: npm i -g corepack@0.35.0 && corepack enable
+
+      - name: Audit the runtime dependencies in upstream/
+        run: node scripts/audit-upstream.mjs
