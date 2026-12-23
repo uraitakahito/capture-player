@@ -95,7 +95,7 @@ tag=vX.Y.Z
 base=https://github.com/uraitakahito/capture-player/releases/download/$tag
 curl -fLO "$base/capture-player-viewer-$tag.tar.gz" -O "$base/capture-player-viewer-$tag.tar.gz.sha256"
 shasum -a 256 -c "capture-player-viewer-$tag.tar.gz.sha256"            # it arrived whole
-tar -xzOf "capture-player-viewer-$tag.tar.gz" __version                # the tag and the commit it was built from
+tar -xzOf "capture-player-viewer-$tag.tar.gz" __version                # the tag, and in "revision" the start of the commit
 git ls-remote https://github.com/uraitakahito/capture-player "refs/tags/$tag^{}"   # the commit of the tag
 ```
 
