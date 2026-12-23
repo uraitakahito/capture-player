@@ -63,11 +63,13 @@ capture-player の直しには、見え方を変える物があります。Brows
 
 無効にした訳は 3 つです。
 
-- Dependabot の PR は、ほとんどが build の道具の依存でした（2026-11-11 からの 6 週で来た 38 本のうち、配る物に入る依存は 2 本）。
-- 親の依存が範囲を留めている依存では、Dependabot は PR を作れず、`Dependabot Updates` の回が、lockfile を変えた push や新しい勧告の後に落ち続けました（6 週で落ちた依存と directory の 19 組は、1 度も通っていません）。
-- `dependabot.yml` の `exclude-paths` は、security の PR を止めません（版を上げる PR にだけ効く）。`upstream/` だけを確実に外す設定は、GitHub の文書に見つかりませんでした。
+- Dependabot の PR は、ほとんどが build の道具の依存でした（2026-11-11 からの 6 週で来た 38 本のうち、実行時の依存は 3 本）。
+- 上げられない依存では、`Dependabot Updates` の回が、lockfile を変えた push や新しい勧告の後に落ち続けました。`upstream/` で落ちた依存と directory の 17 組は、6 週で 1 度も通っていません（16 組は親の依存が古い範囲に留め、1 組は `portal:` の所で yarn が落ちた）。
+- `upstream/` だけを確実に外す設定が、GitHub の文書に見つかりませんでした。`dependabot.yml` の `exclude-paths` は、文書では版を上げる PR にだけ効きます。
 
-設定を有効に戻すと、開いている alert に、PR と回がまた来る見込みです。
+設定は repo の全体に効くので、根の `pnpm-lock.yaml` にも security の PR は来ません。根の依存は、同じ audit の `pnpm audit` が見ます。
+
+無効にした時に開いていた Dependabot の PR は、手で閉じました。設定を有効に戻すと、開いている alert に、PR と回がまた来る見込みです。閉じた PR と同じ版は、その PR を reopen しないと来ません。
 
 ## 直しを上流へ返すなら
 

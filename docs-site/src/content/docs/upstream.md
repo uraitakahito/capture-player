@@ -141,18 +141,25 @@ repository's Security page.
 
 Security updates were turned off for three reasons.
 
-- Dependabot's pull requests were almost all for build tools (of the 38 opened
-  in the six weeks from 2026-11-11, two were for dependencies that are shipped).
-- Where a parent dependency pins the range, Dependabot could not open a pull
-  request, and the `Dependabot Updates` run kept failing after pushes that
-  changed a lockfile and after new advisories (the 19 pairs of dependency and directory that failed in those six
-  weeks never succeeded once).
-- `exclude-paths` in `dependabot.yml` does not stop security pull
-  requests (it only applies to version updates). GitHub's documentation
-  shows no setting that reliably leaves out `upstream/` alone.
+- Dependabot's pull requests were almost all for build tools (of the 38 opened in
+  the six weeks from 2026-11-11, three were for runtime dependencies).
+- For dependencies it could not update, the `Dependabot Updates` run kept failing
+  after pushes that changed a lockfile and after new advisories. The 17 pairs of
+  dependency and directory that failed in `upstream/` never succeeded once in
+  those six weeks (in 16 a parent dependency holds an old range; in one, yarn
+  failed on `portal:`).
+- GitHub's documentation shows no setting that reliably leaves out `upstream/`
+  alone. According to it, `exclude-paths` in `dependabot.yml` only applies to
+  version updates.
 
+The setting covers the whole repository, so no security pull requests come for
+the root `pnpm-lock.yaml` either. The same audit watches the root dependencies
+with `pnpm audit`.
+
+The Dependabot pull requests that were open at that time were closed by hand.
 Turning the setting back on is expected to bring the pull requests and the runs
-back for the open alerts.
+back for the open alerts. A version whose pull request was closed does not come
+back unless that pull request is reopened.
 
 ## Sending a change upstream
 

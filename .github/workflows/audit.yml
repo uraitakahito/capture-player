@@ -4,6 +4,8 @@
 #    fix are skipped in pnpm-workspace.yaml under auditConfig.ignoreGhsas, next
 #    to why and when to remove them. Keeping the exception there rather than in a
 #    flag here means a local `pnpm audit` gives the same answer as this job.
+#    Dependabot security updates are off for the whole repository (see 2), so
+#    this step is the only thing that turns red for these dependencies.
 # 2. upstream/*/yarn.lock (what the viewer is built from), narrowed to the
 #    runtime dependencies: only those can end up in the ui.js and sw.js this
 #    repository ships. scripts/audit-upstream.mjs runs yarn's audit there, and
