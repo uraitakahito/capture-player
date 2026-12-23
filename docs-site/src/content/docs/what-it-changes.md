@@ -137,6 +137,11 @@ up to 3.10.7: its own server answers 404, and the reload follows.
 A page that looks only at the status of the failed request, and never reads the
 response, still does not get its parts, in capture-player as in upstream.
 
+A page can keep reloading when the URL of its sync request changes on every load
+(a timestamp in a query parameter whose name does not start with `_`): the copy
+is looked up by URL, so it is never found. Upstream did the same up to wombat
+3.10.7. jQuery's own `cache: false` parameter (`_`) is not affected.
+
 ## Download Resource in Resources
 
 In upstream, the Download Resource icon in the Resources tab downloads nothing in Chrome: the link carries the `download` attribute, Chrome then sends the request past the service worker, and the server answers 404. capture-player drops the attribute, and the service worker answers the download (CAPTURE-24):

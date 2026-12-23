@@ -137,7 +137,7 @@ metadata の `document-record` は、どれも同じ WARC の子の文書の res
 ## Resources の Download（`download.wacz`・CAPTURE-24）
 
 `resources-download.test.ts` が使う。本物の撮りではなく、`node test-e2e/fixtures/make-download.ts` が手で組む WACZ
-（時刻と record の id を決めて組むので、何度流しても同じバイト列）。host は `fixture.test`、外を指す転送の先は
+（時刻と record の id を決めて組むので、同じ環境の Node なら何度流しても同じバイト列）。host は `fixture.test`、外を指す転送の先は
 `outside.invalid`（どちらも名前の解けない試験の名。漏れても外へは繋がらない）。WACZ の中の file は圧縮しない
 （STORED）。wabac.js は WARC の record を ZIP の中から範囲で読むので、ZIP で圧縮すると記録が引けない。
 

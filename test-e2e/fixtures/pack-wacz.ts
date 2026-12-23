@@ -1,5 +1,6 @@
 // 記録の一覧から、試験のための WACZ を手で組む（make-download.ts・make-sync-xhr.ts が使う）。
-// 時刻と record の id を決めて組むので、何度流しても同じバイト列になる。
+// 時刻と record の id を決めて組むので、同じ環境の Node なら、何度流しても同じバイト列になる（gzip の出力は、
+// Node が使う zlib で替わりうる。同じ版の Node でも、macOS と Linux の container で違った）。
 import { createHash } from "node:crypto";
 import { crc32, gzipSync } from "node:zlib";
 import { writeZip, type Entry } from "./wacz-zip.ts";

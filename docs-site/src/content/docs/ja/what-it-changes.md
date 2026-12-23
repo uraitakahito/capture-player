@@ -69,6 +69,8 @@ Chrome は、同期の `XMLHttpRequest` を service worker に渡しません。
 
 失敗した要求の status だけを見て、答えを読まない頁の部品は、capture-player でも上流でも出ません。
 
+同期の要求の URL が読み込むたびに替わる頁（名が `_` で始まらない query に時刻を付ける、など）は、読み直しが止まらないことがあります。取っておいた物は URL で探すので、見つからないためです。wombat 3.10.7 までの上流も同じでした。jQuery の `cache: false` が付ける `_` は当たりません。
+
 ## Resources の Download
 
 上流では、Resources のタブの Download Resource のアイコンを押しても、Chrome では何も落ちません。リンクに `download` の属性があると、Chrome は要求を service worker に渡さずにサーバーへ送り、サーバーは 404 を返します。capture-player は属性を外し、download を service worker が答えます（CAPTURE-24）。
