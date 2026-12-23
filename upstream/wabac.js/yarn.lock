@@ -1297,8 +1297,8 @@ __metadata:
     js-yaml: "npm:^4.3.2"
     mime: "npm:^4.1.0"
     pako: "npm:^1.0.11"
-    parse5-html-rewriting-stream: "npm:^7.0.0"
-    parse5-sax-parser: "npm:^7.0.0"
+    parse5-html-rewriting-stream: "npm:^8.1.1"
+    parse5-sax-parser: "npm:^8.0.1"
     path-parser: "npm:^6.1.0"
     prettier: "npm:^3.3.3"
     process: "npm:^0.11.10"
@@ -2293,10 +2293,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"entities@npm:^4.3.0, entities@npm:^4.4.0":
-  version: 4.4.0
-  resolution: "entities@npm:4.4.0"
-  checksum: 10c0/b7971419897622d3996bbbff99249e166caaaf3ea95d3841d6dc5d3bf315f133b649fbe932623e3cc527d871112e7563a8284e24f23e472126aa90c4e9c3215b
+"entities@npm:^9.0.0":
+  version: 9.0.0
+  resolution: "entities@npm:9.0.0"
+  checksum: 10c0/ef713ce6256d2d878390376f0c42e6ccfeee9032c57c48bd224b9a48f8eb44d4403ad4321d1aeebe973fb08eac8ab324abeebc04a92748c0bac9261968e6d395
   languageName: node
   linkType: hard
 
@@ -4128,32 +4128,32 @@ __metadata:
   languageName: node
   linkType: hard
 
-"parse5-html-rewriting-stream@npm:^7.0.0":
-  version: 7.0.0
-  resolution: "parse5-html-rewriting-stream@npm:7.0.0"
+"parse5-html-rewriting-stream@npm:^8.1.1":
+  version: 8.1.1
+  resolution: "parse5-html-rewriting-stream@npm:8.1.1"
   dependencies:
-    entities: "npm:^4.3.0"
-    parse5: "npm:^7.0.0"
-    parse5-sax-parser: "npm:^7.0.0"
-  checksum: 10c0/658d3e2bae038e515bcce6ab6fba9484332d641f3ba82a6450649e1105492fe0a353101dbf751bddfc063509d06b55260bd4567970df3eaaa8391ae79d25ffbf
+    entities: "npm:^9.0.0"
+    parse5: "npm:^8.1.1"
+    parse5-sax-parser: "npm:^8.0.1"
+  checksum: 10c0/ed6de4757669b37805b9108562d39123097918e8ec4c42654cd994b2000cf7f112f5ffd1a23b048e773de250c20f5cc7b8a2862f31bf4db9471e46e53d82e656
   languageName: node
   linkType: hard
 
-"parse5-sax-parser@npm:^7.0.0":
-  version: 7.0.0
-  resolution: "parse5-sax-parser@npm:7.0.0"
+"parse5-sax-parser@npm:^8.0.1":
+  version: 8.0.1
+  resolution: "parse5-sax-parser@npm:8.0.1"
   dependencies:
-    parse5: "npm:^7.0.0"
-  checksum: 10c0/6b4184354f5ee75c2ec16ab4c7f4703e40d710375ed6c08f82aa425cda22b7ba4a2f43a0925bc6eb6fc88610ab0877693a8d9e10f5a0c21504fd6f97dbd130e9
+    parse5: "npm:^8.1.1"
+  checksum: 10c0/2c233d11d423d95a0403e3a75acb5460722147681942f21d9113380b4ed171a27829aeb981014412970ebb85297290c48d3ed51d47bb4a1209e61001445c170d
   languageName: node
   linkType: hard
 
-"parse5@npm:^7.0.0":
-  version: 7.1.2
-  resolution: "parse5@npm:7.1.2"
+"parse5@npm:^8.1.1":
+  version: 8.1.1
+  resolution: "parse5@npm:8.1.1"
   dependencies:
-    entities: "npm:^4.4.0"
-  checksum: 10c0/297d7af8224f4b5cb7f6617ecdae98eeaed7f8cbd78956c42785e230505d5a4f07cef352af10d3006fa5c1544b76b57784d3a22d861ae071bbc460c649482bf4
+    entities: "npm:^9.0.0"
+  checksum: 10c0/b0c248e09baf90ad137ccc3542ecb6d942b6b98e38cd693da20b392d6d440ac4475dbf97fa58eecd01bbaadba39b738d88c6dfce5d8ae2681ef561e0481e69a7
   languageName: node
   linkType: hard
 
