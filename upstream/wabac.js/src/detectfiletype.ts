@@ -101,9 +101,12 @@ export async function detectFileType(response: Response) {
   return fileType;
 }
 
+// capture-player: 2026-12-23 に改変（CAPTURE-24）。response を null にでき（記録が無い時）、名の後ろに suffix を
+// 足せる（.status-404・.not-in-archive.txt）。
 export async function getDownloadAttachmentFilename(
   request: ArchiveRequest,
-  response: ArchiveResponse,
+  response: ArchiveResponse | null,
+  suffix = "",
 ) {
   let filename = "";
   try {
@@ -118,7 +121,18 @@ export async function getDownloadAttachmentFilename(
     filename = "index";
   }
 
-  if (filename.indexOf(".") === -1) {
+  // capture-player: 2026-12-23 に改変（CAPTURE-24）。記録の本文の名（response が在る時）では、suffix を拡張子の
+  // 前に入れる（missing.status-404.html・app.status-500.js。OS がそのまま開ける）。拡張子を足すかは、今までどおり
+  // 元の名に「.」が在るかで決める。記録の無い時（response が null）は名の後ろに足す（bat.js.not-in-archive.txt）。
+  const hasExtension = filename.indexOf(".") !== -1;
+  const dot = filename.lastIndexOf(".");
+  // 「.」で始まる名（.htaccess）は、後ろに足す
+  if (response && dot > 0 && suffix) {
+    filename = filename.slice(0, dot) + suffix + filename.slice(dot);
+  } else {
+    filename += suffix;
+  }
+  if (response && !hasExtension) {
     const mime = response.headers.get("content-type");
     const ext = mime ? mimelib.getExtension(mime) : "";
     if (ext) {

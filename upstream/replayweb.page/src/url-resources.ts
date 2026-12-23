@@ -628,6 +628,9 @@ class URLResources extends LitElement {
                       ${result.status}
                     </td>
                     <td class="column col-actions is-1">
+                      <!-- capture-player: 2026-12-23 に改変（CAPTURE-24）。download の属性があると Chrome は要求を
+                        service worker に渡さず、サーバーの 404 で落ちる。属性を外し、service worker の download の出口が
+                        付ける Content-Disposition: attachment で落とす。 -->
                       <a
                         class="dl-button"
                         href="${getDownloadLink(
@@ -635,7 +638,6 @@ class URLResources extends LitElement {
                           result.url,
                           result.ts,
                         )}"
-                        download
                         ><wr-icon
                           title="Download Resource"
                           .svg="${iconDownload}"
