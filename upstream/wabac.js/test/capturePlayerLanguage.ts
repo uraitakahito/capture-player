@@ -105,7 +105,7 @@ const requestRecord = (concurrentTo: string, acceptLanguage: string | null) =>
 
 const RESPONSE_ID = "<urn:uuid:00000000-0000-4000-8000-000000000001>";
 
-type Fake = { store: LanguageSource; lookups: unknown[][] };
+type Fake = { store: LanguageSource; lookups: unknown[][]; reads: number[] };
 
 type Line = { ts: number; start: number; length: number; wacz?: string };
 
@@ -128,8 +128,9 @@ const fakeStore = (
     }),
   );
   const lookups: unknown[][] = [];
+  const reads: number[] = [];
   const store = {
-    waczfiles: { "a.wacz": { entries: {} } },
+    waczfiles: { "a.wacz": { entries: { "archive/data-000.warc.gz": { uncompressedSize: warc.length } } } },
     loadFileFromNamedWACZ: async (
       _name: string,
       filename: string,
@@ -139,6 +140,7 @@ const fakeStore = (
         return { reader: { readFully: async () => new Uint8Array(pkg) } };
       }
       const start = opts.offset ?? 0;
+      reads.push(start);
       const end = Math.min(warc.length, start + (opts.length ?? warc.length));
       return {
         reader: new AsyncIterReader([new Uint8Array(warc.subarray(start, end))]) as unknown as {
@@ -155,7 +157,7 @@ const fakeStore = (
         : null;
     },
   } as LanguageSource;
-  return { store, lookups };
+  return { store, lookups, reads };
 };
 
 test("主の文書の応答の直後の要求の記録から読む（ページの時刻の 10 分前から、その WACZ の行を引く）", async (t) => {
@@ -234,4 +236,22 @@ test("acceptLanguage を頼んだ記録・BrowserHive でない記録・別の W
     ),
     null,
   );
+});
+
+test("応答が WARC の file の最後の記録なら、直後を読みに行かない", async (t) => {
+  const { store, reads } = fakeStore([responseRecord(RESPONSE_ID)]);
+  t.is(await readCaptureLanguages(store, "a.wacz"), null);
+  t.deepEqual(reads, [0]);
+});
+
+test("差し込みの defineProperty が投げたら、画面へ知らせない（帯が返せていない言語を言わない）", (t) => {
+  const sent: unknown[] = [];
+  const window = { __WB_top_frame: { postMessage: (m: unknown) => sent.push(m) }, wbinfo: {} };
+  class Locked {}
+  Object.defineProperty(Locked.prototype, "language", { configurable: false, get: () => "ja" });
+  const js = buildLanguageInsert(["en-US"], "https://a.test/")
+    .replace(/^<script>/, "")
+    .replace(/<\/script>\n$/, "");
+  new Function("Navigator", "window", js)(Locked, window);
+  t.deepEqual(sent, []);
 });

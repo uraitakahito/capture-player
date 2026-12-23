@@ -1,14 +1,16 @@
 // capture-player: 2026-12-24 に足した（CAPTURE-585）。BrowserHive の WACZ から、撮った時にページの JS が見た言語を読み、
 // 再生する文書の `navigator.language`・`navigator.languages` をその値にする。
 //
-// - ページの script が見る人のブラウザの言語で行き先を選ぶと（datadoghq.com の `/` は `ja`・`ko` なら `/ja/`・`/ko/` へ移る）、
+// - ページの script が見る人のブラウザの言語で行き先を選ぶと（`ja` なら `/ja/` へ移る、など）、
 //   記録に無いページへ移って開けない。撮った時の言語を返せば、撮った時と同じページへ移る
 // - 読む所は、主の文書（datapackage.json の `mainPageURL`）の応答の記録の直後に在る、対の要求の記録の `Accept-Language`。
 //   BrowserHive は交信の組を response → request の順で続けて書き、組は WARC の本を跨がない。CDXJ の行は応答だけなので、
 //   応答の `offset + length` から範囲で読み、`WARC-Concurrent-To` が応答の `WARC-Record-ID` と合う時だけ使う
 // - `browserhive:capture.settings.acceptLanguage` の在る記録は使わない: 頼まれた見出しだけが替わり、ページの JS は
 //   ブラウザ自身の言語を見ていたので、見出しからは読めない
-// - 読めない記録（BrowserHive の WACZ でない・要求の記録が直後に無い・見出しが無い・形が違う）は何も替えない（上流のまま）
+// - 読めない記録（BrowserHive の WACZ でない・要求の記録が直後に無い・見出しが無い・形が違う）は何も替えない（上流のまま）。
+//   合本で、同じ collection の別の WACZ が同じ主の URL をその少し前（10 分の内）に撮っていると、その行が先に当たり、
+//   読めない側になる（lookupUrl は WACZ を問わずに行を選ぶ）
 // - `Intl` の既定と時間帯は替えない
 import { WARCParser, type WARCRecord } from "warcio";
 
@@ -143,6 +145,11 @@ export async function readCaptureLanguages(
   if (!response || response.warcType !== "response" || !responseId) {
     return null;
   }
+  // 応答が WARC の file の最後の記録なら、直後に要求の記録は無い（長さ 0 の範囲を読みに行かない）
+  const fileSize = store.waczfiles[waczname]?.entries?.["archive/" + source.path]?.uncompressedSize;
+  if (typeof fileSize === "number" && source.start + source.length >= fileSize) {
+    return null;
+  }
   const request = await readRecordHead(
     store,
     waczname,
@@ -193,12 +200,12 @@ export type CaptureLanguageMessage = {
 /**
  * head の挿し込みに足す断片。wombat の初期化の後・ページの JS の前に置く。`Navigator.prototype` の `language`・
  * `languages` を撮った時の値にし（`languages` は同じ凍った配列を返す。Chromium と同じ）、最上位の文書の物を
- * 画面（wombat の __WB_top_frame）へ知らせる。frame の中の文書も同じ値を返す
+ * 画面（wombat の __WB_top_frame）へ知らせる（返せた時だけ。帯が言うことと揃える）。frame の中の文書も同じ値を返す
  */
 export function buildLanguageInsert(languages: string[], url: string): string {
   // 値は言語のタグ（英数字と -）だけなので、script の中に置いても閉じない。url は JSON の字にし、< を逃がす
   const message: CaptureLanguageMessage = { wb_type: "bh-language", url, languages };
   const json = JSON.stringify(message).replace(/</g, "\\u003c");
-  return `<script>(function () { var m = ${json}; var l = Object.freeze(m.languages.slice()); try { Object.defineProperty(Navigator.prototype, "language", { configurable: true, enumerable: true, get: function () { return l[0]; } }); Object.defineProperty(Navigator.prototype, "languages", { configurable: true, enumerable: true, get: function () { return l; } }); } catch (e) {} var top = window.__WB_top_frame; if (top) { top.postMessage(m, (window.wbinfo && window.wbinfo.top_host) || "*"); } })();</script>
+  return `<script>(function () { var m = ${json}; var l = Object.freeze(m.languages.slice()); try { Object.defineProperty(Navigator.prototype, "language", { configurable: true, enumerable: true, get: function () { return l[0]; } }); Object.defineProperty(Navigator.prototype, "languages", { configurable: true, enumerable: true, get: function () { return l; } }); var top = window.__WB_top_frame; if (top) { top.postMessage(m, (window.wbinfo && window.wbinfo.top_host) || "*"); } } catch (e) {} })();</script>
 `;
 }

@@ -144,7 +144,10 @@ archive and sees the viewer's languages). An archive whose request
 record is not where capture-player reads it, or that records
 `browserhive:capture.settings.acceptLanguage` (that setting changed the header
 only, so the header is not what the page's script saw), replays as upstream
-does.
+does. So does an archive opened together with another one that captured the
+same main page up to ten minutes earlier: capture-player looks up the main
+page's line without telling the archives apart, finds the other archive's line
+first, and does not read it.
 
 ## Parts a page loads with a sync XHR
 

@@ -121,6 +121,49 @@ describe.each(["ja", "ko", "en-US"])("見る人のブラウザが %s", (lang) =>
   });
 });
 
+describe("文書が替わったら、帯から言語を消す（日本語のブラウザ）", () => {
+  let browser: Browser;
+  beforeAll(async () => {
+    browser = await browserIn("ja");
+  });
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  it("言語の読める文書から記録に無い所へ移ると、帯に言語は出ない", async () => {
+    const page = await open(browser, "language.wacz");
+    await capturedPage(page);
+    await waitFor(async () => {
+      const t = await bar(page);
+      return t?.includes("Page language") ? t : undefined;
+    }, "帯の言語");
+    const main = page.frames().find((f) => f.url().endsWith(MAIN))!;
+    await inFrame(main, (live) =>
+      live.evaluate(() => {
+        location.href = "/missing";
+      }),
+    );
+    const missing = await waitFor(
+      () => Promise.resolve(page.frames().find((f) => f.url().endsWith(`${MAIN}missing`))),
+      "/missing への移り",
+    );
+    await waitFor(
+      () =>
+        inFrame(missing, (live) =>
+          live.evaluate(() =>
+            document.body?.innerText.includes("Archived Page Not Found") ? "not found" : undefined,
+          ),
+        ),
+      "Not Found",
+    );
+    const line = await waitFor(async () => {
+      const t = await bar(page);
+      return t !== null && !t.includes("Page language") ? t : undefined;
+    }, "言語の無い帯");
+    expect(line).not.toContain("Page language");
+  });
+});
+
 describe("窓の記録が無くても、言語は返し、帯に出す（日本語のブラウザ）", () => {
   let browser: Browser;
   beforeAll(async () => {

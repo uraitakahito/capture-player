@@ -69,7 +69,7 @@ Chrome for Testing 156 で測りました。CSS の `zoom` で枠の DPR が変�
 
 capture-player は、アーカイブから言語を読み、見る人の言語の代わりにページのスクリプトに渡します。読むのは、主の文書の応答の記録の後に続く要求の記録の `Accept-Language` です（BrowserHive は 2 つを続けて書き、要求が `WARC-Concurrent-To` で応答を名指します）。アーカイブの中のどの文書も、枠の中の物も、撮った時の言語を読みます。枠の上の帯がそれを出します（「Page language en-US, en (as captured)」。**Use my window** の時も）。
 
-替えるのは `navigator.language` と `navigator.languages` だけです。`Intl` の既定の locale と時間帯、worker が読む言語は、見る人の物のままです（ページが `blob:` の URL から作る worker は、アーカイブに依らずに動き、見る人の言語を見ます）。要求の記録が capture-player の読む所に無いアーカイブと、`browserhive:capture.settings.acceptLanguage` を記録したアーカイブ（その設定は見出しだけを替えたので、見出しはページのスクリプトが見た言語ではありません）は、上流と同じに再生します。
+替えるのは `navigator.language` と `navigator.languages` だけです。`Intl` の既定の locale と時間帯、worker が読む言語は、見る人の物のままです（ページが `blob:` の URL から作る worker は、アーカイブに依らずに動き、見る人の言語を見ます）。要求の記録が capture-player の読む所に無いアーカイブと、`browserhive:capture.settings.acceptLanguage` を記録したアーカイブ（その設定は見出しだけを替えたので、見出しはページのスクリプトが見た言語ではありません）は、上流と同じに再生します。同じ主のページを 10 分前までに撮ったほかのアーカイブと一緒に開いたアーカイブも同じです（capture-player は主のページの行をアーカイブを分けずに引くので、ほかのアーカイブの行が先に当たり、読みません）。
 
 ## 同期の XHR で読む部品
 
