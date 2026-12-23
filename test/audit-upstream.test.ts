@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCEPTED, judge, type Accepted } from "../scripts/audit-upstream.mjs";
+import { ACCEPTED, DIRS, judge, type Accepted } from "../scripts/audit-upstream-rules.mjs";
 
 // yarn 4.17.1 の `yarn npm audit --recursive --environment production --no-deprecations --json` が
 // 出した行 (2026-12-23)。勧告 1 つが 1 行。
@@ -69,7 +69,7 @@ describe("upstream/ の audit の判じ方", () => {
     );
     const result = judge(DIR, found(both), accepted);
     expect(result.problems).toHaveLength(1);
-    expect(result.problems[0]).toContain("7.8.5 が届くか");
+    expect(result.problems[0]).toContain("除外に在る版は 7.7.4");
   });
 
   it("同じ勧告と版でも、除外に無い親が引いていたら誤り", () => {
@@ -81,7 +81,16 @@ describe("upstream/ の audit の判じ方", () => {
     );
     const result = judge(DIR, found(other), accepted);
     expect(result.problems).toHaveLength(1);
-    expect(result.problems[0]).toContain("@webrecorder/wabac の下の物が届くか");
+    expect(result.problems[0]).toContain("引いている親は electron-updater・@webrecorder/wabac");
+  });
+
+  it("除外の版・親が、報告より多くても誤り (もう無い版・親を表に残さない)", () => {
+    const [entry] = accepted;
+    if (entry === undefined) throw new Error("試験の除外が無い");
+    const moreVersions = [{ ...entry, versions: ["7.7.4", "7.7.3"] }];
+    expect(judge(DIR, found(SEMVER), moreVersions).problems).toHaveLength(1);
+    const moreParents = [{ ...entry, via: ["electron-updater", "app-builder-lib"] }];
+    expect(judge(DIR, found(SEMVER), moreParents).problems).toHaveLength(1);
   });
 
   it("もう出ない除外は誤り", () => {
@@ -113,12 +122,17 @@ describe("upstream/ の audit の判じ方", () => {
     ).toHaveLength(1);
   });
 
-  it("除外の 1 つずつに、親・訳・外す条件が書いてある", () => {
+  it("除外の 1 つずつに、版・親・訳・外す条件が書いてあり、directory は見る物で、組は重ならない", () => {
+    const keys = new Set<string>();
     for (const entry of ACCEPTED) {
+      expect(DIRS, entry.name).toContain(entry.dir);
       expect(entry.versions.length, entry.name).toBeGreaterThan(0);
       expect(entry.via.length, entry.name).toBeGreaterThan(0);
       expect(entry.why.length, entry.name).toBeGreaterThan(20);
       expect(entry.until.length, entry.name).toBeGreaterThan(20);
+      const key = `${entry.dir} ${entry.ghsa} ${entry.name}`;
+      expect(keys.has(key), key).toBe(false);
+      keys.add(key);
     }
   });
 });

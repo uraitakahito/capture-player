@@ -53,8 +53,14 @@ jobs:
       # Node 26 does not ship corepack. The script calls `corepack yarn`, and
       # yarn's version comes from `packageManager` in upstream/*/package.json.
       # No install: yarn's audit reads the lockfiles.
+      #
+      # `!cancelled()`: these two steps run even when the step above is red.
+      # pnpm-lock.yaml and upstream/ are separate lockfiles, and a red day for
+      # one must not hide a new advisory in the other.
       - name: Enable corepack
+        if: ${{ !cancelled() }}
         run: npm i -g corepack@0.35.0 && corepack enable
 
       - name: Audit the runtime dependencies in upstream/
+        if: ${{ !cancelled() }}
         run: node scripts/audit-upstream.mjs

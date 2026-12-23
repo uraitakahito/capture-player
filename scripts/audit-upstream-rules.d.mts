@@ -1,4 +1,4 @@
-// scripts/audit-upstream.mjs の型 (test/audit-upstream.test.ts が読む)。
+// scripts/audit-upstream-rules.mjs の型 (test/audit-upstream.test.ts が読む)。
 
 /** 直せず、配る物に届かないと確かめた勧告 1 つ */
 export interface Accepted {
@@ -7,9 +7,9 @@ export interface Accepted {
   ghsa: string;
   /** package の名 */
   name: string;
-  /** 届かないと確かめた版 */
+  /** 届かないと確かめた版 (報告の Tree Versions と同じ集まり) */
   versions: string[];
-  /** その版を引いている親 (yarn の報告の Dependents の名) */
+  /** その版を引いている親 (報告の Dependents の名と同じ集まり) */
   via: string[];
   /** なぜ直せず、届かないか */
   why: string;
@@ -26,6 +26,7 @@ export interface AuditRun {
   error?: string | undefined;
 }
 
+export const DIRS: string[];
 export const ACCEPTED: Accepted[];
 export function judge(
   dir: string,
