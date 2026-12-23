@@ -148,6 +148,7 @@ metadata の `document-record` は、どれも同じ WARC の子の文書の res
 | `/outside`                         | 302・`https://outside.invalid/canary`   | 外へ要求が出ず、`outside.not-in-archive.txt`  |
 | `/loop`・`/loop-a`・`/loop-b`      | 302 で自分を指す・`/loop-a` ⇄ `/loop-b` | 画面は残り、`.not-in-archive.txt`             |
 | `/missing`                         | 404・HTML の本文                        | 本文が `missing.status-404.html` の名で落ちる |
+| `/missing.js`                      | 500・JavaScript の本文                  | 本文が `missing.status-500.js` の名で落ちる   |
 | `/`                                | 200・HTML                               | 頁の一覧の 1 行（Resources を開くための頁）   |
 
 本文を残さなかった行は、前からある `truncated-document.wacz` の `redirect-target` の行で見る。

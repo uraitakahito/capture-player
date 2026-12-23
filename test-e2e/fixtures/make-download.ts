@@ -50,6 +50,12 @@ export const RECORDS: Rec[] = [
     body: html("archived 404"),
   },
   {
+    path: "/missing.js",
+    status: 500,
+    headers: { "Content-Type": "application/javascript" },
+    body: "// archived 500\n",
+  },
+  {
     path: "/outside",
     status: 302,
     headers: { Location: "https://outside.invalid/canary" },

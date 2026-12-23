@@ -181,14 +181,19 @@ describe("Resources の Download", () => {
     }
   });
 
-  it("記録された 404 の行を押すと、本文が status の付いた名で落ちる", async () => {
-    const o = await open("download", `${FIXTURE}/`);
-    await press(o.page, `${FIXTURE}/missing`);
-    const got = await o.done;
-    expect(got.name).toBe("missing.status-404.html");
-    expect(got.bytes.toString("utf8")).toContain("archived 404");
-    expect(await stillViewer(o.page)).toBe(true);
-    await close(o);
+  it("記録された 404・500 の行を押すと、本文が status の付いた名（拡張子の前）で落ちる", async () => {
+    for (const [row, name, text] of [
+      ["missing", "missing.status-404.html", "archived 404"],
+      ["missing.js", "missing.status-500.js", "archived 500"],
+    ] as const) {
+      const o = await open("download", `${FIXTURE}/`);
+      await press(o.page, `${FIXTURE}/${row}`);
+      const got = await o.done;
+      expect(got.name).toBe(name);
+      expect(got.bytes.toString("utf8")).toContain(text);
+      expect(await stillViewer(o.page)).toBe(true);
+      await close(o);
+    }
   });
 
   it("本文を残さなかった行を押しても、知らせの頁へ移らず、訳の字の file が落ちる", async () => {

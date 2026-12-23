@@ -121,10 +121,16 @@ export async function getDownloadAttachmentFilename(
     filename = "index";
   }
 
-  // capture-player: 2026-12-23 に改変（CAPTURE-24）。suffix は、種類から足す拡張子の前に入れる
-  // （missing.status-404.html）。拡張子を足すかは、今までどおり元の名に「.」が在るかで決める。
+  // capture-player: 2026-12-23 に改変（CAPTURE-24）。記録の本文の名（response が在る時）では、suffix を拡張子の
+  // 前に入れる（missing.status-404.html・app.status-500.js。OS がそのまま開ける）。拡張子を足すかは、今までどおり
+  // 元の名に「.」が在るかで決める。記録の無い時（response が null）は名の後ろに足す（bat.js.not-in-archive.txt）。
   const hasExtension = filename.indexOf(".") !== -1;
-  filename += suffix;
+  if (response && hasExtension && suffix) {
+    const dot = filename.lastIndexOf(".");
+    filename = filename.slice(0, dot) + suffix + filename.slice(dot);
+  } else {
+    filename += suffix;
+  }
   if (response && !hasExtension) {
     const mime = response.headers.get("content-type");
     const ext = mime ? mimelib.getExtension(mime) : "";

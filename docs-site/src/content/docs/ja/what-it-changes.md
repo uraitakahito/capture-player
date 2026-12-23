@@ -68,9 +68,9 @@ Chrome for Testing 156 で測りました。CSS の `zoom` で枠の DPR が変�
 上流では、Resources のタブの Download Resource のアイコンを押しても、Chrome では何も落ちません。リンクに `download` の属性があると、Chrome は要求を service worker に渡さずにサーバーへ送り、サーバーは 404 を返します。capture-player は属性を外し、download を service worker が答えます（CAPTURE-24）。
 
 - 記録の本文が attachment で落ち、Resources のタブは画面に残ります。確かめたのは Chrome だけで、Safari と Firefox は試していません。
-- 転送は記録の中で、10 回まで辿ります。ブラウザには `Location` を返さないので、記録の転送がほかのサイトを指していても、頁はそのサイトへ移りません。
+- 転送は記録の中で辿ります。ビューアが WACZ を名指すために作る転送も合わせて、10 回までです。ブラウザには `Location` を返さないので、記録の転送がほかのサイトを指していても、頁はそのサイトへ移りません。
 - 渡せる物が無い時（URL や転送の先が記録に無い・転送が多すぎる・本文を残さなかった）は、代わりに字の file `<名>.not-in-archive.txt` が落ちます。訳と、capture-player が作った物でアーカイブの中身ではないことを書きます。
-- 記録された 404・500 の本文は、file の名に status を入れて落とします（`missing.status-404.html` など）。
+- 記録された 404・500 の本文は、file の名の拡張子の前に status を入れて落とします（`missing.status-404.html`・`app.status-500.js` など）。
 
 ## helper proxy に送らない
 

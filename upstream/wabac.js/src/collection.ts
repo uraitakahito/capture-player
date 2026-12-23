@@ -402,10 +402,14 @@ export class Collection {
       if (found.kind === "custom") {
         const next = this.downloadRedirectTarget(current, found.response);
         if (!next) {
+          // custom の 2xx（externalSource・live proxy・blob など、記録でない 200）も、閉じる側に倒して「渡せない」に
+          // する（capture-player は今どれも使わない。上流の取り込み直しで使うようになったら見直す）。
           return notInArchiveResponse(
             request,
             current,
-            `no archived response (${String(found.response.status)})`,
+            found.response.status === 401
+              ? "the archive asked for authentication. Reload the page, then press the icon again"
+              : `no archived response (${String(found.response.status)})`,
           );
         }
         current = next;
