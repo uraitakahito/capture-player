@@ -65,7 +65,7 @@ capture-player の直しには、見え方を変える物があります。Brows
 
 - Dependabot の PR は、ほとんどが build の道具の依存でした（2026-11-11 からの 6 週で来た 38 本のうち、配る物に入る依存は 2 本）。
 - 親の依存が範囲を留めている依存では、Dependabot は PR を作れず、`Dependabot Updates` の回が、lockfile を変えた push や新しい勧告の後に落ち続けました（6 週で落ちた依存と directory の 19 組は、1 度も通っていません）。
-- `.github/dependabot.yml` の `exclude-paths` は、security の PR を止めません（版を上げる PR にだけ効く）。`upstream/` だけを確実に外す設定は、GitHub の文書に見つかりませんでした。
+- `dependabot.yml` の `exclude-paths` は、security の PR を止めません（版を上げる PR にだけ効く）。`upstream/` だけを確実に外す設定は、GitHub の文書に見つかりませんでした。
 
 設定を有効に戻すと、開いている alert に、PR と回がまた来る見込みです。
 

@@ -147,7 +147,7 @@ Security updates were turned off for three reasons.
   request, and the `Dependabot Updates` run kept failing after pushes that
   changed a lockfile and after new advisories (the 19 pairs of dependency and directory that failed in those six
   weeks never succeeded once).
-- `exclude-paths` in `.github/dependabot.yml` does not stop security pull
+- `exclude-paths` in `dependabot.yml` does not stop security pull
   requests (it only applies to version updates). GitHub's documentation
   shows no setting that reliably leaves out `upstream/` alone.
 
