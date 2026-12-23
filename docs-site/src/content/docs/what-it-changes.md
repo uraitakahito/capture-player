@@ -122,6 +122,15 @@ Measured with Chrome for Testing 156; CSS `zoom` changing a frame's DPR is not
 checked in other browsers. With `zoom` below 1 (a capture at DPR 1 on a Retina
 screen), the mouse wheel scrolls the page further than in the viewer's window.
 
+## Download Resource in Resources
+
+In upstream, the Download Resource icon in the Resources tab downloads nothing in Chrome: the link carries the `download` attribute, Chrome then sends the request past the service worker, and the server answers 404. capture-player drops the attribute, and the service worker answers the download (CAPTURE-24):
+
+- The archived body downloads as an attachment, and the Resources tab stays on screen. Measured in Chrome only; Safari and Firefox were not tried.
+- Redirects are followed inside the archive, at most 10 times. The browser never gets a `Location`, so an archived redirect to another site does not take the page to that site.
+- When there is nothing to give (the URL or the redirect target is not in the archive, too many redirects, or the archive did not keep the body), a text file `<name>.not-in-archive.txt` downloads instead. It says why, and that capture-player made it: it is not part of the archive.
+- An archived 404 or 500 body downloads with the status in the file name, such as `missing.status-404.html`.
+
 ## No helper proxy
 
 capture-player never sends an archive URL to Webrecorder's helper proxy.

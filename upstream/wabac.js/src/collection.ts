@@ -18,7 +18,8 @@ import { ArchiveResponse } from "./response";
 
 import { getAdBlockCSSResponse } from "./adblockcss";
 import { notFound, notFoundByTypeResponse } from "./notfound";
-import { type ArchiveRequest } from "./request";
+// capture-player: 2026-12-23 に改変（CAPTURE-24）。download の出口が要求を作り直すので、型でなく値で読む。
+import { ArchiveRequest } from "./request";
 import {
   type CollMetadata,
   type CollConfig,
@@ -164,6 +165,30 @@ export class Collection {
     request: ArchiveRequest,
     event: FetchEvent,
   ): Promise<Response> {
+    // capture-player: 2026-12-23 に改変（CAPTURE-24）。download の要求（dl_）の答えは、みな handleDownload の
+    // 1 つの出口を通す。転送は中で辿り、ブラウザへ Location を返さない（外のサイトへ移らない）。
+    if (request.mod === "dl_") {
+      return this.handleDownload(request, event);
+    }
+    const found = await this.lookupResponse(request, event);
+    if (found.kind === "custom") {
+      return found.response;
+    }
+    return this.finishResponse(
+      request,
+      found.response,
+      found.baseUrl,
+      found.requestURL,
+      found.requestTS,
+    );
+  }
+
+  // capture-player: 2026-12-23 に足した（CAPTURE-24）。handleRequest の前半（記録を引くまで）。
+  // 記録の答え（archive）か、wabac が作った答え（custom）かを分けて返す。
+  async lookupResponse(
+    request: ArchiveRequest,
+    event: FetchEvent,
+  ): Promise<LookupResult> {
     // force timestamp for root coll
     //if (!requestTS && this.isRoot) {
     //requestTS = "2";
@@ -172,7 +197,7 @@ export class Collection {
     let requestTS = request.timestamp;
 
     if (!request.mod) {
-      return await this.makeTopFrame(requestURL, requestTS);
+      return custom(await this.makeTopFrame(requestURL, requestTS));
     }
 
     if (!this.noPostToGet) {
@@ -187,14 +212,14 @@ export class Collection {
     ) {
       const url = new URL(requestURL);
       if (url.pathname === "/") {
-        return fetch(this.proxyHomePageUrl, { mode: "no-cors" });
+        return custom(await fetch(this.proxyHomePageUrl, { mode: "no-cors" }));
       }
     }
 
     if (this.excludeUrlPaths?.length) {
       for (const exclude of this.excludeUrlPaths) {
         if (requestURL.startsWith(exclude)) {
-          return notFound(request.request);
+          return custom(notFound(request.request));
         }
       }
     }
@@ -245,20 +270,24 @@ export class Collection {
       // we're not going to be able to do anything else;
       // immediately serve up a page informing the user
       if (e instanceof OriginalRecordMissingException) {
-        return notFoundByTypeResponse(
-          request.request,
-          requestURL,
-          requestTS,
-          this.liveRedirectOnNotFound,
-          "missingOriginalForDupe",
-          404,
+        return custom(
+          notFoundByTypeResponse(
+            request.request,
+            requestURL,
+            requestTS,
+            this.liveRedirectOnNotFound,
+            "missingOriginalForDupe",
+            404,
+          ),
         );
       }
       if (await handleAuthNeeded(e, this.config)) {
-        return notFound(
-          request.request,
-          "Please wait, this page will reload after authentication...",
-          401,
+        return custom(
+          notFound(
+            request.request,
+            "Please wait, this page will reload after authentication...",
+            401,
+          ),
         );
       }
     }
@@ -273,17 +302,30 @@ export class Collection {
         // ignore invalid URL
       }
 
-      return notFoundByTypeResponse(
-        request.request,
-        requestURL,
-        requestTS,
-        this.liveRedirectOnNotFound,
+      return custom(
+        notFoundByTypeResponse(
+          request.request,
+          requestURL,
+          requestTS,
+          this.liveRedirectOnNotFound,
+        ),
       );
     } else if (response instanceof Response) {
       // custom Response, not an ArchiveResponse, just return
-      return response;
+      return custom(response);
     }
 
+    return { kind: "archive", response, baseUrl, requestURL, requestTS };
+  }
+
+  // capture-player: 2026-12-23 に足した（CAPTURE-24）。handleRequest の後半（記録の答えを整えて返す）。
+  async finishResponse(
+    request: ArchiveRequest,
+    response: ArchiveResponse,
+    baseUrl: string,
+    requestURL: string,
+    requestTS: string,
+  ): Promise<Response> {
     // capture-player: 2026-11-12 に改変。本文を残さなかった文書（WARC-Truncated）は、白い頁の代わりに、
     // ビューアが出したと分かる知らせの頁を返す。画像などの部分の応答は今のまま。
     const truncated = response.headers.get(TRUNCATED_HEADER);
@@ -339,6 +381,140 @@ export class Collection {
         request.destination === "document";
     }
     return response.makeResponse(this.coHeaders, deleteDisposition);
+  }
+
+  // capture-player: 2026-12-23 に足した（CAPTURE-24）。download の要求（dl_）の、ただ 1 つの出口。
+  // - 転送は、wabac が作る範囲の内の転送（WACZ を名指す形へ移す 302 など）も、記録された 3xx も、ここで辿る。
+  //   ブラウザには Location を返さないので、記録の転送が外のサイトを指していても、頁は外へ移らない。
+  // - 辿るのは DOWNLOAD_MAX_HOPS 回まで。輪も長い列も、この 1 つの規則で止まる。
+  // - 記録を渡せない時（記録に無い・転送の先が無い・本文を残さなかった・上限）は、訳を書いた字の file を
+  //   attachment で返す。頁は動かない。
+  // - 記録された 2xx 以外（404・500 など）は、本文を attachment で落とす。Chrome は 2xx でない答えの
+  //   attachment を落とさないので status を 200 にし、元の status を見出しと file の名に残す。
+  async handleDownload(
+    request: ArchiveRequest,
+    event: FetchEvent,
+  ): Promise<Response> {
+    let current = request;
+    for (let hop = 0; hop <= DOWNLOAD_MAX_HOPS; hop++) {
+      const found = await this.lookupResponse(current, event);
+
+      if (found.kind === "custom") {
+        const next = this.downloadRedirectTarget(current, found.response);
+        if (!next) {
+          return notInArchiveResponse(
+            request,
+            current,
+            `no archived response (${String(found.response.status)})`,
+          );
+        }
+        current = next;
+        continue;
+      }
+
+      const { response } = found;
+      const truncated = response.headers.get(TRUNCATED_HEADER);
+      if (truncated) {
+        return notInArchiveResponse(
+          request,
+          current,
+          `the archive did not keep the body (WARC-Truncated: ${truncated})`,
+        );
+      }
+
+      if (response.status >= 300 && response.status < 400) {
+        const next = this.archivedRedirectTarget(
+          current,
+          response,
+          found.requestTS,
+        );
+        if (!next) {
+          return notInArchiveResponse(
+            request,
+            current,
+            `archived redirect (${String(response.status)}) without a target in the archive`,
+          );
+        }
+        current = next;
+        continue;
+      }
+
+      if (response.status < 200 || response.status >= 300) {
+        const status = response.status;
+        const value = await getDownloadAttachmentFilename(
+          current,
+          response,
+          `.status-${String(status)}`,
+        );
+        response.headers.set("Content-Disposition", `attachment; ${value}`);
+        response.headers.set(ARCHIVED_STATUS_HEADER, String(status));
+        response.status = 200;
+        response.statusText = "OK";
+      }
+
+      return this.finishResponse(
+        current,
+        response,
+        found.baseUrl,
+        found.requestURL,
+        found.requestTS,
+      );
+    }
+    return notInArchiveResponse(
+      request,
+      current,
+      `more than ${String(DOWNLOAD_MAX_HOPS)} redirects`,
+    );
+  }
+
+  // capture-player: 2026-12-23 に足した（CAPTURE-24）。wabac が作った転送（custom の 3xx）が、このコレクションの
+  // 範囲の内を指すなら、その先の要求を返す。外を指す・転送でない時は null。
+  downloadRedirectTarget(
+    request: ArchiveRequest,
+    response: Response,
+  ): ArchiveRequest | null {
+    if (response.status < 300 || response.status >= 400) {
+      return null;
+    }
+    const location = response.headers.get("Location");
+    if (!location?.startsWith(this.prefix)) {
+      return null;
+    }
+    const next = new ArchiveRequest(
+      location.slice(this.prefix.length),
+      request.request,
+      { isRoot: this.isRoot },
+    );
+    return next.url && next.mod === "dl_" ? next : null;
+  }
+
+  // capture-player: 2026-12-23 に足した（CAPTURE-24）。記録された 3xx の Location を、記録の URL に対して解き、
+  // 同じ時刻・同じ WACZ で記録を引き直す要求を返す。http(s) でない・解けない時は null。
+  archivedRedirectTarget(
+    request: ArchiveRequest,
+    response: ArchiveResponse,
+    requestTS: string,
+  ): ArchiveRequest | null {
+    const location = response.headers.get("Location");
+    if (!location) {
+      return null;
+    }
+    let target: URL;
+    try {
+      target = new URL(location, request.url);
+    } catch (_) {
+      return null;
+    }
+    if (target.protocol !== "http:" && target.protocol !== "https:") {
+      return null;
+    }
+    const page = request.pageId ? `:${request.pageId}/` : "";
+    const next = new ArchiveRequest(
+      `${page}${requestTS}dl_/${target.href}`,
+      request.request,
+      { isRoot: this.isRoot },
+    );
+    return next.url ? next : null;
   }
 
   async fullRewrite(
@@ -923,6 +1099,64 @@ function truncatedNoticeResponse(url: string, ts: string, reason: string) {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
       [TRUNCATED_HEADER]: reason,
+    },
+  });
+}
+
+// capture-player: 2026-12-23 に足した（CAPTURE-24）。download の出口が辿る転送の上限（ブラウザの 20 回より少なく）。
+const DOWNLOAD_MAX_HOPS = 10;
+// capture-player: 2026-12-23 に足した（CAPTURE-24）。記録された 2xx 以外を 200 で落とす時に、元の status を残す見出し。
+export const ARCHIVED_STATUS_HEADER = "x-capture-player-archived-status";
+// capture-player: 2026-12-23 に足した（CAPTURE-24）。記録を渡せない時の、訳の字の file の印の見出し。
+export const NOT_IN_ARCHIVE_HEADER = "x-capture-player-not-in-archive";
+
+// capture-player: 2026-12-23 に足した（CAPTURE-24）。handleRequest の前半の答え。
+type LookupResult =
+  | { kind: "custom"; response: Response }
+  | {
+      kind: "archive";
+      response: ArchiveResponse;
+      baseUrl: string;
+      requestURL: string;
+      requestTS: string;
+    };
+
+// capture-player: 2026-12-23 に足した（CAPTURE-24）
+function custom(response: Response): LookupResult {
+  return { kind: "custom", response };
+}
+
+// capture-player: 2026-12-23 に足した（CAPTURE-24）。記録を渡せない時に落とす、訳の字の file。頁は動かない
+// （attachment）。字の file なので、撮ったサイトが決めた URL が入っても、手元で開いて動く物が無い。
+// 名と URL は押した行（first）の物。転送を辿った先（last）が違えば、それも書く。
+async function notInArchiveResponse(
+  first: ArchiveRequest,
+  last: ArchiveRequest,
+  reason: string,
+) {
+  const value = await getDownloadAttachmentFilename(
+    first,
+    null,
+    ".not-in-archive.txt",
+  );
+  const body = [
+    "capture-player could not download this resource from the archive.",
+    "",
+    `URL: ${first.url}`,
+    `Requested time: ${first.timestamp || "(none)"}`,
+    ...(last.url !== first.url ? [`Last redirect target: ${last.url}`] : []),
+    `Reason: ${reason}`,
+    "",
+    "This file was made by capture-player. It is not part of the archive.",
+    "",
+  ].join("\n");
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Content-Disposition": `attachment; ${value}`,
+      "Cache-Control": "no-store",
+      [NOT_IN_ARCHIVE_HEADER]: encodeURIComponent(reason),
     },
   });
 }

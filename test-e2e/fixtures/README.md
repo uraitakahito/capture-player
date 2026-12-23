@@ -133,3 +133,21 @@ metadata の `document-record` は、どれも同じ WARC の子の文書の res
   `urn:browserhive:screenshot:…` で、URL の http の部分を `/q/?url=` で問う）が文書の行の `keys` に当たり、`portrait.wacz` を
   読み込むと見ている（要求までは追っていない）。だから一覧の試験（「合本の頁の一覧に写しの行が並び…」）は、押した結果に加えて、行のリンクの `waczhash` が
   `portrait.wacz` の hash であることを見る。
+
+## Resources の Download（`download.wacz`・CAPTURE-24）
+
+`resources-download.test.ts` が使う。本物の撮りではなく、`node test-e2e/fixtures/make-download.ts` が手で組む WACZ
+（時刻と record の id を決めて組むので、何度流しても同じバイト列）。host は `fixture.test`、外を指す転送の先は
+`outside.invalid`（どちらも名前の解けない試験の名。漏れても外へは繋がらない）。WACZ の中の file は圧縮しない
+（STORED）。wabac.js は WARC の record を ZIP の中から範囲で読むので、ZIP で圧縮すると記録が引けない。
+
+| 記録（`http://fixture.test` の下） | 答え                                    | 何を見るか                                    |
+| ---------------------------------- | --------------------------------------- | --------------------------------------------- |
+| `/file.txt`                        | 200・`hello download`                   | 本文が落ち、画面は残る                        |
+| `/redirect`                        | 302・相対の `Location: /file.txt`       | 転送の先（記録に在る）が落ちる                |
+| `/outside`                         | 302・`https://outside.invalid/canary`   | 外へ要求が出ず、`outside.not-in-archive.txt`  |
+| `/loop`・`/loop-a`・`/loop-b`      | 302 で自分を指す・`/loop-a` ⇄ `/loop-b` | 画面は残り、`.not-in-archive.txt`             |
+| `/missing`                         | 404・HTML の本文                        | 本文が `missing.status-404.html` の名で落ちる |
+| `/`                                | 200・HTML                               | 頁の一覧の 1 行（Resources を開くための頁）   |
+
+本文を残さなかった行は、前からある `truncated-document.wacz` の `redirect-target` の行で見る。
