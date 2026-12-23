@@ -1,0 +1,134 @@
+# Attach the built viewer to a GitHub release when a release tag is pushed, so
+# that a program that carries the viewer can take the build of a tag without
+# running the server or building it: the six files the server serves, in
+# capture-player-viewer-vX.Y.Z.tar.gz, and its SHA-256 next to it.
+#
+# By hand (workflow_dispatch, from main) it does the same for a tag that has no
+# release yet. A release that exists is never changed: whoever took the archive
+# may have recorded its hash.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "An existing tag without a release (vX.Y.Z)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # Through the environment, not pasted into the scripts: the input is free text.
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  # Runs the install scripts of upstream's dependencies, so it gets no token
+  # that can write. What it built goes to `publish` as an artifact.
+  build:
+    name: Build the viewer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      commit: ${{ steps.tag.outputs.commit }}
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    steps:
+      # The whole history, to see that the tag is on main.
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The tag is a release on main
+        id: tag
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not vX.Y.Z"
+            exit 1
+          fi
+          version=$(jq -r .version package.json)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::the tag is $TAG, package.json says $version"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$TAG is not on main"
+            exit 1
+          fi
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Enable corepack
+        run: npm i -g corepack@0.35.0 && corepack enable
+
+      - name: Build the viewer
+        run: GIT_TAG="$TAG" GIT_REV="$(git rev-parse --short HEAD)" bash scripts/build-viewer.sh "$RUNNER_TEMP/viewer"
+
+      # The six files are named, so that one missing or one more stops here. The
+      # order, owner and times are fixed: the archive depends on the files only.
+      - name: Pack
+        id: pack
+        run: |
+          set -euo pipefail
+          files=(LICENSE SOURCE.txt __version index.html sw.js ui.js)
+          diff <(printf '%s\n' "${files[@]}" | LC_ALL=C sort) <(find "$RUNNER_TEMP/viewer" -mindepth 1 -printf '%P\n' | LC_ALL=C sort)
+          jq -e --arg tag "$TAG" --arg commit "$(git rev-parse HEAD)" \
+            '.version == $tag and (.revision as $r | $commit | startswith($r))' "$RUNNER_TEMP/viewer/__version"
+          mkdir "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release"
+          archive="capture-player-viewer-$TAG.tar.gz"
+          tar -C "$RUNNER_TEMP/viewer" --owner=0 --group=0 --numeric-owner --mode=0644 \
+            --mtime="@$(git -C "$GITHUB_WORKSPACE" log -1 --format=%ct)" -cf - "${files[@]}" | gzip -n > "$archive"
+          sha256sum "$archive" | tee "$archive.sha256"
+          echo "sha256=$(cut -d' ' -f1 "$archive.sha256")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: viewer
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+
+  publish:
+    name: Write the release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: viewer
+          path: release
+
+      - name: Write the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+          SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          cd release
+          archive="capture-player-viewer-$TAG.tar.gz"
+          echo "$SHA256  $archive" | sha256sum -c -
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          \`$archive\` is the viewer built from this tag: the six files the server serves.
+
+          - commit: $COMMIT
+          - SHA-256: \`$SHA256\`
+
+          \`__version\` in the archive names the tag and the commit, \`SOURCE.txt\` the source.
+          What this version changes is in the message of the tag; what differs from Webrecorder's
+          work is in [NOTICE.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/NOTICE.md).
+          EOF
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" \
+            "$archive" "$archive.sha256"

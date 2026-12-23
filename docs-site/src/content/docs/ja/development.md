@@ -45,7 +45,7 @@ pnpm run site:check     # build して、リンクと en・ja の対を照らす
 
 ## CI
 
-[`ci.yml`](https://github.com/uraitakahito/capture-player/blob/main/.github/workflows/ci.yml) は、server の検査、ビューアの build と試験、image の build と動いているコンテナへの問いを流します。`site.yml` は `site:check` を流します。`docs.yml` は、`v*` のタグが push されるとこのサイトを公開します。
+[`ci.yml`](https://github.com/uraitakahito/capture-player/blob/main/.github/workflows/ci.yml) は、server の検査、ビューアの build と試験、image の build と動いているコンテナへの問いを流します。`site.yml` は `site:check` を流します。`v*` のタグが push されると、`docs.yml` がこのサイトを公開し、`release.yml` が build したビューアを GitHub の release に添えます。
 
 ## 上流の取り込みの merge
 
@@ -53,4 +53,28 @@ pnpm run site:check     # build して、リンクと en・ja の対を照らす
 
 ## リリース
 
-リリースは、題が `release: vX.Y.Z — 要約` の PR です。同じ PR で `package.json` の `version` を `X.Y.Z` に上げます。2 つが食い違うと `.github/workflows/release-version.yml` が赤にします。merge した `main` の commit に注釈タグ `vX.Y.Z` を打ちます。タグを push すると、このサイトが公開されます。
+リリースは、題が `release: vX.Y.Z — 要約` の PR です。同じ PR で `package.json` の `version` を `X.Y.Z` に上げます。2 つが食い違うと `.github/workflows/release-version.yml` が赤にします。merge した `main` の commit に注釈タグ `vX.Y.Z` を打ちます。タグを push すると、このサイトが公開され、そのタグの GitHub の release が書かれます。
+
+### build したビューア
+
+[`release.yml`](https://github.com/uraitakahito/capture-player/blob/main/.github/workflows/release.yml) は、タグのソースからビューアを Linux で build し、release に 2 つのファイルを添えます。
+
+| ファイル                                     | 何か                                                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `capture-player-viewer-vX.Y.Z.tar.gz`        | server が配るビューアの 6 つ（`index.html`・`ui.js`・`sw.js`・`__version`・`SOURCE.txt`・`LICENSE`） |
+| `capture-player-viewer-vX.Y.Z.tar.gz.sha256` | 上の SHA-256。`sha256sum -c` が読む形                                                                |
+
+[capture-player-mac](https://github.com/uraitakahito/capture-player-mac) のように、ビューアを中に持つプログラムのための物です。取った物は、次のように確かめます。
+
+```sh
+tag=vX.Y.Z
+base=https://github.com/uraitakahito/capture-player/releases/download/$tag
+curl -fLO "$base/capture-player-viewer-$tag.tar.gz" -O "$base/capture-player-viewer-$tag.tar.gz.sha256"
+shasum -a 256 -c "capture-player-viewer-$tag.tar.gz.sha256"            # 壊れずに届いたか
+tar -xzOf "capture-player-viewer-$tag.tar.gz" __version                # build の元のタグと commit
+git ls-remote https://github.com/uraitakahito/capture-player "refs/tags/$tag^{}"   # タグの commit
+```
+
+ハッシュで分かるのは、壊れずに届いたことです。誰が build したかの証明にはなりません（同じ所から取るため）。取った時に控えておいてください。
+
+release の無いタグには、`release.yml` を `main` から手で起こし、タグの名を渡すと release が付きます。この workflow は、もう在る release を変えません。release は v0.7.0 からで、それより前のタグには在りません。
