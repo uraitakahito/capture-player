@@ -125,8 +125,9 @@ export async function getDownloadAttachmentFilename(
   // 前に入れる（missing.status-404.html・app.status-500.js。OS がそのまま開ける）。拡張子を足すかは、今までどおり
   // 元の名に「.」が在るかで決める。記録の無い時（response が null）は名の後ろに足す（bat.js.not-in-archive.txt）。
   const hasExtension = filename.indexOf(".") !== -1;
-  if (response && hasExtension && suffix) {
-    const dot = filename.lastIndexOf(".");
+  const dot = filename.lastIndexOf(".");
+  // 「.」で始まる名（.htaccess）は、後ろに足す
+  if (response && dot > 0 && suffix) {
     filename = filename.slice(0, dot) + suffix + filename.slice(dot);
   } else {
     filename += suffix;
