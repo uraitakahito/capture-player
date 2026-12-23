@@ -101,8 +101,10 @@ opens an issue when there is a newer version.
      `upstream/replayweb.page/` cannot find it. `scripts/build-viewer.sh` stops
      when the built `sw.js` does not hold the patch.
 5. Compare a build without capture-player's changes byte for byte with
-   `index.html`, `ui.js` and `sw.js` of that version on npm (they were the same
-   for v2.5.0 on 2026-11-12).
+   `index.html` and `ui.js` of that `replaywebpage` version on npm, and with
+   `dist/sw.js` of that `@webrecorder/wabac` version (they were the same for
+   v2.5.0 on 2026-11-12, and for v2.5.8 with wabac.js v2.28.3 on 2026-12-24).
+   The `sw.js` inside `replaywebpage` is minified once more, so it differs.
 6. Run `pnpm run check` (it includes `check:upstream`) and the viewer build
    (`NODENV_VERSION=24.15.0 pnpm run build:viewer`). Advisories for upstream's
    dependencies do not show in `pnpm audit`. For the runtime dependencies (what
@@ -152,9 +154,7 @@ repository's Security page.
 - Advisories for the **build and test tools** (`devDependencies`) are not in
   what is shipped. The audit does not look at them. They stay as alerts and are
   looked at when upstream is pulled.
-- The next time upstream is pulled, `yarn.lock` may conflict. Take upstream's
-  file, run `corepack yarn install`, and keep newer versions only where an
-  advisory still needs them.
+- The next time upstream is pulled, `yarn.lock` may conflict: see step 4 above.
 
 Security updates were turned off for three reasons.
 

@@ -46,7 +46,7 @@ capture-player の直しには、見え方を変える物があります。Brows
 4. `upstream/replayweb.page/package.json` の `resolutions`（`portal:../wabac.js`）が残っているかを見て、Node 24 で `corepack yarn install` を、`upstream/wabac.js/`、`upstream/replayweb.page/` の順に流す。
    - `yarn.lock` がぶつかったら、上流の物を取る。main がもう上げていた版が戻ることがあるので、main の物と 1 件ずつ比べる。`sw.js`・`ui.js` に入る物と、勧告のために要る物は、main の版に戻す（`corepack yarn set resolution "<名>@npm:<範囲>" npm:<版>`）。2 つの版を 1 つに寄せてあった物は、`corepack yarn dedupe <名>` を流し直す。
    - `upstream/wabac.js/package.json` は、`@webrecorder/wombat` を、版を 1 つに決めた patch（`.yarn/patches/`）で取っている。上流が wombat を上げると、この行がぶつかる。新しい版で patch を作り直し（`corepack yarn patch @webrecorder/wombat`、直してから `patch-commit -s`）、path は `#~/…` でなく `#./.yarn/patches/…` と書く（`#~/` だと `upstream/replayweb.page/` の install が見つけられない）。build した `sw.js` に patch が入っていなければ、`scripts/build-viewer.sh` が止まる。
-5. 直しを外した build が、npm のその版の `index.html`・`ui.js`・`sw.js` とバイトまで同じかを比べる（2026-11-12 の v2.5.0 では同じだった）。
+5. 直しを外した build が、npm の `replaywebpage` のその版の `index.html`・`ui.js` と、`@webrecorder/wabac` のその版の `dist/sw.js` とバイトまで同じかを比べる（2026-11-12 の v2.5.0 と、2026-12-24 の v2.5.8・wabac.js v2.28.3 では同じだった）。`replaywebpage` の中の `sw.js` は、もう 1 度縮めてあるので違う。
 6. `pnpm run check`（`check:upstream` を含む）と、ビューアの build（`NODENV_VERSION=24.15.0 pnpm run build:viewer`）。上流の依存の勧告は pnpm audit には出ない。実行時の依存（配る `ui.js`・`sw.js` の元）の勧告は `node scripts/audit-upstream.mjs` で見る（毎日の audit と同じ検査）。build の道具の勧告は、`upstream/*/` で `corepack yarn npm audit` を見る。
    - `upstream/*/src/` が読み込む package が、その `package.json` の `dependencies` に載っているかも見る。`audit-upstream.mjs` が見るのは `dependencies` から届く物だけで、載っていない物が束に入ると見落とす。
 7. `NOTICE.md` と、この頁（`docs-site/src/content/docs/upstream.md` と `ja/upstream.md`）の版を直す。
@@ -63,7 +63,7 @@ capture-player の直しには、見え方を変える物があります。Brows
   - 変えたファイルは `NOTICE.md` に載せます。lockfile 2 本と `upstream/wabac.js/package.json` の行は在るので、日付と中身を進めます。
   - 直せず、配る物に届かないと確かめた勧告だけ、`scripts/audit-upstream-rules.mjs` の除外の表に、訳と外す条件を書いて置きます（例: 配っていない Electron 版だけが使う electron-updater の下の物）。
 - **build・試験の道具**（`devDependencies`）の勧告は、配る物に入りません。audit は見ないので、alert に残し、上流を取り込むときに見ます。
-- 次に上流を取り込むとき、`yarn.lock` がぶつかることがあります。上流のファイルを取って `corepack yarn install` を流し、勧告のためにまだ要る所だけ新しい版を残します。
+- 次に上流を取り込むとき、`yarn.lock` がぶつかることがあります。解き方は上の手順 4 です。
 
 無効にした訳は 3 つです。
 
