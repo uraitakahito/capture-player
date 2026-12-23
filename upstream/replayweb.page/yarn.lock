@@ -613,14 +613,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@playwright/test@npm:^1.57.0":
-  version: 1.57.0
-  resolution: "@playwright/test@npm:1.57.0"
+"@playwright/test@npm:^1.65.1":
+  version: 1.65.1
+  resolution: "@playwright/test@npm:1.65.1"
   dependencies:
-    playwright: "npm:1.57.0"
+    playwright: "npm:1.65.1"
   bin:
     playwright: cli.js
-  checksum: 10c0/35ba4b28be72bf0a53e33dbb11c6cff848fb9a37f49e893ce63a90675b5291ec29a1ba82c8a3b043abaead129400f0589623e9ace2e6a1c8eaa409721ecc3774
+  checksum: 10c0/f3c0c6ce1d426c84c2ee370e7b7a81fcd4a7a8eaa9d51a880ec853e98ce437482772a09c58c7fbb4444002b127068f076458bec99cecca60c3b51e9ba93e2cc6
   languageName: node
   linkType: hard
 
@@ -896,6 +896,15 @@ __metadata:
   version: 1.2.4
   resolution: "@types/range-parser@npm:1.2.4"
   checksum: 10c0/8e3c3cda88675efd9145241bcb454449715b7d015a7fb80d018dcb3d441fa1938b302242cc0dfa6b02c5d014dd8bc082ae90091e62b1e816cae3ec36c2a7dbcb
+  languageName: node
+  linkType: hard
+
+"@types/react@npm:^19.2.18":
+  version: 19.2.18
+  resolution: "@types/react@npm:19.2.18"
+  dependencies:
+    csstype: "npm:^3.2.2"
+  checksum: 10c0/d04216172b4b4362b310017c210dfbe019fb4f4e7dffd0313e70b3acb3051d5c3e76e7e84e3cf4c6a3c824993ffadfe3949e589a6398a09d4200e7670e2962de
   languageName: node
   linkType: hard
 
@@ -1306,9 +1315,9 @@ __metadata:
     "@peculiar/asn1-schema": "npm:^2.3.3"
     "@peculiar/x509": "npm:^1.9.2"
     "@types/js-levenshtein": "npm:^1.1.3"
-    "@webrecorder/wombat": "npm:^3.10.7"
+    "@webrecorder/wombat": "patch:@webrecorder/wombat@npm%3A3.11.6#./.yarn/patches/@webrecorder-wombat-npm-3.11.6-0157678cea.patch"
     acorn: "npm:^8.15.0"
-    auto-js-ipfs: "npm:^2.1.1"
+    auto-js-ipfs: "npm:^2.3.0"
     base64-js: "npm:^1.5.1"
     brotli: "npm:^1.3.3"
     buffer: "npm:^6.0.3"
@@ -1325,16 +1334,25 @@ __metadata:
     path-parser: "npm:^6.1.0"
     process: "npm:^0.11.10"
     stream-browserify: "npm:^3.0.0"
-    warcio: "npm:^2.4.11"
+    warcio: "npm:^2.4.12"
   languageName: node
   linkType: soft
 
-"@webrecorder/wombat@npm:^3.10.7":
-  version: 3.10.7
-  resolution: "@webrecorder/wombat@npm:3.10.7"
+"@webrecorder/wombat@npm:3.11.6":
+  version: 3.11.6
+  resolution: "@webrecorder/wombat@npm:3.11.6"
   dependencies:
-    warcio: "npm:^2.4.10"
-  checksum: 10c0/4b78baf1065a697352c83568d8bf0640304177e089af7fdba73c9686a4d04240ee2d59036d18f4b491977903d30931c401fad1ee5a1abbb750e2a56583738493
+    warcio: "npm:^2.4.12"
+  checksum: 10c0/b01911ab93c22fe46d5a6659e59de18fcf111c813c36ac6dd618dc6f0a4aecfcc3d21ad8f5ff0a69b7d215fffff457ef2a12910117605dd5a8778be09df3059d
+  languageName: node
+  linkType: hard
+
+"@webrecorder/wombat@patch:@webrecorder/wombat@npm%3A3.11.6#./.yarn/patches/@webrecorder-wombat-npm-3.11.6-0157678cea.patch::locator=%40webrecorder%2Fwabac%40portal%3A..%2Fwabac.js%3A%3Alocator%3Dreplaywebpage%2540workspace%253A.":
+  version: 3.11.6
+  resolution: "@webrecorder/wombat@patch:@webrecorder/wombat@npm%3A3.11.6#./.yarn/patches/@webrecorder-wombat-npm-3.11.6-0157678cea.patch::version=3.11.6&hash=9c3491&locator=%40webrecorder%2Fwabac%40portal%3A..%2Fwabac.js%3A%3Alocator%3Dreplaywebpage%2540workspace%253A."
+  dependencies:
+    warcio: "npm:^2.4.12"
+  checksum: 10c0/026cd0973ded7828c45431a19094704d545e24ed71b4953e656f0489ca84effa2b860bd906c2148d5142f8bfdc987da43e989a415f92793810b6d5b3179d91b0
   languageName: node
   linkType: hard
 
@@ -1599,9 +1617,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"app-builder-lib@npm:27.0.0-alpha.6":
-  version: 27.0.0-alpha.6
-  resolution: "app-builder-lib@npm:27.0.0-alpha.6"
+"app-builder-lib@npm:27.0.0-alpha.7":
+  version: 27.0.0-alpha.7
+  resolution: "app-builder-lib@npm:27.0.0-alpha.7"
   dependencies:
     "@electron/asar": "npm:4.1.1"
     "@electron/fuses": "npm:^2.1.1"
@@ -1616,15 +1634,15 @@ __metadata:
     "@types/fs-extra": "npm:9.0.13"
     ajv: "npm:^8.18.0"
     asn1js: "npm:^3.0.10"
-    builder-util: "npm:27.0.0-alpha.6"
-    builder-util-runtime: "npm:10.0.0-alpha.5"
+    builder-util: "npm:27.0.0-alpha.7"
+    builder-util-runtime: "npm:10.0.0-alpha.6"
     chromium-pickle-js: "npm:^0.2.0"
     ci-info: "npm:4.3.1"
     debug: "npm:^4.3.4"
     dotenv: "npm:^16.4.5"
     dotenv-expand: "npm:^11.0.6"
     ejs: "npm:^3.1.8"
-    electron-publish: "npm:27.0.0-alpha.6"
+    electron-publish: "npm:27.0.0-alpha.7"
     fs-extra: "npm:^11.3.0"
     hosted-git-info: "npm:^4.1.0"
     isbinaryfile: "npm:^5.0.0"
@@ -1645,9 +1663,9 @@ __metadata:
     unzipper: "npm:^0.12.3"
     which: "npm:^5.0.0"
   peerDependencies:
-    dmg-builder: 27.0.0-alpha.6
-    electron-builder-squirrel-windows: 27.0.0-alpha.6
-  checksum: 10c0/bca2661ab89caf9bd1a90309bc11e81e297ce394bc91e9240ca8fc1aedd397ef6dc7beb71595434761c4e960707e58ea1895c6a0a2113a7477a1da073a983cd3
+    dmg-builder: 27.0.0-alpha.7
+    electron-builder-squirrel-windows: 27.0.0-alpha.7
+  checksum: 10c0/11e324dbdc89ea5fe5b8d73bc0ced4242465361e77bcff7b32fe243f0f51d5b607fc04eb5bb0c4128cc3c2e3a73b49639c13633982c2f2f76024ce1ab1cf9b14
   languageName: node
   linkType: hard
 
@@ -1736,10 +1754,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"auto-js-ipfs@npm:^2.1.1":
-  version: 2.1.1
-  resolution: "auto-js-ipfs@npm:2.1.1"
-  checksum: 10c0/a34fc9abfa6dbfd953ca779353b089f07f467d38e6ffdb9408751114e48b42a7e385cd066eb5557318472d1b20a8e56fde2ff6f8743969db498571ea36088563
+"auto-js-ipfs@npm:^2.3.0":
+  version: 2.3.0
+  resolution: "auto-js-ipfs@npm:2.3.0"
+  checksum: 10c0/97e9c14f319a89b9791225cea47bc53884e6915030a04a1cd9551f9cb3d0e5f9b040696f33d94c51166587f1c80b8949b1e99ad5e24355b61e3d5d636f1bc534
   languageName: node
   linkType: hard
 
@@ -1941,13 +1959,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"builder-util-runtime@npm:10.0.0-alpha.5":
-  version: 10.0.0-alpha.5
-  resolution: "builder-util-runtime@npm:10.0.0-alpha.5"
+"builder-util-runtime@npm:10.0.0-alpha.6":
+  version: 10.0.0-alpha.6
+  resolution: "builder-util-runtime@npm:10.0.0-alpha.6"
   dependencies:
     debug: "npm:^4.3.4"
     sax: "npm:^1.2.4"
-  checksum: 10c0/3f84ed6d96b4024ba403a346684f5a30f8751dbcb8ed08ca113f38c577ac17a9d652d1283795af7880efbdd2b3c38143aaefe04ae7e472bf07f04b2a7e0bad21
+  checksum: 10c0/e380990d70e0464986b498730e788a3d3343db449583083cd460b2e28d9e898091c40b9cf040d2eccfec3211b3d1f76c70f725e6f8664269e84f0e016edbc5b1
   languageName: node
   linkType: hard
 
@@ -1961,12 +1979,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"builder-util@npm:27.0.0-alpha.6":
-  version: 27.0.0-alpha.6
-  resolution: "builder-util@npm:27.0.0-alpha.6"
+"builder-util@npm:27.0.0-alpha.7":
+  version: 27.0.0-alpha.7
+  resolution: "builder-util@npm:27.0.0-alpha.7"
   dependencies:
     "@types/debug": "npm:^4.1.6"
-    builder-util-runtime: "npm:10.0.0-alpha.5"
+    builder-util-runtime: "npm:10.0.0-alpha.6"
     chalk: "npm:^4.1.2"
     cross-spawn: "npm:^7.0.6"
     debug: "npm:^4.3.4"
@@ -1979,7 +1997,7 @@ __metadata:
     stat-mode: "npm:^1.0.0"
     temp-file: "npm:^3.4.0"
     tiny-async-pool: "npm:1.3.0"
-  checksum: 10c0/347eaa0d51f0ceecfb0e8c68bcc1debf6b6408b579c87cb5205c8f52e9d7c8dad21fc12ab2c3bf156018a4109a453919943d706adbd1b81095a343ef319fdac3
+  checksum: 10c0/c09d77f8284aaaa2f0fa65bf029818bf2da3dc105c9f25d7cc393fa2d76ccf9794ed30f827a4f33eaefbb4d094ea81ab2c8701074a9ed3bdaa206905ccc447d9
   languageName: node
   linkType: hard
 
@@ -2475,6 +2493,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"csstype@npm:^3.2.2":
+  version: 3.2.3
+  resolution: "csstype@npm:3.2.3"
+  checksum: 10c0/cd29c51e70fa822f1cecd8641a1445bed7063697469d35633b516e60fe8c1bde04b08f6c5b6022136bb669b64c63d4173af54864510fbb4ee23281801841a3ce
+  languageName: node
+  linkType: hard
+
 "debug@npm:2.6.9":
   version: 2.6.9
   resolution: "debug@npm:2.6.9"
@@ -2650,16 +2675,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dmg-builder@npm:27.0.0-alpha.6":
-  version: 27.0.0-alpha.6
-  resolution: "dmg-builder@npm:27.0.0-alpha.6"
+"dmg-builder@npm:27.0.0-alpha.7":
+  version: 27.0.0-alpha.7
+  resolution: "dmg-builder@npm:27.0.0-alpha.7"
   dependencies:
-    app-builder-lib: "npm:27.0.0-alpha.6"
-    builder-util: "npm:27.0.0-alpha.6"
-    builder-util-runtime: "npm:10.0.0-alpha.5"
+    app-builder-lib: "npm:27.0.0-alpha.7"
+    builder-util: "npm:27.0.0-alpha.7"
+    builder-util-runtime: "npm:10.0.0-alpha.6"
     fs-extra: "npm:^11.3.0"
     js-yaml: "npm:^4.1.0"
-  checksum: 10c0/e15e0054afe7eac69d3b35788ba8d7b715006168329b6d89b5fa9f04c5fa5b2143346308c16f0e26154eb93c20385b1e28a4fa5865fd0bcb82f40292fbfd037d
+  checksum: 10c0/3577aca44e09a52cede8bc59f52771e93d1cce751d2f848e06849beb0d36215c51ff9942acde190a4f46224530613119b3c94c2f0bf3ae85c9ac54fecd6b102c
   languageName: node
   linkType: hard
 
@@ -2742,24 +2767,24 @@ __metadata:
   languageName: node
   linkType: hard
 
-"electron-builder@npm:^27.0.0-alpha.6":
-  version: 27.0.0-alpha.6
-  resolution: "electron-builder@npm:27.0.0-alpha.6"
+"electron-builder@npm:^27.0.0-alpha.7":
+  version: 27.0.0-alpha.7
+  resolution: "electron-builder@npm:27.0.0-alpha.7"
   dependencies:
-    app-builder-lib: "npm:27.0.0-alpha.6"
-    builder-util: "npm:27.0.0-alpha.6"
-    builder-util-runtime: "npm:10.0.0-alpha.5"
+    app-builder-lib: "npm:27.0.0-alpha.7"
+    builder-util: "npm:27.0.0-alpha.7"
+    builder-util-runtime: "npm:10.0.0-alpha.6"
     chalk: "npm:^4.1.2"
     ci-info: "npm:^4.2.0"
-    dmg-builder: "npm:27.0.0-alpha.6"
-    electron-publish: "npm:27.0.0-alpha.6"
+    dmg-builder: "npm:27.0.0-alpha.7"
+    electron-publish: "npm:27.0.0-alpha.7"
     fs-extra: "npm:^11.3.0"
     simple-update-notifier: "npm:2.0.0"
     yargs: "npm:^17.6.2"
   bin:
     electron-builder: ./cli.js
     install-app-deps: ./install-app-deps.js
-  checksum: 10c0/64482474d86a8f1512e5ebecbc4e38699226394f90dff2e968c2325a9cba92eaa41d6899588a9d34678fe2a79d29db40ab1fb6d3394231e6a3c31e2c66d7082e
+  checksum: 10c0/4fa55ef8f5b0c3d547346f7a6c571860a6a69b5dc0ca813b81702997e7cc75b402b2e9475f97411336701f87da195fbc27138e1874edce7f49aeaabf6119c2d3
   languageName: node
   linkType: hard
 
@@ -2780,20 +2805,20 @@ __metadata:
   languageName: node
   linkType: hard
 
-"electron-publish@npm:27.0.0-alpha.6":
-  version: 27.0.0-alpha.6
-  resolution: "electron-publish@npm:27.0.0-alpha.6"
+"electron-publish@npm:27.0.0-alpha.7":
+  version: 27.0.0-alpha.7
+  resolution: "electron-publish@npm:27.0.0-alpha.7"
   dependencies:
     "@types/fs-extra": "npm:^9.0.11"
     aws4: "npm:^1.13.2"
-    builder-util: "npm:27.0.0-alpha.6"
-    builder-util-runtime: "npm:10.0.0-alpha.5"
+    builder-util: "npm:27.0.0-alpha.7"
+    builder-util-runtime: "npm:10.0.0-alpha.6"
     chalk: "npm:^4.1.2"
     form-data: "npm:^4.0.5"
     fs-extra: "npm:^11.3.0"
     lazy-val: "npm:^1.0.5"
     mime: "npm:^2.5.2"
-  checksum: 10c0/049891f801d8e7632876f79f8105a7e712ab9618dfd689fe11ce20fa70a1497b0af7c6eb77032e5d36ce33adff33214672fd522e295291239094ad81bf377179
+  checksum: 10c0/fc0b6fba74c1ae9a55a2e51207aa7d1ff36cb92cf234f962ee2d8a28ea42c0a8fc0e3356e10975eb9e872ed4c4a6c8e41542b178196ea0fb7f3638798e83f8b9
   languageName: node
   linkType: hard
 
@@ -2820,9 +2845,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"electron@npm:^43.3.0":
-  version: 43.3.0
-  resolution: "electron@npm:43.3.0"
+"electron@npm:^45.5.0":
+  version: 45.5.0
+  resolution: "electron@npm:45.5.0"
   dependencies:
     "@electron-internal/extract-zip": "npm:^1.0.1"
     "@electron/get": "npm:^5.0.0"
@@ -2830,7 +2855,7 @@ __metadata:
   bin:
     electron: cli.js
     install-electron: install.js
-  checksum: 10c0/1fb3aeee44e23a55e3e25a7fef0bdc177d209a0fe73af9e8dab478c9953db16f4274125b9054fbc2a7b8f2e6c9ab1eefe90967bc9d56754db5b0f2b97d854c70
+  checksum: 10c0/f30a03aaafa14c74878a45f4312ee8d26afde3d824428c4f735b51b4f84ddb131e696cbb8bc94d19ef5347f2d8e2afb0193f24066aa976e482226f769a0277ee
   languageName: node
   linkType: hard
 
@@ -3583,7 +3608,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fsevents@npm:2.3.2, fsevents@npm:~2.3.2":
+"fsevents@npm:~2.3.2":
   version: 2.3.2
   resolution: "fsevents@npm:2.3.2"
   dependencies:
@@ -3593,7 +3618,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fsevents@patch:fsevents@npm%3A2.3.2#optional!builtin<compat/fsevents>, fsevents@patch:fsevents@npm%3A~2.3.2#optional!builtin<compat/fsevents>":
+"fsevents@patch:fsevents@npm%3A~2.3.2#optional!builtin<compat/fsevents>":
   version: 2.3.2
   resolution: "fsevents@patch:fsevents@npm%3A2.3.2#optional!builtin<compat/fsevents>::version=2.3.2&hash=df0bf1"
   dependencies:
@@ -5786,27 +5811,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"playwright-core@npm:1.57.0":
-  version: 1.57.0
-  resolution: "playwright-core@npm:1.57.0"
+"playwright-core@npm:1.65.1":
+  version: 1.65.1
+  resolution: "playwright-core@npm:1.65.1"
   bin:
     playwright-core: cli.js
-  checksum: 10c0/798e35d83bf48419a8c73de20bb94d68be5dde68de23f95d80a0ebe401e3b83e29e3e84aea7894d67fa6c79d2d3d40cc5bcde3e166f657ce50987aaa2421b6a9
+  checksum: 10c0/4406d4f8eff668a93aaada8382d25fcce8da5f679e9f31311888178d631ed0270eb40c0288129e41e15709c957a31932cac9753fdb332547a19bc3541d317e44
   languageName: node
   linkType: hard
 
-"playwright@npm:1.57.0":
-  version: 1.57.0
-  resolution: "playwright@npm:1.57.0"
+"playwright@npm:1.65.1":
+  version: 1.65.1
+  resolution: "playwright@npm:1.65.1"
   dependencies:
-    fsevents: "npm:2.3.2"
-    playwright-core: "npm:1.57.0"
-  dependenciesMeta:
-    fsevents:
-      optional: true
+    playwright-core: "npm:1.65.1"
   bin:
     playwright: cli.js
-  checksum: 10c0/ab03c99a67b835bdea9059f516ad3b6e42c21025f9adaa161a4ef6bc7ca716dcba476d287140bb240d06126eb23f889a8933b8f5f1f1a56b80659d92d1358899
+  checksum: 10c0/30ce029c9fb2a6e88cf81b150b978fd60edb59b8af5a6460f5576f0fe6e2bb739454109f0ce4904eac63cb2cf10390518d7d71d335fd695b5897734a5af7250d
   languageName: node
   linkType: hard
 
@@ -6208,21 +6229,22 @@ __metadata:
   resolution: "replaywebpage@workspace:."
   dependencies:
     "@fortawesome/fontawesome-free": "npm:^5.15.4"
-    "@playwright/test": "npm:^1.57.0"
+    "@playwright/test": "npm:^1.65.1"
     "@shoelace-style/shoelace": "npm:~2.15.1"
     "@types/flexsearch": "npm:^0.7.3"
     "@types/lodash": "npm:^4.17.5"
     "@types/mime-types": "npm:^2.1.4"
     "@types/minimist": "npm:^1.2.5"
     "@types/node": "npm:^22.15.18"
+    "@types/react": "npm:^19.2.18"
     "@typescript-eslint/eslint-plugin": "npm:^6.12.0"
     "@typescript-eslint/parser": "npm:^6.12.0"
-    "@webrecorder/wabac": "npm:^2.27.1"
+    "@webrecorder/wabac": "npm:^2.28.3"
     bulma: "npm:^0.9.3"
     copy-webpack-plugin: "npm:^9.0.1"
     css-loader: "npm:^6.2.0"
-    electron: "npm:^43.3.0"
-    electron-builder: "npm:^27.0.0-alpha.6"
+    electron: "npm:^45.5.0"
+    electron-builder: "npm:^27.0.0-alpha.7"
     electron-log: "npm:^4.4.1"
     electron-notarize: "npm:^1.2.2"
     electron-updater: "npm:^6.8.9"
@@ -7833,9 +7855,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"warcio@npm:^2.4.10":
-  version: 2.4.10
-  resolution: "warcio@npm:2.4.10"
+"warcio@npm:^2.4.12":
+  version: 2.4.12
+  resolution: "warcio@npm:2.4.12"
   dependencies:
     "@types/pako": "npm:^1.0.7"
     "@types/stream-buffers": "npm:^3.0.7"
@@ -7847,25 +7869,7 @@ __metadata:
     yargs: "npm:^17.7.2"
   bin:
     warcio: dist/cli.js
-  checksum: 10c0/24107b5ee082d2fcbda0d50990b0ef0cdaa8c0eef9ba8b4e5e709e59761b0d9f2053cd7f209bfc9ae4663bd48073e69b02b3b7c8e40def92b4bf1ee620b9699e
-  languageName: node
-  linkType: hard
-
-"warcio@npm:^2.4.11":
-  version: 2.4.11
-  resolution: "warcio@npm:2.4.11"
-  dependencies:
-    "@types/pako": "npm:^1.0.7"
-    "@types/stream-buffers": "npm:^3.0.7"
-    base32-encode: "npm:^2.0.0"
-    hash-wasm: "npm:^4.9.0"
-    pako: "npm:^1.0.11"
-    tempy: "npm:^3.1.0"
-    uuid-random: "npm:^1.3.2"
-    yargs: "npm:^17.7.2"
-  bin:
-    warcio: dist/cli.js
-  checksum: 10c0/7586526e414fc884982cb88780f7552ca2e2344b38c1a828dcdb0ffeeb7d2dcdf506ddae1098de507d2e32289d180ba011a56ab75976d44a9dc2f8cf33e50d84
+  checksum: 10c0/130481784cf5e34f411827a01497e04157369f4b1b39fdfdc95aa8a0ea0092a66d00a1ac3970fd80b18ef4af764cc2f719ea692a3a7d52e6e3d523a589fcaa6f
   languageName: node
   linkType: hard
 

@@ -1,6 +1,6 @@
 ---
 title: 上流から変えたこと
-description: capture-player が ReplayWeb.page 2.5.0 と wabac.js 2.27.1 から変えた所の全部。
+description: capture-player が ReplayWeb.page 2.5.8 と wabac.js 2.28.3 から変えた所の全部。
 ---
 
 `upstream/` の下で変えたファイルは、変えた日と一緒に [NOTICE.md](https://github.com/uraitakahito/capture-player/blob/main/NOTICE.md) に載っています。この頁は、その直しが何をするかを書きます。
@@ -62,6 +62,12 @@ capture-player は、再生の枠を撮った時の窓の大きさにし、枠�
 窓を記録していないアーカイブは、上流と同じに再生します。
 
 Chrome for Testing 156 で測りました。CSS の `zoom` で枠の DPR が変わることは、ほかのブラウザでは確かめていません。`zoom` が 1 より小さいとき（DPR 1 で撮った物を Retina の画面で見るとき）、マウスのホイールは見る人の窓よりも先まで頁をスクロールします。
+
+## 同期の XHR で読む部品
+
+Chrome は、同期の `XMLHttpRequest` を service worker に渡しません。だから、記録から直に答えることはできません。上流が再生の頁の中で動かす script（wombat）は、同じ URL を非同期に取っておき、頁が失敗した答えを読んだ時に、頁を読み直して、取っておいた物で答えます。上流は wombat 3.10.8 から、同期の要求そのものを送らなくなりました。要求は終わらないままになり、終わりを待って答えを読む頁（jQuery の `$.ajax({ async: false })` など）は答えを読まず、読み直しも起きず、部品が欠けたままになります。capture-player は、3.10.7 までの上流と同じに要求を送ります。capture-player の server が 404 を返し、読み直しが続きます。
+
+失敗した要求の status だけを見て、答えを読まない頁の部品は、capture-player でも上流でも出ません。
 
 ## Resources の Download
 

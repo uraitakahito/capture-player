@@ -24,7 +24,7 @@ export const STATIC_CONTENT = {
   "ui.js": "console.log('ui — ▲');\n",
   // Service Worker は 1 MB を超える (CI が image で大きさを見る)。全体を返すかを見るので大きくする
   "sw.js": `// sw\n${"self.x = 1;\n".repeat(150_000)}`,
-  __version: '{"version":"v9.9.9","revision":"abc1234","replaywebpage":"2.5.0","wabac":"2.27.1"}\n',
+  __version: '{"version":"v9.9.9","revision":"abc1234","replaywebpage":"2.5.8","wabac":"2.28.3"}\n',
   "SOURCE.txt":
     "capture-player v9.9.9 (abc1234)\nlicense: AGPL-3.0-or-later\nsource: https://github.com/uraitakahito/capture-player/tree/v9.9.9\n",
   LICENSE: "GNU AFFERO GENERAL PUBLIC LICENSE\nVersion 3\n",

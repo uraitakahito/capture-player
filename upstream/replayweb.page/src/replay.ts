@@ -851,7 +851,7 @@ class Replay extends LitElement {
         display: flex;
         flex-direction: column;
         height: 100%;
-        color-scheme: light dark;
+        color-scheme: var(--rwp-replay-theme, normal);
       }
 
       .iframe-container {

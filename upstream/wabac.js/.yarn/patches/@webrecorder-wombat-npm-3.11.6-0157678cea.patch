@@ -1,0 +1,15 @@
+diff --git a/src/wombat.js b/src/wombat.js
+index 6c68fadd1745424fe2267dec6a2539c01fa0d8b2..87779737d8c2a02df9e92cf17bb0d653d02386de 100755
+--- a/src/wombat.js
++++ b/src/wombat.js
+@@ -4928,7 +4928,9 @@ Wombat.prototype.initHTTPOverrides = function() {
+           xhrResponseOverride(this, 'response');
+           xhrResponseOverride(this, 'responseText');
+           xhrResponseOverride(this, 'responseXML');
+-          return;
++          // capture-player: removed `return;` (added in wombat 3.10.8), so that a sync XHR is sent and ends with
++          // the server's 404, as in 3.10.7. With the `return` it stays at readyState 1, so code such as jQuery's
++          // $.ajax({ async: false }) never reads the response, and that read is what triggers the reload (t-xm8s).
+         }
+       }
+ 
