@@ -6,10 +6,14 @@
 #    flag here means a local `pnpm audit` gives the same answer as this job.
 # 2. upstream/*/yarn.lock (what the viewer is built from), narrowed to the
 #    runtime dependencies: only those can end up in the ui.js and sw.js this
-#    repository ships. scripts/audit-upstream.mjs runs yarn's audit there and
-#    holds its own exceptions, each with why and when to remove it. Advisories
-#    in the build tools (devDependencies) are looked at when upstream is pulled
-#    (the docs site's Following upstream, docs-site/src/content/docs/upstream.md).
+#    repository ships. scripts/audit-upstream.mjs runs yarn's audit there, and
+#    scripts/audit-upstream-rules.mjs holds its exceptions, each with why and
+#    when to remove it. Dependabot security updates are turned off for this
+#    repository (2026-12-23; the docs site's Following upstream says why), so
+#    this step is the only watch on upstream/ that turns anything red.
+#    Advisories in the build tools (devDependencies) stay as Dependabot alerts
+#    and are looked at when upstream is pulled
+#    (docs-site/src/content/docs/upstream.md).
 #
 # Advisories are published independently of our pull requests, so this also
 # runs every day. `schedule` and `workflow_dispatch` only run workflows that
