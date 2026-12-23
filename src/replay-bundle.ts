@@ -1,10 +1,10 @@
 /**
- * 合本の pages.json (形 v1) を読み、頁の問いに答える。I/O を持たない部分。
+ * 合本の pages.json (形 v1) を読み、ページの問いに答える。I/O を持たない部分。
  * 形と問いの約束は replayweb-player の docs/replay-bundle.md（この server のコードは replayweb-player から写した）。
  *
  * ReplayWeb.page (wabac.js 2.27 の src/wacz/multiwacz.ts) がこの答えをどう読むか:
  *
- * - 頁を開くとき `?url=<頁の URL>&pageSize=25` で問い、items を先頭から読んで、`url` が問いの URL で
+ * - ページを開くとき `?url=<ページの URL>&pageSize=25` で問い、items を先頭から読んで、`url` が問いの URL で
  *   始まらない行で読むのを止める。当たった行の `filename` の WACZ だけを試す。
  * - 当たりが無く URL に query があれば、query を外した URL を `?search=` に入れて問い直し、
  *   同じく先頭から `url` がそれで始まる行だけを使う。

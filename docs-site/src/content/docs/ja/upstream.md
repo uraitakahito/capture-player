@@ -14,19 +14,19 @@ capture-player は、Webrecorder の [wabac.js](https://github.com/webrecorder/w
 
 [replayweb-player](https://github.com/uraitakahito/replayweb-player)（改変していない ReplayWeb.page を配る、互換の再生）と同じ版にしてあります。2 つのリンクの見え方の差が、上流の版の差ではなく capture-player の直しだけになるようにするためです。
 
-capture-player の直しには、見え方を変える物があります。BrowserHive WACZ が乱数の記録（`random/values.jsonl`）を持つとき、capture-player は頁のスクリプトに記録した値を返します（CAPTURE-378）。乱数で見せる物を選ぶ頁は、replayweb-player では撮った時と違う物を選び直し、capture-player では撮った時に選んだ物を選ぶことがあります。2 つのリンクで頁が違って見えるのは、この直しのためで、版の差ではありません。
+capture-player の直しには、見え方を変える物があります。BrowserHive WACZ が乱数の記録（`random/values.jsonl`）を持つとき、capture-player はページのスクリプトに記録した値を返します（CAPTURE-378）。乱数で見せる物を選ぶページは、replayweb-player では撮った時と違う物を選び直し、capture-player では撮った時に選んだ物を選ぶことがあります。2 つのリンクでページが違って見えるのは、この直しのためで、版の差ではありません。
 
-もう 1 つ、capture-player は BrowserHive WACZ の頁を、撮った時の窓（`datapackage.json` の `browserhive:capture.settings` の `viewport` と `devicePixelRatios`）で開きます（CAPTURE-422）。窓の幅・高さ・DPR で絵の版を選ぶ頁は、replayweb-player では見る人の窓の版を求めて記録に無いことがあり、capture-player では撮った時の版を求めます。
+もう 1 つ、capture-player は BrowserHive WACZ のページを、撮った時の窓（`datapackage.json` の `browserhive:capture.settings` の `viewport` と `devicePixelRatios`）で開きます（CAPTURE-422）。窓の幅・高さ・DPR で絵の版を選ぶページは、replayweb-player では見る人の窓の版を求めて記録に無いことがあり、capture-player では撮った時の版を求めます。
 
-頁の一覧の絵も違います（CAPTURE-440）。上流の一覧は絵を `urn:thumbnail:<頁の URL>` の名前だけで引きますが、BrowserHive WACZ に在るのは節目のスクリーンショット（`urn:browserhive:screenshot:<時点>:<文書の URL>`）です。replayweb-player（手元の dev の一式では 8899 番）の一覧には絵が出ず、capture-player（8897 番）では文書の行に after-load の絵、写しの行に同じ時点の絵が出ます。
+ページの一覧の絵も違います（CAPTURE-440）。上流の一覧は絵を `urn:thumbnail:<ページの URL>` の名前だけで引きますが、BrowserHive WACZ に在るのは節目のスクリーンショット（`urn:browserhive:screenshot:<時点>:<文書の URL>`）です。replayweb-player（手元の dev の一式では 8899 番）の一覧には絵が出ず、capture-player（8897 番）では文書の行に after-load の絵、写しの行に同じ時点の絵が出ます。
 
 写しの枠も違います（CAPTURE-147）。BrowserHive v31.2.0 からの写し（`urn:browserhive:snapshot:`）の中の `<frame>`・`<iframe>` は、`src` を元のまま残し、子フレームの写しの URI（`urn:browserhive:frame-snapshot:`）を `data-browserhive-snapshot` に持ちます（[BrowserHive WARC Profile 1.5.0](https://uraitakahito.github.io/browserhive-warc-spec/1.5.0/#frame-snapshot-references)）。replayweb-player は属性を読まず、枠に記録した元の文書（読み込んだ時の物）を出します。capture-player は枠を子の写しで開くので、capture scripts が枠の中に足した物は capture-player にだけ出ます。写しに capture scripts が足した要素（`data-capture-script`）が在れば、capture-player の再生の帯に「Elements added by capture scripts: N」と出ます。
 
-同期の `XMLHttpRequest` で部品を読む頁（jQuery の `async: false` など）は、replayweb-player では部品が欠け、capture-player では出ることがあります（[上流から変えたこと](../what-it-changes/#同期の-xhr-で読む部品)）。
+同期の `XMLHttpRequest` で部品を読むページ（jQuery の `async: false` など）は、replayweb-player では部品が欠け、capture-player では出ることがあります（[上流から変えたこと](../what-it-changes/#同期の-xhr-で読む部品)）。
 
 ## 上流の `static/wombat*.js` は配っていない
 
-`upstream/wabac.js/static/wombat.js` と `wombatWorkers.js` は、上流の wabac.js の repo に在る、前に build した写しです（`window.devicePixelRatio` を 1 に固定する古い版）。capture-player の build はこれを使いません。再生の頁に配る wombat は、`upstream/wabac.js/webpack.config.cjs` の `wombat` の組が npm の `@webrecorder/wombat`（いまは 3.11.6。下の手順 4 の patch を当てた物）から作り、`sw.js` に束ねます（`wbinfo.pixel_ratio` を `devicePixelRatio` に置く）。`scripts/build-viewer.sh` が配るのは `index.html`・`ui.js`・`sw.js` だけです。上流への追随のたびに消し直さなくて済むよう、写しは消さずに置いています（CAPTURE-421）。
+`upstream/wabac.js/static/wombat.js` と `wombatWorkers.js` は、上流の wabac.js の repo に在る、前に build した写しです（`window.devicePixelRatio` を 1 に固定する古い版）。capture-player の build はこれを使いません。再生のページに配る wombat は、`upstream/wabac.js/webpack.config.cjs` の `wombat` の組が npm の `@webrecorder/wombat`（いまは 3.11.6。下の手順 4 の patch を当てた物）から作り、`sw.js` に束ねます（`wbinfo.pixel_ratio` を `devicePixelRatio` に置く）。`scripts/build-viewer.sh` が配るのは `index.html`・`ui.js`・`sw.js` だけです。上流への追随のたびに消し直さなくて済むよう、写しは消さずに置いています（CAPTURE-421）。
 
 ## 新しい版が出たら
 
@@ -49,7 +49,7 @@ capture-player の直しには、見え方を変える物があります。Brows
 5. 直しを外した build が、npm の `replaywebpage` のその版の `index.html`・`ui.js` と、`@webrecorder/wabac` のその版の `dist/sw.js` とバイトまで同じかを比べる（2026-11-12 の v2.5.0 と、2026-12-24 の v2.5.8・wabac.js v2.28.3 では同じだった）。`replaywebpage` の中の `sw.js` は、もう 1 度縮めてあるので違う。
 6. `pnpm run check`（`check:upstream` を含む）と、ビューアの build（`NODENV_VERSION=24.15.0 pnpm run build:viewer`）。上流の依存の勧告は pnpm audit には出ない。実行時の依存（配る `ui.js`・`sw.js` の元）の勧告は `node scripts/audit-upstream.mjs` で見る（毎日の audit と同じ検査）。build の道具の勧告は、`upstream/*/` で `corepack yarn npm audit` を見る。
    - `upstream/*/src/` が読み込む package が、その `package.json` の `dependencies` に載っているかも見る。`audit-upstream.mjs` が見るのは `dependencies` から届く物だけで、載っていない物が束に入ると見落とす。
-7. `NOTICE.md` と、この頁（`docs-site/src/content/docs/upstream.md` と `ja/upstream.md`）の版を直す。
+7. `NOTICE.md` と、このページ（`docs-site/src/content/docs/upstream.md` と `ja/upstream.md`）の版を直す。
 8. **PR は merge commit で入れる（squash しない）。** `git subtree pull` は、前の取り込みの commit の文の `git-subtree-dir:`・`git-subtree-split:` を履歴から探す。squash すると、その文が main から消える。
 9. リリース（minor）の後、capture-ledger の `.upstream/capture-player` を上げる。
 

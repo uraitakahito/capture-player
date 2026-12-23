@@ -24,7 +24,7 @@
     "upstream/ の依存は yarn の lockfile なので pnpm audit には出ない。実行時の依存 (配るビューアの元) は",
     "scripts/audit-upstream.mjs が yarn の audit で見て、同じ workflow が `node` で直に流す。build の道具の",
     "勧告は、上流を取り込むときに見る (docs サイトの Following upstream。docs-site/src/content/docs/upstream.md)。",
-    "Dependabot security updates は無効にしてある (2026-12-23。訳は同じ頁)。alert は残る。"
+    "Dependabot security updates は無効にしてある (2026-12-23。訳は同じページ)。alert は残る。"
   ],
   "name": "capture-player",
   "version": "0.7.0",

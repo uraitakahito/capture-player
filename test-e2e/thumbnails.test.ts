@@ -1,8 +1,8 @@
-// 頁の一覧の絵（CAPTURE-440）。見本は test-e2e/fixtures/README.md の「頁の一覧の絵」。
+// ページの一覧の絵（CAPTURE-440）。見本は test-e2e/fixtures/README.md の「ページの一覧の絵」。
 //
-// BrowserHive の WACZ に上流の絵（urn:thumbnail:<頁の url>）は無く、節目のスクリーンショット
+// BrowserHive の WACZ に上流の絵（urn:thumbnail:<ページの url>）は無く、節目のスクリーンショット
 // （urn:browserhive:screenshot:<時点>:<文書の URL>・WebP・1280×800）が在る。上流の一覧は urn:thumbnail: だけを
-// 引くので、BrowserHive の WACZ では絵が出ない。どの絵が出たかは、頁の中で絵のバイト列の SHA-256 を取り、
+// 引くので、BrowserHive の WACZ では絵が出ない。どの絵が出たかは、ページの中で絵のバイト列の SHA-256 を取り、
 // 見本の索引の digest と一致を確かめた値と照らす（値は試験に書き込む）。
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -46,7 +46,7 @@ afterAll(async () => {
   await new Promise((ok) => fixtures.close(ok));
 });
 
-/** 見本 1 本（`<名前>.wacz`）か合本（`/wacz/<置き場>/replay.json`）の頁の一覧を、新しい profile で開く */
+/** 見本 1 本（`<名前>.wacz`）か合本（`/wacz/<置き場>/replay.json`）のページの一覧を、新しい profile で開く */
 const openList = async (source: string): Promise<Page> => {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
@@ -240,7 +240,7 @@ describe("合本", () => {
 });
 
 describe("行の要素の使い回し", () => {
-  // 一覧は行の要素を使い回す（並べ替えると、要素はそのままで頁が替わる）。見本は、文書の行が 2 番目の候補
+  // 一覧は行の要素を使い回す（並べ替えると、要素はそのままでページが替わる）。見本は、文書の行が 2 番目の候補
   // （urn:thumbnail:）で絵を出し、写しの行は候補が尽きて代わりの箱になる WACZ。
   it("並べ替えても、絵は自分の行に付いてくる", async () => {
     const page = await openList("thumbnail-only.wacz");

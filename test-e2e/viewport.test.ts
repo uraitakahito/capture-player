@@ -1,7 +1,7 @@
 // 撮った時の窓で再生する（CAPTURE-422）。見本は test-e2e/fixtures/README.md の「撮った時の窓」（capture-fixtures v0.37.0 の
 // /viewport/* を、手元の BrowserHive v31.1.0 で 1280×800・DPR 1 などで撮った物）。
 //
-// 頁はどれも、窓に合わせて選んだ絵の名前を描いた SVG（/viewport/img/<名前>.svg）を求める。記録に在るのは撮った窓が
+// ページはどれも、窓に合わせて選んだ絵の名前を描いた SVG（/viewport/img/<名前>.svg）を求める。記録に在るのは撮った窓が
 // 求めた版だけ。撮った時の窓で再生すれば、見る人の窓が何でも、記録に在る版を求める。見せ方を「いまの窓」にすると、
 // 見る人の窓の版を求める（対照）。名前は試験に書き込む（capture-fixtures の表を写さない）。
 import type { Server } from "node:http";
@@ -25,7 +25,7 @@ const TS: Record<string, string> = {
   "viewport-narrow": "20261114120041",
 };
 
-/** 撮った窓（1280×800・DPR 1）で、頁が求めた名前。記録に在るのはこれだけ */
+/** 撮った窓（1280×800・DPR 1）で、ページが求めた名前。記録に在るのはこれだけ */
 const CAPTURED: Record<string, string[]> = {
   "picture-width": ["width-l-1x"],
   "picture-height": ["height-tall-1x"],
@@ -65,7 +65,7 @@ interface Win {
   dpr: number;
 }
 
-/** 見本 1 本（または合本）を、新しい profile と窓で開く。開いた頁と、文書を読んだ回数を数える関数を返す */
+/** 見本 1 本（または合本）を、新しい profile と窓で開く。開いたページと、文書を読んだ回数を数える関数を返す */
 const open = async (
   source: string,
   url: string,
@@ -76,7 +76,7 @@ const open = async (
   const page = await context.newPage();
   await page.setViewport({ width: win.width, height: win.height, deviceScaleFactor: win.dpr });
   let loads = 0;
-  // 頁の移動を数える（wabac.js は最初の要求を `:<hash>/` の付いた URL へ転送するので、要求の数では 2 になる）
+  // ページの移動を数える（wabac.js は最初の要求を `:<hash>/` の付いた URL へ転送するので、要求の数では 2 になる）
   page.on("framenavigated", (f) => {
     if (f.url().endsWith(`mp_/${url}`)) loads += 1;
   });
@@ -101,7 +101,7 @@ interface Seen {
   images: string[];
 }
 
-/** 枠の中の窓の値と、頁が求めた絵の名前（読み込みが済み、絵を求め終えてから） */
+/** 枠の中の窓の値と、ページが求めた絵の名前（読み込みが済み、絵を求め終えてから） */
 const seenIn = (frame: Frame, count: number): Promise<Seen> =>
   waitFor(
     () =>
@@ -169,7 +169,7 @@ const barText = (page: Page, want: RegExp): Promise<string> =>
   );
 
 describe("撮った時の窓（既定）", () => {
-  // 窓 × 頁ごとに 1 本。頁が求めた名前だけを見る（壊し方ごとに、狙った頁だけが赤になるように）
+  // 窓 × ページごとに 1 本。ページが求めた名前だけを見る（壊し方ごとに、狙ったページだけが赤になるように）
   it.each(
     WINDOWS.flatMap((win) =>
       Object.entries(CAPTURED).map(([name, images]) => [win.label, name, win, images] as const),
@@ -352,7 +352,7 @@ describe("撮った時の窓の記録が無い WACZ", () => {
               : undefined,
           )
           .catch(() => undefined),
-      "再生の頁の読み込み",
+      "再生のページの読み込み",
     );
     expect(v.dpr).toBe(2);
     expect(v.w).toBe(1280);

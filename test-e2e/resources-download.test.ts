@@ -32,7 +32,7 @@ interface Opened {
   page: Page;
   cdp: CDPSession;
   dir: string;
-  /** 頁が出した要求の URL（ビューアの origin・見本の配信の外へ出た物を数える） */
+  /** ページが出した要求の URL（ビューアの origin・見本の配信の外へ出た物を数える） */
   requests: string[];
   done: Promise<{ name: string; bytes: Buffer }>;
 }
@@ -53,7 +53,7 @@ const open = async (name: string, pageUrl: string): Promise<Opened> => {
   });
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
-  // Browser の出来事は、ほかの context の download の物も届く。この頁の主の frame が始めた download（guid）だけを見る
+  // Browser の出来事は、ほかの context の download の物も届く。このページの主の frame が始めた download（guid）だけを見る
   const frameId = (page.mainFrame() as unknown as { _id: string })._id;
   const done = new Promise<{ name: string; bytes: Buffer }>((ok, ng) => {
     let guid = "";
@@ -75,7 +75,7 @@ const open = async (name: string, pageUrl: string): Promise<Opened> => {
       } else if (e.state === "canceled") ng(new Error("download が取り消された"));
     });
   });
-  // 頁の一覧の横に Resources の欄を出す（item.ts は localStorage の pages:showSidebar を見る）
+  // ページの一覧の横に Resources の欄を出す（item.ts は localStorage の pages:showSidebar を見る）
   await page.goto(`${origin}/404-for-storage`);
   await page.evaluate(() => localStorage.setItem("pages:showSidebar", "1"));
   await page.goto(
@@ -105,7 +105,7 @@ const findRow = (page: Page, url: string) =>
 /**
  * Resources の欄の、記録の URL が url の行のアイコンを、本物のマウスで押す。初めて開いた WACZ では、索引を読み終える
  * 前に欄が問い合わせて「0 results」のまま残ることがある（上流の url-resources.ts は読み終えても問い直さない）ので、
- * 行が出なければ頁を読み直す（索引は IndexedDB に残るので、2 度目は出る）。
+ * 行が出なければページを読み直す（索引は IndexedDB に残るので、2 度目は出る）。
  */
 const press = async (page: Page, url: string): Promise<void> => {
   let point: { x: number; y: number } | undefined;
@@ -122,7 +122,7 @@ const press = async (page: Page, url: string): Promise<void> => {
   await page.mouse.click(point.x, point.y);
 };
 
-/** 押した後、頁がビューアのまま（Resources の画面）か */
+/** 押した後、ページがビューアのまま（Resources の画面）か */
 const stillViewer = async (page: Page): Promise<boolean> => {
   await new Promise((r) => setTimeout(r, 1500));
   return (
@@ -196,7 +196,7 @@ describe("Resources の Download", () => {
     }
   });
 
-  it("本文を残さなかった行を押しても、知らせの頁へ移らず、訳の字の file が落ちる", async () => {
+  it("本文を残さなかった行を押しても、知らせのページへ移らず、訳の字の file が落ちる", async () => {
     const url = "http://capture-fixtures-2-a.browserhive:8080/redirect-target";
     const o = await open("truncated-document", url);
     await press(o.page, url);

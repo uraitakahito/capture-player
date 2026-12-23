@@ -29,7 +29,7 @@ const PLACE = "org/test/crawls/00000000-0000-4000-8000-000000000147/r1";
 const readBundle = <T>(name: string): T =>
   JSON.parse(readFileSync(join(ROOT, "test-e2e", "fixtures", "bucket", PLACE, name), "utf8")) as T;
 const bundlePages = readBundle<{ pages: { url: string; ts: string }[] }>("pages.json").pages;
-/** 合本の WACZ の hash（頁の一覧の行のリンクが waczhash に持つ値） */
+/** 合本の WACZ の hash（ページの一覧の行のリンクが waczhash に持つ値） */
 const waczHash = (name: string): string => {
   const hash = readBundle<{ resources: { name: string; hash: string }[] }>(
     "replay.json",
@@ -38,7 +38,7 @@ const waczHash = (name: string): string => {
   return hash.replace(/^sha256:/, "");
 };
 
-/** 頁の一覧の行の時刻（14 桁） */
+/** ページの一覧の行の時刻（14 桁） */
 const tsOf = (url: string): string => {
   const row = bundlePages.find((p) => p.url === url);
   if (row === undefined) throw new Error(`見本の pages.json に ${url} が無い`);
@@ -66,7 +66,7 @@ afterAll(async () => {
   await new Promise((ok) => fixtures.close(ok));
 });
 
-/** 見本 1 本（`<名前>.wacz`）か合本（`/wacz/…/replay.json`）の頁を、新しい profile で開く */
+/** 見本 1 本（`<名前>.wacz`）か合本（`/wacz/…/replay.json`）のページを、新しい profile で開く */
 const open = async (
   source: string,
   url: string,
@@ -181,7 +181,7 @@ const shownBadge = (page: Page, text: string) =>
   );
 
 describe("写しの文書の枠", () => {
-  it("写しの頁を開くと、右の枠は子の写しで開き、子の写しにだけ在る印の文が出る", async () => {
+  it("写しのページを開くと、右の枠は子の写しで開き、子の写しにだけ在る印の文が出る", async () => {
     const page = await open("frame-snapshots", snapshot("after-behaviors", PORTRAIT));
     const right = await frameOf(page, child("after-behaviors", 2, `${PORTRAIT}top.htm`));
     const text = await textOf(right);
@@ -243,9 +243,9 @@ describe("写しの文書の枠", () => {
     await page.browserContext().close();
   });
 
-  it("4 本の合本でも、写しの頁の枠を子の写しで開く", async () => {
-    // 合本の写しの行は、頁の一覧のリンクと同じく waczhash で WACZ を名指して開く。写しの行の WACZ を知る手は、
-    // replay.json の initialPages（手元の IndexedDB に入る頁）の行の filename だけ —— 一覧のリンクの waczhash はそこから
+  it("4 本の合本でも、写しのページの枠を子の写しで開く", async () => {
+    // 合本の写しの行は、ページの一覧のリンクと同じく waczhash で WACZ を名指して開く。写しの行の WACZ を知る手は、
+    // replay.json の initialPages（手元の IndexedDB に入るページ）の行の filename だけ —— 一覧のリンクの waczhash はそこから
     // 付き、waczhash を付けずに開いても getPagesByUrl がその行に当たる（CAPTURE-456 で写しの行が入ってから。2026-11-15 に
     // 確かめた）。`/q/?url=` は http(s) でない URL を 0 件で返す（keys を足しても同じ）。どちらも無いと、replay は WACZ の
     // 名前の順の先頭 3 本しか探さない（multiwacz.ts の getWACZFilesToTry）。portrait.wacz は 4 番目で、その外。子の写しの
@@ -265,7 +265,7 @@ describe("写しの文書の枠", () => {
     await nested.browserContext().close();
   });
 
-  it("合本の頁の一覧に写しの行が並び、portrait の capture scripts の後の写しを押すと、右の枠に子の写しにだけ在る印の文が出る", async () => {
+  it("合本のページの一覧に写しの行が並び、portrait の capture scripts の後の写しを押すと、右の枠に子の写しにだけ在る印の文が出る", async () => {
     // 一覧の 1 ページ目は replay.json の initialPages から作られる（CAPTURE-456 から写しの行も入る）。行のリンクは行の
     // filename から付いた waczhash を持ち、押すとその WACZ を名指して開く。portrait.wacz は名前の順で 4 番目。
     // ただし一覧を開くと、写しの行の filename が無くても portrait.wacz は別の道（文書の行の keys に当たる `/q/?url=`）で
@@ -328,7 +328,7 @@ describe("写しの文書の枠", () => {
 });
 
 describe("capture scripts が足した要素の数", () => {
-  it("写しの頁では、主と枠の中の子の写しの数を足して帯に出す", async () => {
+  it("写しのページでは、主と枠の中の子の写しの数を足して帯に出す", async () => {
     const page = await open("frame-snapshots", snapshot("after-behaviors", PORTRAIT));
     const badge = await shownBadge(page, "Elements added by capture scripts: 2");
     // 主の写し（frameset）には 0、左の子に menu-marker 1、右の子に marker 1

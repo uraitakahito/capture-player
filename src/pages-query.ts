@@ -1,5 +1,5 @@
 /**
- * `GET /q/<置き場>/pages` —— 合本の頁の問い (replay.json の pagesQueryUrl) に答える。
+ * `GET /q/<置き場>/pages` —— 合本のページの問い (replay.json の pagesQueryUrl) に答える。
  *
  * 置き場は `org/<orgId>/crawls/<crawlId>/r<版>`。保管庫の `<置き場>/pages.json` を読み、手元に置く。
  * 版の置き場は一度書いたら書き換えない約束なので、新しさを確かめに行かない。置く数には上限を
@@ -19,7 +19,7 @@ import { UpstreamError, sendUpstream } from "./upstream.js";
 
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
-/** pages.json の大きさの上限。1 万頁でも数 MB なので、桁を 1 つ以上外れた物は読まない */
+/** pages.json の大きさの上限。1 万ページでも数 MB なので、桁を 1 つ以上外れた物は読まない */
 const MAX_PAGES_JSON_BYTES = 64 * 1024 * 1024;
 
 /** pages.json を読めなかった。status は問いへの答え */

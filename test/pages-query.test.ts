@@ -8,7 +8,7 @@ import { BUCKET, startStore } from "./helpers/store.js";
 
 const DIR = "org/acme/crawls/3f2a/r1";
 
-/** 保管庫の <置き場>/pages.json に置く合本の頁 */
+/** 保管庫の <置き場>/pages.json に置く合本のページ */
 const pagesJson = (rows: readonly Record<string, unknown>[]) =>
   JSON.stringify({ version: 1, crawlId: "3f2a", rev: 1, pages: rows });
 

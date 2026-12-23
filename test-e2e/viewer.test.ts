@@ -96,13 +96,13 @@ describe("写しの時点の題", () => {
       if (!frame) return undefined;
       const body = await frame.evaluate(() => document.body.innerText).catch(() => "");
       return body.trim() !== "" ? body : undefined;
-    }, "写しの頁");
+    }, "写しのページ");
     expect(text.trim()).toBe("ok");
   });
 });
 
 describe("本文を残さなかった文書", () => {
-  it("WARC-Truncated の文書は、白い頁でなく知らせと理由を出す", async () => {
+  it("WARC-Truncated の文書は、白いページでなく知らせと理由を出す", async () => {
     const url = "http://capture-fixtures-2-a.browserhive:8080/redirect-target";
     const page = await open(
       "truncated-document",
@@ -113,7 +113,7 @@ describe("本文を残さなかった文書", () => {
       if (!frame) return undefined;
       const body = await frame.evaluate(() => document.body.innerText).catch(() => "");
       return body.includes("did not keep") ? body : undefined;
-    }, "知らせの頁");
+    }, "知らせのページ");
     expect(text).toContain("WARC-Truncated: length");
     expect(text).toContain("not part of the archived page");
   });

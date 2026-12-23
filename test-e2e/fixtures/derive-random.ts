@@ -8,9 +8,9 @@
 //   合わなくなる）
 // - random-tampered.wacz: random/values.jsonl の値の 1 字だけを変え、resources の hash はそのままにした物
 //
-// 頁の一覧の絵（CAPTURE-440）の 2 本。どちらも after-load の節目のスクリーンショットの扱いだけを替える
+// ページの一覧の絵（CAPTURE-440）の 2 本。どちらも after-load の節目のスクリーンショットの扱いだけを替える
 // （resources の hash は合わなくなる）:
-// - thumbnail-only.wacz: 上流の名前の絵（urn:thumbnail:<頁の url>）だけを持つ WACZ。絵のレコードを写して
+// - thumbnail-only.wacz: 上流の名前の絵（urn:thumbnail:<ページの url>）だけを持つ WACZ。絵のレコードを写して
 //   WARC-Target-URI だけを替えた物を WARC の後ろに足し、索引の絵の行をそれを指す行に替える。wabac.js は索引の url と
 //   レコードの WARC-Target-URI が違うと読まない（remotearchivedb.ts の「Wrong url」）ので、索引だけは替えられない。
 //   元の絵のレコードは WARC に残るが、索引から引けない

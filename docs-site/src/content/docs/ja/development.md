@@ -5,16 +5,16 @@ description: capture-player の repo の置き場、ビューアの build、検�
 
 ## 置き場
 
-| path                                             | 何か                                                                                                                                                                           |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `upstream/wabac.js/`・`upstream/replayweb.page/` | 上流の 2 つの repo。`git subtree --squash` で取り込み、capture-player の直しを載せた物                                                                                         |
-| `src/`                                           | [replayweb-player](https://github.com/uraitakahito/replayweb-player) から写した server。ビューアを配り、S3 互換の保管庫から `/wacz/` を中継し、合本の頁の問い（`/q/`）に答える |
-| `scripts/build-viewer.sh`                        | `upstream/` からビューアを Node 24 で `public/` に build する                                                                                                                  |
-| `scripts/test-viewer.sh`                         | capture-player が `upstream/wabac.js/test/` に足した試験を流す                                                                                                                 |
-| `scripts/check-upstream.mjs`                     | `upstream/` の下で変わったファイルが `NOTICE.md` に無ければ落ちる                                                                                                              |
-| `test/`                                          | server の試験（vitest）。代役の保管庫に当てる                                                                                                                                  |
-| `test-e2e/`                                      | build したビューアを headless の Chrome で開く試験。BrowserHive WACZ は `test-e2e/fixtures/`                                                                                   |
-| `docs-site/`                                     | このサイト（Astro と Starlight）                                                                                                                                               |
+| path                                             | 何か                                                                                                                                                                               |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `upstream/wabac.js/`・`upstream/replayweb.page/` | 上流の 2 つの repo。`git subtree --squash` で取り込み、capture-player の直しを載せた物                                                                                             |
+| `src/`                                           | [replayweb-player](https://github.com/uraitakahito/replayweb-player) から写した server。ビューアを配り、S3 互換の保管庫から `/wacz/` を中継し、合本のページの問い（`/q/`）に答える |
+| `scripts/build-viewer.sh`                        | `upstream/` からビューアを Node 24 で `public/` に build する                                                                                                                      |
+| `scripts/test-viewer.sh`                         | capture-player が `upstream/wabac.js/test/` に足した試験を流す                                                                                                                     |
+| `scripts/check-upstream.mjs`                     | `upstream/` の下で変わったファイルが `NOTICE.md` に無ければ落ちる                                                                                                                  |
+| `test/`                                          | server の試験（vitest）。代役の保管庫に当てる                                                                                                                                      |
+| `test-e2e/`                                      | build したビューアを headless の Chrome で開く試験。BrowserHive WACZ は `test-e2e/fixtures/`                                                                                       |
+| `docs-site/`                                     | このサイト（Astro と Starlight）                                                                                                                                                   |
 
 ## Node の版は 2 つ
 
@@ -41,7 +41,7 @@ pnpm run site:dev       # 書きながら見る
 pnpm run site:check     # build して、リンクと en・ja の対を照らす
 ```
 
-どちらも base の下に出ます。`http://localhost:4321/capture-player/` を開いてください。頁どうしのリンクは相対で書きます（`../running/`）。`/` で始まるリンクは base が抜けます。英語の頁には、`ja/` の下に同じファイル名の頁が要り、逆も同じです。無いと `site:check` が落ちます。
+どちらも base の下に出ます。`http://localhost:4321/capture-player/` を開いてください。ページどうしのリンクは相対で書きます（`../running/`）。`/` で始まるリンクは base が抜けます。英語のページには、`ja/` の下に同じファイル名のページが要り、逆も同じです。無いと `site:check` が落ちます。
 
 ## CI
 

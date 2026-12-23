@@ -6,7 +6,7 @@
  * test/vectors/canonical-url.json の例で縛る。pages.json の keys はこの形で書かれ、/q/ の ?url= も
  * この形にしてから比べる。
  *
- * ReplayWeb.page (wabac.js) が頁の問いに入れる URL も、同じ式で作られる (`new URL(u)` の fragment を
+ * ReplayWeb.page (wabac.js) がページの問いに入れる URL も、同じ式で作られる (`new URL(u)` の fragment を
  * 外した href)。だから keys と問いが、片側だけの綴りの違いで外れない。
  */
 export const canonicalUrl = (raw: string): string | null => {

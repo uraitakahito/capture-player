@@ -4,10 +4,10 @@
  * ほかの path は配らない (呼び手が 404 にする)。
  *
  * - 起動の時に全部を読んで手元に置く (合わせて数 MB)。足りない物があれば起動しない —— image が
- *   壊れているので、頁が出ないまま黙って起きるより早く分かる。
+ *   壊れているので、ページが出ないまま黙って起きるより早く分かる。
  * - HTML と JS には `charset=utf-8` を付ける。index.html は meta charset を持たず、写し元の
  *   replayweb-player が nginx だった頃は charset を付けなかったので、一覧の「Date ▲」が化けていた。
- * - ETag と Last-Modified を付け、条件つきの要求には 304 で答える。Service Worker は頁を開く
+ * - ETag と Last-Modified を付け、条件つきの要求には 304 で答える。Service Worker はページを開く
  *   たびに sw.js (1 MB 余り) が変わったかを訊く。
  * - /ruffle/ruffle.js・/webmanifest.json・/favicons/* は app が求めるが、配らない (404)。
  *   scripts/build-viewer.sh が置き場に揃えるのは上の物だけで、ruffle は image に入らない。

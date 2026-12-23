@@ -111,7 +111,7 @@ export const loadConfig = (
 };
 
 /**
- * 名前を引く先が無いときの知らせ。起動は止めない —— 頁は配れて、壊れるのは /wacz/ と /q/ だけ
+ * 名前を引く先が無いときの知らせ。起動は止めない —— ページは配れて、壊れるのは /wacz/ と /q/ だけ
  * (それは引く先が無ければどのみち壊れる)。
  */
 export const RESOLVER_WARNING = "WARN: no nameserver in /etc/resolv.conf; /wacz/ will not resolve";
