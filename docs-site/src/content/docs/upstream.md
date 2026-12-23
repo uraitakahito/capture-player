@@ -101,16 +101,22 @@ opens an issue when there is a newer version.
 
 ## Dependabot's pull requests for `upstream/`
 
-Dependabot opens security pull requests for `upstream/wabac.js/yarn.lock`.
-The packages go into the viewer (`sw.js`) or its build, so take them like
-any other change to `upstream/`:
+Dependabot opens security pull requests for `upstream/wabac.js/yarn.lock`
+and for `upstream/replayweb.page/yarn.lock`. Each pull request moves one of
+the two directories. What follows is for the pull requests for
+`upstream/wabac.js/`. How to take the ones for `upstream/replayweb.page/` is
+not decided yet.
+
+The packages in `upstream/wabac.js/` go into the viewer (`sw.js`) or its
+build, so take them like any other change to `upstream/`:
 
 - `upstream/wabac.js/yarn.lock` and `upstream/replayweb.page/yarn.lock` are
   listed in `NOTICE.md`, so `check:upstream` passes on a pull request that only
   moves `upstream/wabac.js/yarn.lock`. Bring their date in `NOTICE.md`
   forward with the next change to `upstream/`.
-- Dependabot moves only `upstream/wabac.js/yarn.lock`. When a pull request also
-  changes `upstream/wabac.js/package.json`, `upstream/replayweb.page/yarn.lock`
+- A pull request for `upstream/wabac.js/` does not move
+  `upstream/replayweb.page/yarn.lock`. When it also changes
+  `upstream/wabac.js/package.json`, `upstream/replayweb.page/yarn.lock`
   has to follow (it records wabac's dependencies through `portal:`), or the
   viewer build fails on `yarn install --immutable`. Run `corepack yarn install`
   on Node 24 in `upstream/replayweb.page/` and commit the result.
