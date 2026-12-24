@@ -171,7 +171,10 @@ export class ReplayWebApp extends LitElement {
   };
 
   // capture-player: 2026-11-12 に改変。名前を capture-player にし、ロゴを字にし、About に改変の旨・ソース・
-  // AGPL・再生の限り（WebRTC）を書く。
+  // AGPL・再生の限り（WebRTC）を書く。2026-12-25 に、帯の User Docs と About の documentation を
+  // capture-player の docs サイトへ向けた（server は /docs を配らず、上流のままでは 404 だった）。
+  static readonly docsUrl = "https://uraitakahito.github.io/capture-player/";
+
   get appName() {
     return "capture-player";
   }
@@ -435,9 +438,15 @@ export class ReplayWebApp extends LitElement {
   }
 
   renderNavEnd() {
-    return html` <a href="/docs" target="_blank" class="navbar-item is-size-6">
+    return html` <a
+        href="${ReplayWebApp.docsUrl}"
+        target="_blank"
+        rel="noopener"
+        title="capture-player documentation on uraitakahito.github.io (opens in a new tab)"
+        class="navbar-item is-size-6"
+      >
         <fa-icon .svg="${fasHelp}" aria-hidden="true"></fa-icon
-        ><span>&nbsp;User Docs</span>
+        ><span>&nbsp;User Docs ↗</span>
       </a>
       <!--
     -- NB: the About modal is currently inaccessible to people using keyboards or screen readers.
@@ -858,8 +867,12 @@ export class ReplayWebApp extends LitElement {
       </p>
 
       <p>
-        See the <a target="_blank" href="./docs">documentation</a> for more info
-        on how it works.
+        What capture-player changes, and how to read the pages of one capture,
+        is in the
+        <a href="${ReplayWebApp.docsUrl}" target="_blank" rel="noopener"
+          >capture-player documentation ↗</a
+        >
+        (uraitakahito.github.io, opens in a new tab).
       </p>
 
       <p>

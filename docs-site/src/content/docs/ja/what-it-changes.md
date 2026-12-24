@@ -102,6 +102,8 @@ capture-player は、アーカイブの URL を Webrecorder の helper proxy に
 
 About は、改変した物であること、ソースの在処、ライセンスを言います。
 
+上の帯の User Docs と、About の documentation のリンクは、この docs サイトを新しいタブで開きます。上流は `/docs` を指しますが、server は `/docs` を配りません。
+
 ## 変えていないこと: WebRTC
 
 capture-player は、再生したページが WebRTC（UDP）の通信を送るのを**止めません**。ページは見る人のブラウザで自分の JavaScript を走らせて再生され、Content-Security-Policy でも差し込んだスクリプトでも止まりません（2026-11-11 に Chrome for Testing 156 で測りました）。
