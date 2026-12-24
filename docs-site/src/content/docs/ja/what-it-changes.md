@@ -108,7 +108,7 @@ About は、改変した物であること、ソースの在処、ライセン�
 
 ホームの画面は、capture-player の説明と、このサイトへのリンクを出します。上流は ReplayWeb.page の紹介のページを指します。アーカイブを 1 つも開いていない時は、開き方を言います。上流は ArchiveWeb.page と Browsertrix を勧めます。
 
-About のプライバシーの注は、Google Drive からアーカイブを開くことには対応していない、と言います。上流は、Google Drive が許可を求めることがある、と言います。capture-player は Google Drive のコードを残していますが、その最初の手（公開のファイルかの確かめ）は helper proxy を通り、capture-player は helper proxy を使いません（上）。
+About のプライバシーの注は、Google Drive からアーカイブを開くことには対応していない、と言います。上流は、Google Drive が許可を求めることがある、と言います。capture-player は Google Drive のコードを変えずに残しています。その最初の手（公開のファイルかの確かめ）は helper proxy を通り、capture-player は helper proxy を使いません（上）。その後は `apis.google.com` から Google の script を読み、上流の OAuth の client ID で Google にサインインを求めます。その client は Webrecorder のサイトのために登録された物なので、capture-player の origin では Google が断ると見ています（Google に繋いで試してはいません）。
 
 ## 変えていないこと: WebRTC
 

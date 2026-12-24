@@ -239,8 +239,12 @@ open one, instead of recommending ArchiveWeb.page and Browsertrix.
 
 About's privacy notes say that opening an archive from Google Drive is not
 supported. Upstream says Google Drive may ask for authorization. capture-player
-keeps the Google Drive code, but its first step, the check for a public file,
-goes through the helper proxy, which capture-player does not use (above).
+keeps the Google Drive code unchanged. Its first step, the check for a public
+file, goes through the helper proxy, which capture-player does not use (above).
+After that it loads Google's script from `apis.google.com` and asks Google to
+sign in with upstream's OAuth client ID. That client is registered for
+Webrecorder's own site, so we expect Google to refuse it on capture-player's
+origin; this has not been tried against Google.
 
 ## What it does not change: WebRTC
 

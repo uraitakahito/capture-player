@@ -107,7 +107,7 @@ describe("ホームの画面と About のリンク", () => {
       "Webrecorder https://webrecorder.net/",
     ]);
     expect(text).toContain("The Web Capture viewer for BrowserHive WACZ files.");
-    expect(text).toContain("Choose a WACZ file or enter its URL above, then select Load.");
+    expect(text).toContain("No web archives are loaded yet. Open a WACZ file to see it here.");
     expect(text).toContain("Opening an archive from Google Drive is not supported.");
     expect(text).not.toContain("ArchiveWeb.page");
     expect(text).not.toContain("Browsertrix");

@@ -374,12 +374,11 @@ class ItemIndex extends LitElement {
   }
 
   // capture-player: 2026-12-25 に改変（CAPTURE-242）。空の一覧の文は、上流の製品（ArchiveWeb.page・Browsertrix）を
-  // 勧めず、上の欄で WACZ を開く事を言う。
+  // 勧めず、WACZ を開けばここに出る事を言う（開き方は書かない。ブラウザは上の欄、Mac のアプリは File → Open）。
   renderEmpty() {
     return html`
       <p>
-        No web archives are loaded yet. Choose a WACZ file or enter its URL
-        above, then select Load.
+        No web archives are loaded yet. Open a WACZ file to see it here.
       </p>
     `;
   }

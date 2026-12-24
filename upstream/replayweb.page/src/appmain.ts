@@ -175,7 +175,9 @@ export class ReplayWebApp extends LitElement {
   // AGPL・再生の限り（WebRTC）を書く。2026-12-25 に、帯の User Docs と About の documentation を
   // capture-player の docs サイトへ向けた（server は /docs を配らず、上流のままでは 404 だった）。同じ日に、
   // ホームの画面の題と (Learn More)（上流の製品の案内）を capture-player の物に替え、About の Privacy の
-  // Google Drive の文を、capture-player では開けない事に替えた（公開の確かめの helper proxy を空にしてある）。
+  // Google Drive の文を、capture-player では開けない事に替えた。公開の確かめは helper proxy を通り、helper proxy は
+  // 空にしてある。その後は上流の Webrecorder の OAuth の client ID で Google のサインインを試すが、その client は
+  // Webrecorder の origin のために登録された物で、capture-player の origin では通らないと見ている（確かめていない）。
   get appName() {
     return "capture-player";
   }
