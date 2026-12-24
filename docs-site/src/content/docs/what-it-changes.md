@@ -230,6 +230,9 @@ capture-player never sends an archive URL to Webrecorder's helper proxy.
 
 About says it is a modified version, where its source is, and its license.
 
+User Docs in the top bar and the documentation link in About open this site in
+a new tab. Upstream points them to `/docs`, which the server does not serve.
+
 ## What it does not change: WebRTC
 
 capture-player does **not** stop a replayed page from sending WebRTC (UDP)
