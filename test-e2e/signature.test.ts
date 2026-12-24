@@ -283,7 +283,7 @@ describe("pagesQueryUrl の在る合本（capture-ledger の形）", () => {
   it("壊した WACZ のページを読むと、その WACZ を invalid に数え、名を出す", async () => {
     const { records, text } = await replayAndRead(
       2,
-      sigs(["tampered.wacz"]),
+      [...sigs(["tampered.wacz"]), "tampered.waczindexes/index.cdxj"],
       "Invalid in: tampered.wacz",
     );
     expect(records["tampered.wacz:signature"]).toBe(false);
@@ -292,7 +292,12 @@ describe("pagesQueryUrl の在る合本（capture-ledger の形）", () => {
   });
 
   it("置き場に無い WACZ が混ざると、照らした 1 本だけを数え、残りを照らせなかったか、後で照らすと言う", async () => {
-    const { records, text } = await replayAndRead(3, sigs(["a.wacz"]), "Checked 1 of 2 archives");
+    // 索引の照らしは署名の後なので、索引の記録も待ち、数の揃った字を待つ
+    const { records, text } = await replayAndRead(
+      3,
+      [...sigs(["a.wacz"]), "a.waczindexes/index.cdxj"],
+      "3 hashes verified",
+    );
     expect(records["a.wacz:signature"]).toBe(true);
     expect(text).toContain("3 hashes verified");
     expect(text).not.toMatch(/hashes verified, \d+ invalid/);
