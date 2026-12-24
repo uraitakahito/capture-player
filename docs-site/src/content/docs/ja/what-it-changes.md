@@ -13,7 +13,7 @@ capture-player は、[wacz-signer](https://github.com/uraitakahito/wacz-signer) 
 
 Archive Info の Validation の行（「4 hashes verified, 1 invalid」）は、照らした物だけを数えます。署名と、hash を比べた file です。まだ照らしていない file は数えません。上流はそれを無効と数えたので、正しく署名したアーカイブでも「1 invalid」と出て、合本ではどのアーカイブも無効の数を足しました。索引はアーカイブの初めのページを読む時に照らすので、その後に数が増えることがあります（Archive Info を開き直すと出ます）。
 
-WARC の file は hash を計りません。ビューアは、ページに要るレコードだけを読み、file のまるごとは読みません。署名の後に変えたレコードはここでは見つからないので、アーカイブ全体は [wacz-validator](https://github.com/uraitakahito/wacz-validator) で確かめます。
+WARC の file は hash を計りません。ビューアは、ページに要るレコードだけを読み、file のまるごとは読みません。署名の後に変えたレコードはここでは見つからないので、アーカイブ全体は、すべての file の hash を計る [wacz-validator](https://github.com/uraitakahito/wacz-validator) で確かめます。Archive Info は、1 本でも合本でも、Validation の数の下にそう書き（「WARC files not checked」）、この節へのリンクを出します。
 
 ## ページの一覧の写し
 

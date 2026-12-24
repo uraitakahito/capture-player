@@ -39,7 +39,10 @@ archive is read, so the count can grow after that (reopen Archive Info).
 
 The WARC files are not hashed: the viewer reads only the records a page needs,
 not the whole file. A record changed after signing is not found here; check the
-whole archive with [wacz-validator](https://github.com/uraitakahito/wacz-validator).
+whole archive with [wacz-validator](https://github.com/uraitakahito/wacz-validator),
+which hashes every file. Archive Info says so under the Validation count ("WARC
+files not checked"), for one archive and for a replay bundle alike, and links
+to this section.
 
 ## Snapshots in the page list
 
