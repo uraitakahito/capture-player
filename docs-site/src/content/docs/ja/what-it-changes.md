@@ -23,6 +23,10 @@ Archive Info は、署名した者（Observed By と証明書へのリンク）�
 
 WARC の file は hash を計りません。ビューアは、ページに要るレコードだけを読み、file のまるごとは読みません。署名の後に変えたレコードはここでは見つからないので、アーカイブ全体は、すべての file の hash を計る [wacz-validator](https://github.com/uraitakahito/wacz-validator) で確かめます。Archive Info は、1 本でも合本でも、Validation の数の下にそう書き（「WARC files not checked」）、この節へのリンクを出します。
 
+## 途中で切れた file
+
+途中で切れた file（`.multi.wacz` の落としが途中で止まった時など）は、「This file is incomplete: its zip directory does not end where the end record says. It may have been cut short while it was downloaded or copied; get it again.」と断ります。上流は、そうした file をページの無いアーカイブとして開いた（「0 pages」）ので、空のクロールに見えました。切れた file の末尾には、中に入れた WACZ の終わりの記録が残っていることが多く、上流はそれを読むか、記録が無ければ中央ディレクトリを当て推量で探していました。capture-player は、zip の中央ディレクトリが、終わりの記録の言う所（ZIP64 なら ZIP64 の終わりの記録の始まり）でちょうど終わるかを確かめます。欠けの無い zip ならどれも合い、後ろに余りの在る zip も合います。合わない時と、終わりの記録が無い時に断ります。URL で開く時（範囲で読む）も、手元の file を選んで開く時も同じです。
+
 ## ページの一覧の写し
 
 ページの一覧で、BrowserHive の写しは `urn:` の代わりに、時点（「Snapshot after load」）と元の文書の URL を出します。Capture scripts の後の時点は、BrowserHive WACZ Profile 1.30.0 から `after-capture-scripts`、それより前は `after-behaviors` で、どちらも「Snapshot after capture scripts」と出ます。

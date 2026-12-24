@@ -101,6 +101,21 @@ which hashes every file. Archive Info says so under the Validation count ("WARC
 files not checked"), for one archive and for a replay bundle alike, and links
 to this section.
 
+## Files cut short
+
+A file cut short, as when downloading a `.multi.wacz` stopped partway, is
+refused with "This file is incomplete: its zip directory does not end where
+the end record says. It may have been cut short while it was downloaded or
+copied; get it again." Upstream opened such a file as an archive with no
+pages ("0 pages"), so it looked like an empty crawl: the end of a cut file
+often holds the end record of a WACZ stored inside it, and upstream read that
+record, or guessed at the directory when it found none. capture-player checks
+that the zip's central directory ends exactly where the end record says (for
+ZIP64, where the ZIP64 end record begins), which holds for every complete zip,
+also one with bytes after it, and refuses the file when it does not or when
+there is no end record. This is the same whether the file is opened from a URL
+(read by range) or chosen on the computer.
+
 ## Snapshots in the page list
 
 In the page list, a BrowserHive snapshot shows its stage ("Snapshot after
