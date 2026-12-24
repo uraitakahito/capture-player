@@ -29,23 +29,27 @@ interface Link {
 /** ?terms で About を開き、帯の右と About のリンクを集める */
 const aboutLinks = async (): Promise<Link[]> => {
   const context = await browser.createBrowserContext();
-  const page = await context.newPage();
-  await page.goto(`${origin}/?terms`);
-  return waitFor(async () => {
-    const links = await page.evaluate(() => {
-      const root = document.querySelector("replay-app-main")?.shadowRoot;
-      const dialog = root?.querySelector<HTMLElement & { open: boolean }>(".about-dialog");
-      if (!root || !dialog?.open) return undefined;
-      return [...root.querySelectorAll<HTMLAnchorElement>(".navbar-end a, .about-dialog a")].map(
-        (a) => ({
-          text: (a.textContent ?? "").replace(/\s+/g, " ").trim(),
-          href: a.href,
-          target: a.getAttribute("target"),
-        }),
-      );
-    });
-    return links && links.length > 0 ? links : undefined;
-  }, "About のリンク");
+  try {
+    const page = await context.newPage();
+    await page.goto(`${origin}/?terms`);
+    return await waitFor(async () => {
+      const links = await page.evaluate(() => {
+        const root = document.querySelector("replay-app-main")?.shadowRoot;
+        const dialog = root?.querySelector<HTMLElement & { open: boolean }>(".about-dialog");
+        if (!root || !dialog?.open) return undefined;
+        return [...root.querySelectorAll<HTMLAnchorElement>(".navbar-end a, .about-dialog a")].map(
+          (a) => ({
+            text: (a.textContent ?? "").replace(/\s+/g, " ").trim(),
+            href: a.href,
+            target: a.getAttribute("target"),
+          }),
+        );
+      });
+      return links && links.length > 0 ? links : undefined;
+    }, "About のリンク");
+  } finally {
+    await context.close();
+  }
 };
 
 describe("About のリンク", () => {
