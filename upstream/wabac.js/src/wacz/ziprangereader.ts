@@ -39,6 +39,18 @@ class LoadMoreException {
   }
 }
 
+// capture-player: 2026-12-25 に足した（CAPTURE-33）。zip の終わりの記録（EOCD）が無いか、中央ディレクトリの終わりと
+// 合わない file を、空の file として開かずに断る。途中で切れた file（1 つの WACZ に包んだ物の落としが切れた時など）は、
+// 末尾に残った中の WACZ の終わりの記録を読んでしまい、上流は何も言わずにページ 0 で開いていた
+export class IncompleteZipError extends Error {
+  constructor(detail: string) {
+    super(
+      `This file is incomplete: ${detail}. It may have been cut short while it was downloaded or copied; get it again.`,
+    );
+    this.name = "IncompleteZipError";
+  }
+}
+
 // ===========================================================================
 let useHashCheck = false;
 
@@ -121,6 +133,11 @@ export class ZipRangeReader {
       try {
         this.entries = this._loadEntries(endChunk, start);
       } catch (e) {
+        // capture-player: 2026-12-25 に改変。LoadMoreException のほかの誤り（IncompleteZipError など）は飲み込まず投げる
+        // （上流は飲み込み、entries が null のまま空の file として開いていた。CAPTURE-33）
+        if (!(e instanceof LoadMoreException)) {
+          throw e;
+        }
         if (e instanceof LoadMoreException) {
           const extraChunk = (await this.loader.getRange(
             e.start,
@@ -164,6 +181,9 @@ export class ZipRangeReader {
     let entriesLeft = 0;
     let offset = 0;
     let endoffset = length;
+    // capture-player: 2026-12-25 に足した（CAPTURE-33）。終わりの記録を見つけたか・中央ディレクトリの大きさ
+    let foundEnd = false;
+    let directorySize = 0;
     // Find EOCD (0xFFFF is the maximum size of an optional trailing comment).
     for (let i = length - 22, ii = Math.max(0, i - MAX_INT16); i >= ii; --i) {
       if (
@@ -175,9 +195,19 @@ export class ZipRangeReader {
         endoffset = i;
         offset = view.getUint32(i + 16, true);
         entriesLeft = view.getUint16(i + 8, true);
+        directorySize = view.getUint32(i + 12, true);
+        foundEnd = true;
         break;
       }
     }
+
+    // capture-player: 2026-12-25 に足した（CAPTURE-33）。終わりの記録が無ければ断る（上流は中央ディレクトリを当て推量で
+    // 探し、見つからなければ空の file として開いていた）
+    if (!foundEnd) {
+      throw new IncompleteZipError("the end of its zip directory is missing");
+    }
+    // 中央ディレクトリが終わるはずの所: ZIP64 なら ZIP64 の終わりの記録の始まり、そうでなければ終わりの記録の始まり
+    let directoryEnd = dataStartOffset + endoffset;
 
     //ZIP64 find offset
     if (offset === MAX_INT32 || entriesLeft === MAX_INT16) {
@@ -198,6 +228,19 @@ export class ZipRangeReader {
       entriesLeft = this.getUint64(view, viewOffset + 32, true);
       offset = this.getUint64(view, viewOffset + 48, true);
       //zip64 = true;
+      // capture-player: 2026-12-25 に足した（CAPTURE-33）
+      directorySize = this.getUint64(view, viewOffset + 40, true);
+      directoryEnd = zip64Offset;
+    }
+
+    // capture-player: 2026-12-25 に足した（CAPTURE-33）。正しい zip では、中央ディレクトリの始まりと大きさの和が、
+    // それが終わるはずの所とちょうど合う。合わないのは、読んだ終わりの記録がこの file の物でない時（途中で切れて、
+    // 末尾に残った中の WACZ の物を読んだ）か、file が壊れている時。zip の後ろに余りの在る file は、記録の位置も
+    // 中央ディレクトリの終わりも余りの前なので、合う
+    if (offset + directorySize !== directoryEnd) {
+      throw new IncompleteZipError(
+        "its zip directory does not end where the end record says",
+      );
     }
 
     if (offset >= dataStartOffset) {

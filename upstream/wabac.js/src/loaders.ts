@@ -16,6 +16,8 @@ import {
   JSONResponseMultiWACZLoader,
 } from "./wacz/waczloader";
 import { MultiWACZ } from "./wacz/multiwacz";
+// capture-player: 2026-12-25 に足した（CAPTURE-33）
+import { IncompleteZipError } from "./wacz/ziprangereader";
 
 import { type BaseLoader, createLoader } from "./blockloaders";
 
@@ -908,7 +910,12 @@ Make sure this is a valid URL and you have access to this file.`,
         // [TODO]
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (e: any) {
-        if (!(e instanceof Canceled)) {
+        // capture-player: 2026-12-25 に改変。途中で切れた file（IncompleteZipError）は、思わぬ誤りでなく file の
+        // 壊れなので、その訳だけを出す（CAPTURE-33）
+        if (e instanceof IncompleteZipError) {
+          progressUpdate(0, e.message);
+          console.warn(e);
+        } else if (!(e instanceof Canceled)) {
           progressUpdate(0, `Unexpected Loading Error: ${e.toString()}`);
           console.warn(e);
         }
