@@ -54,6 +54,13 @@ Write links between pages as relative links (`../running/`); a link that starts
 with `/` loses the base path. A page in English needs a page with the same file
 name under `ja/`, and the other way round. `site:check` fails otherwise.
 
+The viewer links to this site too: User Docs, About and the home screen use
+`upstream/replayweb.page/src/capture-player-docs.ts`, and Archive Info links to
+a heading. `site:check` finds every URL of this site written as a string in the
+viewer's source and fails when it does not point to a built page, or to a
+heading on it when it has `#`. Renaming a page or a heading the viewer links to
+needs the viewer changed with it.
+
 ## CI
 
 [`ci.yml`](https://github.com/uraitakahito/capture-player/blob/main/.github/workflows/ci.yml)

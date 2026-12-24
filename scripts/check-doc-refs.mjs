@@ -5,6 +5,8 @@
 //    ファイルに解決する (本文は相対リンクで書くので、行き先は建てた物で照らすしかない)
 // 3. 本文が名指す repo の path (`scripts/…` などの code と、GitHub の blob/tree/main/… のリンク) が在る
 // 4. README の 2 つの URL が astro.config.ts の site と base に合う
+// 5. ビューアの source (upstream/ の src) に字で書いた docs サイトの URL が、site と base に合い、建てた
+//    ページを指し、# があればそのページにその id が在る (画面のリンクは、ここでしか照らせない)
 //
 // astro build は .md の中の誤りでは落ちないことがあるので、守りはこの検査に置く。
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -48,13 +50,15 @@ if (!existsSync(dist)) {
   process.exit(1);
 }
 const htmlFiles = walk(dist).filter((path) => path.endsWith(".html"));
-const resolvesInDist = (pathname) => {
-  if (!pathname.startsWith(`${BASE}/`)) return false;
+/** base の下の path が指す dist のファイル (無ければ undefined) */
+const fileInDist = (pathname) => {
+  if (!pathname.startsWith(`${BASE}/`)) return undefined;
   const inside = decodeURIComponent(pathname.slice(BASE.length + 1));
   const target = join(dist, inside);
-  if (inside === "" || inside.endsWith("/")) return existsSync(join(target, "index.html"));
-  return existsSync(target);
+  const file = inside === "" || inside.endsWith("/") ? join(target, "index.html") : target;
+  return existsSync(file) ? file : undefined;
 };
+const resolvesInDist = (pathname) => fileInDist(pathname) !== undefined;
 let linkCount = 0;
 for (const file of htmlFiles) {
   const name = posix(relative(dist, file));
@@ -105,11 +109,46 @@ for (const url of [`${SITE}${BASE}/`, `${SITE}${BASE}/ja/`]) {
     problems.push(`README.md: <${url}> が無い (astro.config.ts の site・base と合わない)`);
 }
 
+// --- 5. ビューアの source の docs サイトの URL
+const VIEWER_SOURCES = ["upstream/replayweb.page/src", "upstream/wabac.js/src"];
+// 字の literal (引用符の中) だけを拾う (注に書いた仕様の URL は画面に出ない)。uraitakahito.github.io を
+// 指す literal は、OTHER_SITES の下でなければ、みなこのサイトの物として照らす (綴りの誤りを外と読まないため)
+const DOCS_URL_IN_SOURCE = /(["'`])(https?:\/\/uraitakahito\.github\.io\/[^"'`\s]*)\1/g;
+const OTHER_SITES = ["/browserhive-specs/"];
+let viewerUrlCount = 0;
+for (const dir of VIEWER_SOURCES) {
+  for (const file of walk(join(root, dir)).filter((path) => /\.(ts|js)$/.test(path))) {
+    const name = posix(relative(root, file));
+    for (const [, , ref] of readFileSync(file, "utf8").matchAll(DOCS_URL_IN_SOURCE)) {
+      const url = new URL(ref);
+      if (OTHER_SITES.some((prefix) => url.pathname.startsWith(prefix))) continue;
+      viewerUrlCount += 1;
+      if (url.origin !== new URL(SITE).origin) {
+        problems.push(`${name}: ${ref} は astro.config.ts の site (${SITE}) と合わない`);
+        continue;
+      }
+      const page = fileInDist(url.pathname);
+      if (page === undefined) {
+        problems.push(`${name}: ${ref} の行き先が dist に無い`);
+        continue;
+      }
+      const id = decodeURIComponent(url.hash.slice(1));
+      if (id !== "" && !readFileSync(page, "utf8").includes(`id="${id}"`))
+        problems.push(`${name}: ${ref} の #${id} が ${posix(relative(dist, page))} に無い`);
+    }
+  }
+}
+if (viewerUrlCount === 0)
+  problems.push(
+    `${VIEWER_SOURCES.join("・")} に docs サイトの URL が 1 つも無い (探す所か、字の形が変わった)`,
+  );
+
 if (problems.length > 0) {
   for (const problem of problems) console.error(`check-doc-refs: ${problem}`);
   process.exit(1);
 }
 console.log(
   `check-doc-refs — ページ ${String(en.size)} 組は en・ja で対、リンク ${String(linkCount)} 本は dist に在り、` +
-    `本文の repo の path ${String(pathCount)} 個は在り、README の URL は astro.config.ts と合う`,
+    `本文の repo の path ${String(pathCount)} 個は在り、README の URL は astro.config.ts と合い、` +
+    `ビューアの source の docs の URL ${String(viewerUrlCount)} 本は在るページを指す`,
 );

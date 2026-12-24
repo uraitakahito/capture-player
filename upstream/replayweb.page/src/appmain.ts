@@ -22,6 +22,7 @@ import fasHelp from "@fortawesome/fontawesome-free/svgs/solid/question-circle.sv
 import fasArrowLeft from "@fortawesome/fontawesome-free/svgs/solid/arrow-left.svg";
 import fasArrowRight from "@fortawesome/fontawesome-free/svgs/solid/arrow-right.svg";
 import { SWManager } from "./swmanager";
+import { DOCS_URL } from "./capture-player-docs";
 import "./item";
 import "./item-index";
 import "./chooser";
@@ -172,9 +173,11 @@ export class ReplayWebApp extends LitElement {
 
   // capture-player: 2026-11-12 に改変。名前を capture-player にし、ロゴを字にし、About に改変の旨・ソース・
   // AGPL・再生の限り（WebRTC）を書く。2026-12-25 に、帯の User Docs と About の documentation を
-  // capture-player の docs サイトへ向けた（server は /docs を配らず、上流のままでは 404 だった）。
-  static readonly docsUrl = "https://uraitakahito.github.io/capture-player/";
-
+  // capture-player の docs サイトへ向けた（server は /docs を配らず、上流のままでは 404 だった）。同じ日に、
+  // ホームの画面の題と (Learn More)（上流の製品の案内）を capture-player の物に替え、About の Privacy の
+  // Google Drive の文を、capture-player では開けない事に替えた。公開の確かめは helper proxy を通り、helper proxy は
+  // 空にしてある。その後は上流の Webrecorder の OAuth の client ID で Google のサインインを試すが、その client は
+  // Webrecorder の origin のために登録された物で、capture-player の origin では通らないと見ている（確かめていない）。
   get appName() {
     return "capture-player";
   }
@@ -439,7 +442,7 @@ export class ReplayWebApp extends LitElement {
 
   renderNavEnd() {
     return html` <a
-        href="${ReplayWebApp.docsUrl}"
+        href="${DOCS_URL}"
         target="_blank"
         rel="noopener"
         title="capture-player documentation on uraitakahito.github.io (opens in a new tab)"
@@ -495,13 +498,10 @@ export class ReplayWebApp extends LitElement {
       ${!IS_APP
         ? html`
             <p slot="header" class="tagline is-size-5 has-text-centered">
-              Explore and Replay Interactive Archived Webpages Directly in your
-              Browser.
+              The Web Capture viewer for BrowserHive WACZ files.
               <i
-                ><a
-                  target="_blank"
-                  href="https://webrecorder.net/replaywebpage/"
-                  >(Learn More)</a
+                ><a target="_blank" rel="noopener" href="${DOCS_URL}"
+                  >(capture-player documentation ↗)</a
                 ></i
               >
             </p>
@@ -869,7 +869,7 @@ export class ReplayWebApp extends LitElement {
       <p>
         What capture-player changes, and how to read the pages of one capture,
         is in the
-        <a href="${ReplayWebApp.docsUrl}" target="_blank" rel="noopener"
+        <a href="${DOCS_URL}" target="_blank" rel="noopener"
           >capture-player documentation ↗</a
         >
         (uraitakahito.github.io, opens in a new tab).
@@ -886,9 +886,8 @@ export class ReplayWebApp extends LitElement {
       <details>
         <summary>More info</summary>
         <p>
-          All content rendered stays directly in your browser.<br />When loading
-          an archive from Google Drive, the site may ask for account
-          authorization to download the specified file only.
+          All content rendered stays directly in your browser.<br />Opening an
+          archive from Google Drive is not supported.
         </p>
       </details>
       <sl-divider></sl-divider>

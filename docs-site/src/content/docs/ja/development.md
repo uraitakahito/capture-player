@@ -43,6 +43,8 @@ pnpm run site:check     # build して、リンクと en・ja の対を照らす
 
 どちらも base の下に出ます。`http://localhost:4321/capture-player/` を開いてください。ページどうしのリンクは相対で書きます（`../running/`）。`/` で始まるリンクは base が抜けます。英語のページには、`ja/` の下に同じファイル名のページが要り、逆も同じです。無いと `site:check` が落ちます。
 
+ビューアもこのサイトを指します。User Docs・About・ホームの画面は `upstream/replayweb.page/src/capture-player-docs.ts` を使い、Archive Info は見出しを指します。`site:check` は、ビューアの source に字で書いたこのサイトの URL をみな拾い、建てたページを指していない時と、`#` があってそのページにその見出しが無い時に落ちます。ビューアが指すページや見出しの名を替える時は、ビューアも一緒に直します。
+
 ## CI
 
 [`ci.yml`](https://github.com/uraitakahito/capture-player/blob/main/.github/workflows/ci.yml) は、server の検査、ビューアの build と試験、image の build と動いているコンテナへの問いを流します。`site.yml` は `site:check` を流します。`v*` のタグが push されると、`docs.yml` がこのサイトを公開し、`release.yml` が build したビューアを GitHub の release に添えます。

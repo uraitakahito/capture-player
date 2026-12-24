@@ -373,18 +373,12 @@ class ItemIndex extends LitElement {
     return html`<wr-item-info .item=${item}></wr-item-info>`;
   }
 
+  // capture-player: 2026-12-25 に改変（CAPTURE-242）。空の一覧の文は、上流の製品（ArchiveWeb.page・Browsertrix）を
+  // 勧めず、WACZ を開けばここに出る事を言う（開き方は書かない。ブラウザは上の欄、Mac のアプリは File → Open）。
   renderEmpty() {
     return html`
       <p>
-        Don't have any web archives yet? Check out
-        <a href="https://webrecorder.net/archivewebpage" target="_blank"
-          >ArchiveWeb.page</a
-        >
-        to save pages as you browse the web, or
-        <a href="https://webrecorder.net/browsertrix" target="_blank"
-          >sign up for Browsertrix</a
-        >
-        to archive entire websites with automated crawling!
+        No web archives are loaded yet. Open a WACZ file to see it here.
       </p>
     `;
   }

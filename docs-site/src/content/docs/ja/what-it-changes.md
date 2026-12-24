@@ -108,6 +108,10 @@ About は、改変した物であること、ソースの在処、ライセン�
 
 上の帯の User Docs と、About の documentation のリンクは、この docs サイトを新しいタブで開きます。上流は `/docs` を指しますが、server は `/docs` を配りません。
 
+ホームの画面は、capture-player の説明と、このサイトへのリンクを出します。上流は ReplayWeb.page の紹介のページを指します。アーカイブを 1 つも開いていない時は、WACZ のファイルを開けばそこに出ると言います。上流は ArchiveWeb.page と Browsertrix を勧めます。
+
+About のプライバシーの注は、Google Drive からアーカイブを開くことには対応していない、と言います。上流は、Google Drive が許可を求めることがある、と言います。capture-player は Google Drive のコードを変えずに残しています。その最初の手（公開のファイルかの確かめ）は helper proxy を通り、capture-player は helper proxy を使いません（上）。その後は `apis.google.com` から Google の script を読み、上流の OAuth の client ID で Google にサインインを求めます。その client は Webrecorder のサイトのために登録された物なので、capture-player の origin では Google が断ると見ています（Google に繋いで試してはいません）。
+
 ## 変えていないこと: WebRTC
 
 capture-player は、再生したページが WebRTC（UDP）の通信を送るのを**止めません**。ページは見る人のブラウザで自分の JavaScript を走らせて再生され、Content-Security-Policy でも差し込んだスクリプトでも止まりません（2026-11-11 に Chrome for Testing 156 で測りました）。

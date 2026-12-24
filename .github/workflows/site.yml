@@ -1,8 +1,9 @@
 # The docs site (docs-site/): build it and check its references — the en/ja
 # pairs, every link in the built HTML, the repository paths the pages name, and
-# the README's two URLs (scripts/check-doc-refs.mjs). Publishing is docs.yml,
-# on a tag. Not narrowed by paths: the check also reads README.md and the
-# files the pages name.
+# the README's two URLs, and this site's URLs in the viewer's source
+# (scripts/check-doc-refs.mjs). Publishing is docs.yml, on a tag. Not narrowed
+# by paths: the check also reads README.md, the viewer's source and the files
+# the pages name.
 name: site
 
 on:
