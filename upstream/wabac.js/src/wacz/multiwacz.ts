@@ -593,7 +593,6 @@ export class MultiWACZ
             domains.set(name, matched);
           }
         }
-        const signers = [...valid].map((n) => domains.get(n)).filter((d) => d !== undefined);
         info["wrappedPackage"] = true;
         // 外の署名: 無い（expected が空）・有効・無効・まだ照らしていない（記録が無いか matched が null）
         // @ts-expect-error [TODO] - TS2339 - Property 'matched' does not exist on type
@@ -610,6 +609,8 @@ export class MultiWACZ
           unsigned.delete(n);
           signed.delete(n);
         });
+        // 署名の者の名も、取り込みの落ちた物を外した後に作る
+        const signers = [...valid].map((n) => domains.get(n)).filter((d) => d !== undefined);
         info["numArchivesValid"] = valid.size;
         // 署名の無い・署名した中の WACZ の数（「0 of 5 valid」と言って、無効と読ませないため。足りない分は、署名を
         // 読めていない物。CAPTURE-69）
