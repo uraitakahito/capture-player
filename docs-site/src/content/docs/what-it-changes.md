@@ -35,8 +35,11 @@ only what was checked: a signature, and a file whose hash was compared. A file
 not checked yet is not counted; upstream counted it as invalid, so even a
 correctly signed archive showed "1 invalid", and in a replay bundle every
 archive added invalid ones. An index is checked when the first page of the
-archive is read, so the count can grow after that. Archive Info reads the
-counts again each time it opens.
+archive is read, so the count can grow after that. Until then, the line says
+how many files are not checked yet: a bundle that shows "11 hashes verified, 1
+invalid" once its three indexes are checked shows "8 hashes verified, 1
+invalid, 3 not checked yet" before that. Archive Info reads the counts again
+each time it opens.
 
 In a replay bundle, Archive Info also says how many of its archives were
 checked ("Checked 2 of 5 archives") and names those with an invalid record

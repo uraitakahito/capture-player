@@ -14,6 +14,13 @@ export const WARC_NOT_CHECKED = html`<p class="warc-not-checked">
   >
 </p>`;
 
+// capture-player: 2026-12-25 に足した（CAPTURE-590）。Validation の数の行に足す、まだ照らしていない file の数
+// （「, 3 not checked yet」）。索引は、そのアーカイブの索引を初めて読む時に照らすので、それまでの数は途中の数。
+// 途中の数を、照らし終えた数のように見せない
+export function pendingPart(numPending = 0) {
+  return numPending > 0 ? html`, ${numPending} not checked yet` : nothing;
+}
+
 // capture-player: 2026-12-24 に足した（CAPTURE-69）。合本（WACZ が 2 本以上）で、Validation の数の下に出す行:
 // いくつの WACZ を照らしたか（数が全部を正しいと読めないように、残りを言う）と、無効の記録の在る WACZ の名
 //

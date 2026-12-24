@@ -1,5 +1,5 @@
 import { createServer, type Server } from "node:http";
-import { createReadStream, existsSync, readdirSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import type { AddressInfo } from "node:net";
@@ -68,10 +68,98 @@ export const startViewer = async (
 };
 
 /**
+ * zip（WACZ）の中の、名が `match` に当たる file のバイトの範囲（local header の頭から中身の終わりまでの閉じた区間）。
+ * 圧縮せずに入れた WACZ（元の WACZ を包んだ 1 つの file の中身）は、中まで辿る。見本の WACZ は zip64 を使わない
+ */
+export const entryRanges = (
+  buf: Buffer,
+  match: (name: string) => boolean,
+  base = 0,
+): [number, number][] => {
+  const out: [number, number][] = [];
+  let eocd = buf.length - 22;
+  while (eocd >= 0 && buf.readUInt32LE(eocd) !== 0x06054b50) eocd--;
+  if (eocd < 0) return out;
+  let p = buf.readUInt32LE(eocd + 16);
+  for (let i = buf.readUInt16LE(eocd + 10); i > 0; i--) {
+    const method = buf.readUInt16LE(p + 10);
+    const size = buf.readUInt32LE(p + 20);
+    const nameLength = buf.readUInt16LE(p + 28);
+    const local = buf.readUInt32LE(p + 42);
+    const name = buf.subarray(p + 46, p + 46 + nameLength).toString();
+    const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+    if (match(name)) out.push([base + local, base + start + size - 1]);
+    else if (name.endsWith(".wacz") && method === 0)
+      out.push(...entryRanges(buf.subarray(start, start + size), match, base + start));
+    p += 46 + nameLength + buf.readUInt16LE(p + 30) + buf.readUInt16LE(p + 32);
+  }
+  return out;
+};
+
+/**
+ * 見本の配信の、WACZ の中の file を読む Range の要求への手（既定はどれも普通に答える。CAPTURE-590）。当てるのは、
+ * 読み始めが的の file（local header の頭から中身の終わり）の中にある要求だけ。zip の終わりの目録を読む要求は、
+ * ziprangereader が末尾から 32 KiB＋23 バイトを読むので、今の見本では読み始めが的の外にあり（23 KB の WACZ は 0
+ * から、包んだ file は中の WACZ の WARC から）、止まらない。見本を替えて読み始めが的の中に入ると、目録の読みも
+ * 当たる。
+ * - `holdIndexes()` から `releaseIndexes()` まで、索引（indexes/ の file）を読む要求を答えずに待たせる。ビューアが
+ *   索引を照らす前の画面を、時間でなく門で作る
+ * - `failDigests()` から `passDigests()` まで、`datapackage-digest.json` を読む要求に 500 を返す（照らしの読み損ね）
+ */
+export interface FixtureReads {
+  holdIndexes: () => void;
+  releaseIndexes: () => void;
+  failDigests: () => void;
+  passDigests: () => void;
+}
+
+/**
  * test-e2e/fixtures を CORS と Range つきで配る（ビューアは別の origin の WACZ を ?source= で読む）。
  * `bucket/` の下は、保管庫の代わりに鍵の path のまま配る（合本の WACZ・replay.json・pages.json）。
+ * `reads` は、WACZ の中の file の読みへの手（上の FixtureReads）。
  */
-export const startFixtures = async (): Promise<{ server: Server; base: string }> => {
+export const startFixtures = async (): Promise<{
+  server: Server;
+  base: string;
+  reads: FixtureReads;
+}> => {
+  let holding = false;
+  let failing = false;
+  const waiting: (() => void)[] = [];
+  const ranges = new Map<string, [number, number][]>();
+  /** `file` の中で、読み始め `start` が名の当たる file の中にあるか */
+  const startsIn = (
+    kind: string,
+    match: (name: string) => boolean,
+    file: string,
+    start: number,
+  ) => {
+    if (!file.endsWith(".wacz")) return false;
+    const key = `${kind} ${file}`;
+    let r = ranges.get(key);
+    if (r === undefined) {
+      r = entryRanges(readFileSync(file), match);
+      ranges.set(key, r);
+    }
+    return r.some(([s, e]) => start >= s && start <= e);
+  };
+  const reads: FixtureReads = {
+    holdIndexes: () => {
+      holding = true;
+    },
+    releaseIndexes: () => {
+      holding = false;
+      waiting.splice(0).forEach((go) => {
+        go();
+      });
+    },
+    failDigests: () => {
+      failing = true;
+    },
+    passDigests: () => {
+      failing = false;
+    },
+  };
   const server = createServer((req, res) => {
     const headers: Record<string, string> = {
       "access-control-allow-origin": "*",
@@ -100,13 +188,20 @@ export const startFixtures = async (): Promise<{ server: Server; base: string }>
     if (m) {
       const start = Number(m[1]);
       const end = m[2] ? Number(m[2]) : size - 1;
-      res.writeHead(206, {
-        ...headers,
-        "content-range": `bytes ${String(start)}-${String(end)}/${String(size)}`,
-        "content-length": String(end - start + 1),
-      });
-      if (req.method === "HEAD") res.end();
-      else createReadStream(file, { start, end }).pipe(res);
+      const answer = () => {
+        res.writeHead(206, {
+          ...headers,
+          "content-range": `bytes ${String(start)}-${String(end)}/${String(size)}`,
+          "content-length": String(end - start + 1),
+        });
+        if (req.method === "HEAD") res.end();
+        else createReadStream(file, { start, end }).pipe(res);
+      };
+      if (failing && startsIn("digest", (n) => n === "datapackage-digest.json", file, start))
+        res.writeHead(500, headers).end();
+      else if (holding && startsIn("index", (n) => n.startsWith("indexes/"), file, start))
+        waiting.push(answer);
+      else answer();
       return;
     }
     const type = name.endsWith(".json") ? { "content-type": "application/json" } : {};
@@ -115,7 +210,11 @@ export const startFixtures = async (): Promise<{ server: Server; base: string }>
     else createReadStream(file).pipe(res);
   });
   await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
-  return { server, base: `http://127.0.0.1:${String((server.address() as AddressInfo).port)}` };
+  return {
+    server,
+    base: `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`,
+    reads,
+  };
 };
 
 /** `args` は足す Chrome の引数（見る人のブラウザの言語を `--lang`・`--accept-lang` で替える時など） */
@@ -210,9 +309,14 @@ export const verification = (page: Page): Promise<Record<string, unknown> | unde
     return Object.keys(out).length ? out : undefined;
   });
 
-/** Archive Info の Validation の字（「4 hashes verified」「3 hashes verified, 1 invalid」など）。出るまで待つ */
+/**
+ * Archive Info の Validation の字（「4 hashes verified」「3 hashes verified, 1 invalid」など）。出るまで待つ。
+ * まだ照らしていない file があれば「, 3 not checked yet」も読む（途中の数を、照らし終えた数と読まない。CAPTURE-590）
+ */
 export const validationText = (page: Page): Promise<string> =>
   waitFor(async () => {
-    const m = /\d+ hashes verified(, \d+ invalid)?(, not signed)?/.exec(await deepText(page));
+    const m = /\d+ hashes verified(, \d+ invalid)?(, \d+ not checked yet)?(, not signed)?/.exec(
+      await deepText(page),
+    );
     return m?.[0];
   }, "Archive Info の Validation");

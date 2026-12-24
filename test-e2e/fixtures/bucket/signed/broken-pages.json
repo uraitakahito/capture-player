@@ -1,0 +1,17 @@
+{
+  "title": "one fails in import (CAPTURE-590)",
+  "resources": [
+    {
+      "name": "a.wacz",
+      "path": "/wacz/signed/a.wacz",
+      "hash": "sha256:7ef30c92ce01a302a7ebf652e2f9b0be5e2baf6eb848928769cd93d76db0a0f8",
+      "crawlId": "00000000-0000-4000-8000-000000000069"
+    },
+    {
+      "name": "broken-pages.wacz",
+      "path": "/wacz/signed/broken-pages.wacz",
+      "hash": "sha256:546826a56567e2ce0b493b9a95266b8136b3780aa836f7783ad9423215c916cb",
+      "crawlId": "00000000-0000-4000-8000-000000000069"
+    }
+  ]
+}

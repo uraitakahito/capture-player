@@ -11,7 +11,11 @@ import { clickOnSpacebarPress } from "./misc";
 import { LitElement, html, css, nothing } from "lit";
 import { tsToDate } from "./pageutils";
 // capture-player: 2026-12-24 に足した（CAPTURE-69）
-import { WARC_NOT_CHECKED, bundleLines } from "./capture-player-validation";
+import {
+  WARC_NOT_CHECKED,
+  bundleLines,
+  pendingPart,
+} from "./capture-player-validation";
 import prettyBytes from "pretty-bytes";
 import { property } from "lit/decorators.js";
 import type { ItemType } from "./types";
@@ -175,6 +179,8 @@ export class RWPEmbedReceipt extends LitElement {
     const {
       numValid = 0,
       numInvalid = 0,
+      // capture-player: 2026-12-25 に足した。まだ照らしていない file の数（CAPTURE-590）
+      numPending = 0,
       domain,
       certFingerprint,
       datapackageHash,
@@ -291,12 +297,15 @@ export class RWPEmbedReceipt extends LitElement {
               <h3 class="mt-2">Validation:</h3>
               ${numValid > 0 ||
               numInvalid > 0 ||
+              numPending > 0 ||
               (this.collInfo?.verify?.numArchives ?? 0) > 1 ||
               // capture-player: 2026-12-25 に足した。包んだ file は中が 1 本でも行を出す（CAPTURE-33）
               this.collInfo?.verify?.wrappedPackage
                 ? html` <p>
                       ${numValid} hashes
-                      verified${numInvalid ? html`, ${numInvalid} invalid` : ""}
+                      verified${numInvalid
+                        ? html`, ${numInvalid} invalid`
+                        : ""}${pendingPart(numPending)}
                     </p>
                     ${bundleLines(this.collInfo?.verify)} ${WARC_NOT_CHECKED}`
                 : html` <p>Not Available</p> `}
