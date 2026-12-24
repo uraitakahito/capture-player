@@ -23,9 +23,12 @@ indexes and compares each with the hash it should have. Upstream does this only
 when told to (`useHashCheck=1`), so an archive changed after it was signed
 showed the same count as one that was not. A signature counts as valid only
 when it verifies and covers the `datapackage.json` in the archive: when
-`datapackage.json`, or the hash in `datapackage-digest.json`, is not the one
-that was signed, capture-player counts the signature as invalid (upstream
-counted the first as valid and the second as "not signed").
+`datapackage.json` is missing or is not the one that was signed, when the hash
+in `datapackage-digest.json` is not the one that was signed, or when the
+signature cannot be checked (a broken certificate, say), capture-player counts
+the signature as invalid. Upstream counted these as valid, as "not signed" or
+not at all. An archive without a readable `datapackage-digest.json` counts as
+"not signed".
 
 The Validation line in Archive Info ("4 hashes verified, 1 invalid") counts
 only what was checked: a signature, and a file whose hash was compared. A file

@@ -98,6 +98,33 @@ describe("WACZ 1 本", () => {
     expect(text).toBe("2 hashes verified, 1 invalid");
   });
 
+  it("署名した WACZ から datapackage.json を抜いた物は、署名が覆う物が無いので、署名を invalid に数える", async () => {
+    const { records, text } = await openAndRead(single("signed-no-package"), ["signature"]);
+    expect(records["signature"]).toBe(false);
+    expect(text).toBe("0 hashes verified, 1 invalid");
+  });
+
+  it("証明書が崩れていて照合で投げる WACZ は、署名を invalid に数える", async () => {
+    const { records, text } = await openAndRead(single("signed-broken-cert"), [
+      "signature",
+      "defaultpages/pages.jsonl",
+      "defaultindexes/index.cdxj",
+    ]);
+    expect(records["signature"]).toBe(false);
+    expect(text).toBe("2 hashes verified, 1 invalid");
+  });
+
+  it("datapackage-digest.json が無い・読めない WACZ は、署名の無い物と数える（not signed）", async () => {
+    for (const name of ["signed-no-digest", "signed-broken-digest"]) {
+      const { records, text } = await openAndRead(single(name), [
+        "defaultpages/pages.jsonl",
+        "defaultindexes/index.cdxj",
+      ]);
+      expect(records["signature"]).toBeNull();
+      expect(text).toBe("2 hashes verified, not signed");
+    }
+  });
+
   it("署名の無い WACZ は、照らした file だけを数え、not signed と言う", async () => {
     // datapackage.json は署名した hash が無いので照らさない（記録が無い）
     const { records, text } = await openAndRead(single("snapshots"), [

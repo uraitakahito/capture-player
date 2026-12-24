@@ -9,6 +9,10 @@
 //   resources の hash と、pages.jsonl の実の hash が合わない
 // - signed-changed-digest.wacz: datapackage-digest.json の外側の hash の最後の字を替えた物。署名した hash
 //   （signedData.hash）と合わない
+// - signed-no-package.wacz: datapackage.json を抜いた物。署名が覆う物が無い
+// - signed-no-digest.wacz: datapackage-digest.json を抜いた物。署名の無い物
+// - signed-broken-digest.wacz: datapackage-digest.json の JSON を崩した物。署名が読めない
+// - signed-broken-cert.wacz: datapackage-digest.json の証明書の base64 を崩した物。署名は読めるが照合で投げる
 // - bucket/signed/: signed-der.wacz の写し 2 本（a・b）と、signed-tampered.wacz・signed-changed-package.wacz の写し。
 //   replay.json は正しい 2 本の合本、mixed.json は正しい 1 本と壊した 2 本の合本
 //
@@ -46,6 +50,30 @@ derive(
   "datapackage-digest.json",
   '"hash": "sha256:648f693c467b855ff7bc2f6abadc02bcb30d72122aeab67ed2372e2f984d7812",\n  "signedData"',
   '"hash": "sha256:648f693c467b855ff7bc2f6abadc02bcb30d72122aeab67ed2372e2f984d7813",\n  "signedData"',
+);
+
+/** 1 つのエントリを抜く */
+const drop = (target: string, name: string): void => {
+  const entries = readZip(readFileSync(join(DIR, SIGNED)));
+  if (!entries.some((e) => e.name === name)) throw new Error(`${name} が無い`);
+  writeFileSync(join(DIR, target), writeZip(entries.filter((e) => e.name !== name)));
+};
+
+drop("signed-no-package.wacz", "datapackage.json");
+drop("signed-no-digest.wacz", "datapackage-digest.json");
+// 署名の欄より前で JSON を閉じずに切る（"signedData" の前の改行を、閉じない字に替える）
+derive(
+  "signed-broken-digest.wacz",
+  "datapackage-digest.json",
+  ',\n  "signedData"',
+  ',\n  "signedData\\',
+);
+// 証明書の base64 の初めを、base64 でない字に替える（署名は読めるが、照合で投げる）
+derive(
+  "signed-broken-cert.wacz",
+  "datapackage-digest.json",
+  "-----BEGIN CERTIFICATE-----\\nMIIC",
+  "-----BEGIN CERTIFICATE-----\\n!!!!",
 );
 
 const bucket = join(DIR, "bucket", PLACE);

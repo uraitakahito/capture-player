@@ -22,6 +22,8 @@ export class WACZImporter {
   file: WACZFile;
   isRoot: boolean;
   waczname: string;
+  // capture-player: 2026-12-24 に足した。datapackage.json を計り、署名した hash と合ったか（CAPTURE-69）
+  datapackageMatched = false;
 
   constructor(store: MultiWACZ, file: WACZFile, isRoot = true) {
     this.file = file;
@@ -50,6 +52,10 @@ export class WACZImporter {
 
     if (this.file.containsFile(DATAPACKAGE_DIGEST_JSON)) {
       datapackageDigest = await this.loadDigestData(DATAPACKAGE_DIGEST_JSON);
+    } else {
+      // capture-player: 2026-12-24 に足した。datapackage-digest.json の無い WACZ は「not signed」と数える
+      // （上流は署名の記録を書かず、Validation に何も出さなかった。CAPTURE-69）
+      await this.store.addVerifyData(this.sigPrefix, "signature", "");
     }
 
     if (this.file.containsFile(DATAPACKAGE_JSON)) {
@@ -58,6 +64,15 @@ export class WACZImporter {
       metadata = await this.loadPackage(DATAPACKAGE_JSON, datapackageDigest);
     } else if (this.file.containsFile(WEBARCHIVE_YAML)) {
       metadata = await this.loadOldPackageYAML(WEBARCHIVE_YAML);
+    }
+
+    // capture-player: 2026-12-24 に足した。署名を有効に残すのは、datapackage.json を計り、署名した hash と合った時
+    // だけ。合わない・計れない・datapackage.json が無い時は、署名はこのアーカイブの datapackage.json を覆わない
+    // ので、署名を無効にする（上流は署名した hash に対して照合するだけで、署名を有効に数えた。CAPTURE-69）
+    if (datapackageDigest && !this.datapackageMatched) {
+      await this.store.addVerifyDataList(this.sigPrefix, [
+        { id: "signature", expected: true, matched: false },
+      ]);
     }
 
     // [TODO]
@@ -91,16 +106,13 @@ export class WACZImporter {
       );
     }
     // capture-player: 2026-12-24 に足した。datapackage.json を待つ hash は、署名した hash（loadDigestData が返す）。
-    // 実の hash が合わない（か計れない）なら、署名はこの datapackage.json を覆っていないので、署名を無効にする
-    // （上流は署名した hash に対して照合するだけで、署名の後に替えた datapackage.json の WACZ も署名を有効に数えた。CAPTURE-69）
+    // 計って合った時だけ覚える（load() が、合わなければ署名を無効にする。CAPTURE-69）
     if (
       filename === DATAPACKAGE_JSON &&
       expectedHash &&
-      actualHash !== expectedHash
+      actualHash === expectedHash
     ) {
-      await this.store.addVerifyDataList(this.sigPrefix, [
-        { id: "signature", expected: true, matched: false },
-      ]);
+      this.datapackageMatched = true;
     }
     return text;
   }
@@ -111,8 +123,11 @@ export class WACZImporter {
   }
 
   async loadDigestData(filename: string) {
+    // capture-player: 2026-12-24 に改変（catch で読めた所を見るため、try の外で持つ）
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let digestData: any = null;
     try {
-      const digestData = JSON.parse(await this.loadTextFileFromWACZ(filename));
+      digestData = JSON.parse(await this.loadTextFileFromWACZ(filename));
       let datapackageHash;
 
       if (digestData.path === DATAPACKAGE_JSON && digestData.hash) {
@@ -152,6 +167,14 @@ export class WACZImporter {
       return datapackageHash;
     } catch (e) {
       console.warn(e);
+      // capture-player: 2026-12-24 に足した。読めない digest・照合で投げた署名（証明書や鍵が崩れている）も、
+      // 記録を残す。署名が読めていれば無効、読めなければ「not signed」（上流は何も書かず、Validation から署名が
+      // 消えた。CAPTURE-69）
+      await this.store.addVerifyDataList(this.sigPrefix, [
+        digestData?.signedData
+          ? { id: "signature", expected: true, matched: false }
+          : { id: "signature", expected: "", matched: null },
+      ]);
     }
   }
 
