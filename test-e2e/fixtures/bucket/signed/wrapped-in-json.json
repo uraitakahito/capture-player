@@ -1,0 +1,17 @@
+{
+  "title": "a plain WACZ and a wrapped file (CAPTURE-33)",
+  "resources": [
+    {
+      "name": "tampered.wacz",
+      "path": "/wacz/signed/tampered.wacz",
+      "hash": "sha256:34f962851ba67bfe2f7cd95c7c13d15f0ea5c5a71f39f2f5c49528062ec3caad",
+      "crawlId": "00000000-0000-4000-8000-000000000033"
+    },
+    {
+      "name": "wrapped.multi.wacz",
+      "path": "/wacz/signed/wrapped.multi.wacz",
+      "hash": "sha256:bc221c581388af838dfc89ca55aeb89eb2a4fe18c0580441f49dc1cdfaace8de",
+      "crawlId": "00000000-0000-4000-8000-000000000033"
+    }
+  ]
+}
