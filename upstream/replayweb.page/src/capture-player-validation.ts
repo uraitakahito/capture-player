@@ -65,6 +65,7 @@ export function bundleLines(verify: ItemType["verify"]) {
     numArchivesValid = 0,
     innerSigners = [],
     outerSignature = "unknown",
+    numArchivesUnsigned = 0,
   } = verify ?? {};
   if (numArchives < 2 && !(wrappedPackage && numArchives > 0)) {
     return nothing;
@@ -85,12 +86,12 @@ export function bundleLines(verify: ItemType["verify"]) {
           It holds ${numArchives} WACZ file${numArchives === 1 ? "" : "s"};
           each one's own signature is checked below.
         </p>
-        <p class="inner-signatures">
-          Signatures inside: ${numArchivesValid} of ${numArchives}
-          valid${innerSigners.length
-            ? html` (signed by ${innerSigners.join(", ")})`
-            : nothing}.
-        </p>`
+        <p class="inner-signatures">${innerSignatures(
+          numArchives,
+          numArchivesValid,
+          numArchivesUnsigned,
+          innerSigners,
+        )}</p>`
     : nothing;
   return html`${wrapped}<p class="archives-checked">
       Checked ${numArchivesChecked} of ${numArchives}
@@ -120,4 +121,30 @@ export function bundleLines(verify: ItemType["verify"]) {
             : nothing}
         </p>`
       : nothing}`;
+}
+
+// capture-player: 2026-12-25 に足した（CAPTURE-69）。包んだ file の中の署名の行。署名の無い WACZ を「有効でない」の
+// 数に混ぜない: 署名した物のうち有効な数と、署名の無い数を分けて言う（「0 of 5 valid」が、5 つとも無効と読めたため）
+export function innerSignatures(
+  numArchives: number,
+  numValid: number,
+  numUnsigned: number,
+  signers: string[],
+) {
+  const signedBy = signers.length
+    ? html` (signed by ${signers.join(", ")})`
+    : nothing;
+  if (numUnsigned === 0) {
+    return html`Signatures inside: ${numValid} of ${numArchives}
+      valid${signedBy}.`;
+  }
+  if (numUnsigned >= numArchives) {
+    return numArchives === 1
+      ? html`Signatures inside: the WACZ file inside is not signed.`
+      : html`Signatures inside: none of the ${numArchives} WACZ files is
+          signed.`;
+  }
+  const numSigned = numArchives - numUnsigned;
+  return html`Signatures inside: ${numValid} of the ${numSigned} signed
+    valid${signedBy}; ${numUnsigned} not signed.`;
 }

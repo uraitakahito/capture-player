@@ -83,6 +83,8 @@ export type ItemType = {
     numArchivesUnchecked?: number;
     // capture-player: 2026-12-25 に足した（CAPTURE-69）
     numMissing?: number;
+    // capture-player: 2026-12-25 に足した。包んだ file の中の署名の無い WACZ の数（CAPTURE-69）
+    numArchivesUnsigned?: number;
     missingArchives?: string[];
     signatureValid?: boolean;
     signerVerified?: boolean;

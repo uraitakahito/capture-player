@@ -104,6 +104,9 @@ const copies: [string, string][] = [
   ["broken-pages.wacz", "signed-broken-pages.wacz"],
   ["other-domain.wacz", "signed-other-domain.wacz"],
   ["no-pages.wacz", "signed-no-pages.wacz"],
+  // 署名の無い WACZ（snapshots.wacz の写し 2 本）。包んだ file の見本の元
+  ["unsigned-1.wacz", "snapshots.wacz"],
+  ["unsigned-2.wacz", "snapshots.wacz"],
 ];
 for (const [name, from] of copies) writeFileSync(join(bucket, name), readFileSync(join(DIR, from)));
 

@@ -69,7 +69,10 @@ archive, and the line says whether that signature is valid; an invalid one is
 named "this file". Then it says how many signatures inside matched ("Signatures
 inside: 1 of 2 valid") and, for signatures checked against a certificate, the
 name in that certificate ("signed by …"; a name a signature only claims is not
-shown). The invalid ones are named by their names inside the file. The viewer
+shown). An unsigned WACZ inside is not counted as one whose signature did not
+match: when some are unsigned, the line counts the signed ones apart ("1 of the
+2 signed valid; 1 not signed"), and when none is signed it says so ("none of
+the 5 WACZ files is signed"). The invalid ones are named by their names inside the file. The viewer
 does not check that the WACZ files inside are the original bytes; the file's
 maker says so (capture-ledger), and each inner signature is what shows it.
 A bundle described by JSON that lists a wrapped file among other WACZ files
