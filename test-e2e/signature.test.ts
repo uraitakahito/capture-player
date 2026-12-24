@@ -165,6 +165,21 @@ describe("合本（multi-WACZ の JSON）", () => {
   });
 });
 
+describe("合本の中の取り込めない WACZ", () => {
+  it("取り込めなかった WACZ は、照らせなかったと言う（後で照らすとは言わない）", async () => {
+    const { records, text, page } = await openAndRead("/wacz/signed/missing.json", [
+      "a.wacz:signature",
+      "a.waczindexes/index.cdxj",
+    ]);
+    expect(records["a.wacz:signature"]).toBe(true);
+    expect(records["missing.wacz:signature"]).toBeUndefined();
+    expect(text).toBe("4 hashes verified");
+    expect(await deepText(page)).toContain(
+      "Checked 1 of 2 archives; the other 1 could not be checked.",
+    );
+  });
+});
+
 describe("WARC を照らしていない事の注記", () => {
   /** Validation の数の下の注記の字と、リンクの先 */
   const note = (page: Page) =>

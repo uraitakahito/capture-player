@@ -96,25 +96,43 @@ export class WACZImporter {
   // multiwacz.ts の loadIndex が、その WACZ の索引を初めて読む前に呼ぶ: 署名・datapackage.json を照らし、
   // 索引の待つ hash を残す（索引は、この後の loadCDX・loadIDX が照らす）
   async verify() {
-    let datapackageDigest = null;
+    // 読む（通信）。読めなかったら何も書かずに投げる（multiwacz.ts の verifyOnce が拾い、照らしていない物として
+    // 残す。次にその WACZ の索引を引く時に照らし直す）。読めなかった事を、無効や「not signed」と取り違えない
+    const digest = this.file.containsFile(DATAPACKAGE_DIGEST_JSON)
+      ? await this.readFileWithHash(DATAPACKAGE_DIGEST_JSON)
+      : null;
+    const datapackage = this.file.containsFile(DATAPACKAGE_JSON)
+      ? await this.readFileWithHash(DATAPACKAGE_JSON)
+      : null;
 
-    if (this.file.containsFile(DATAPACKAGE_DIGEST_JSON)) {
-      datapackageDigest = await this.loadDigestData(DATAPACKAGE_DIGEST_JSON);
+    // 照らす（通信なし）。中身の誤り（JSON の崩れ・hash の違い・照合で投げる）は記録する
+    let datapackageDigest: string | undefined;
+    if (digest) {
+      datapackageDigest = await this.judgeDigest(digest.text);
     } else {
       await this.store.addVerifyData(this.sigPrefix, "signature", "");
     }
 
-    // 読みが落ちても（datapackage.json が JSON でない など）、署名を有効のまま残さない
-    try {
-      if (this.file.containsFile(DATAPACKAGE_JSON)) {
-        const datapackage = JSON.parse(
-          // [TODO]
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-          await this.loadTextFileFromWACZ(DATAPACKAGE_JSON, datapackageDigest),
-        );
+    if (datapackage && datapackageDigest) {
+      await this.store.addVerifyData(
+        this.waczname,
+        DATAPACKAGE_JSON,
+        datapackageDigest,
+        datapackage.hash,
+      );
+      if (datapackage.hash === datapackageDigest) {
+        this.datapackageMatched = true;
+      }
+    }
+
+    if (datapackage) {
+      try {
+        // [TODO]
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        const root = JSON.parse(datapackage.text);
         // [TODO]
         // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-        for (const res of datapackage.resources || []) {
+        for (const res of root.resources || []) {
           // [TODO]
           // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument
           if (isIndexPath(res.path)) {
@@ -123,10 +141,21 @@ export class WACZImporter {
             await this.store.addVerifyData(this.waczname, res.path, res.hash);
           }
         }
+      } catch (e) {
+        console.warn(e);
       }
-    } finally {
-      await this.markUnboundSignature(datapackageDigest);
     }
+
+    await this.markUnboundSignature(datapackageDigest);
+  }
+
+  // capture-player: 2026-12-24 に足した。file をまるごと読み、字と sha256 を返す（verify() が使う。CAPTURE-69）
+  async readFileWithHash(filename: string) {
+    const { reader, hasher } = await this.loadFileFromWACZ(filename, {
+      computeHash: "always",
+    });
+    const text = new TextDecoder().decode(await reader.readFully());
+    return { text, hash: hasher ? hasher.getHash() : "" };
   }
 
   async loadTextFileFromWACZ(
@@ -172,11 +201,27 @@ export class WACZImporter {
   }
 
   async loadDigestData(filename: string) {
+    // capture-player: 2026-12-24 に改変。読む所と照らす所（judgeDigest）を分けた（verify() が、読めなかった時に
+    // 何も書かないため）。ここでは、読めなかった時も今までどおり「not signed」と記録する（CAPTURE-69）
+    let text: string;
+    try {
+      text = await this.loadTextFileFromWACZ(filename);
+    } catch (e) {
+      console.warn(e);
+      await this.store.addVerifyData(this.sigPrefix, "signature", "");
+      return;
+    }
+    return await this.judgeDigest(text);
+  }
+
+  // capture-player: 2026-12-24 に足した（loadDigestData から分けた）。読んだ datapackage-digest.json の字で、署名を
+  // 照らして記録する。署名した hash を返す（署名が無い・照らせない時は undefined。CAPTURE-69）
+  async judgeDigest(text: string) {
     // capture-player: 2026-12-24 に改変（catch で読めた所を見るため、try の外で持つ）
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let digestData: any = null;
     try {
-      digestData = JSON.parse(await this.loadTextFileFromWACZ(filename));
+      digestData = JSON.parse(text);
       let datapackageHash;
 
       if (digestData.path === DATAPACKAGE_JSON && digestData.hash) {

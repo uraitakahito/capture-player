@@ -413,9 +413,23 @@ export class MultiWACZ
     // capture-player: 2026-12-24 に足した。合本（WACZ が 2 本以上）では、署名の記録の在る（照らした）WACZ の数と、
     // 無効の記録の在る WACZ の名を出す。pagesQueryUrl の在る合本は、索引を読んだ WACZ だけを照らすので、照らした
     // 数は WACZ の数より少ないことがある（CAPTURE-69）
-    const archives = Object.values(this.waczfiles)
-      .filter((f) => f.fileType !== MULTI_WACZ)
-      .map((f) => f.waczname || "")
+    // 外側の package（multi-wacz-package・CAPTURE-33）の署名の記録は、名の頭が無い。無効なら、その名を出す
+    const packages = Object.values(this.waczfiles)
+      .filter((f) => f.fileType === MULTI_WACZ)
+      .map((f) => f.waczname || "the package");
+    const unchecked = results
+      // @ts-expect-error [TODO] - TS2339 - Property 'id' does not exist on type
+      .map((res) => String(res.id))
+      .filter((id) => id.endsWith(":unchecked"))
+      .map((id) => id.slice(0, -":unchecked".length));
+    const archives = [
+      ...new Set([
+        ...Object.values(this.waczfiles)
+          .filter((f) => f.fileType !== MULTI_WACZ)
+          .map((f) => f.waczname || ""),
+        ...unchecked,
+      ]),
+    ]
       .filter((n) => n !== "")
       // 長い名から当てる（a.wacz と a.wacz.1 のような、頭の同じ名）
       .sort((a, b) => b.length - a.length);
@@ -427,6 +441,10 @@ export class MultiWACZ
         const id = String(res.id);
         const name = archives.find((n) => id.startsWith(n));
         if (!name) {
+          // @ts-expect-error [TODO] - TS2339 - Property 'matched' does not exist on type
+          if (res.matched === false && packages.length) {
+            packages.forEach((p) => invalid.add(p));
+          }
           continue;
         }
         if (id === name + ":signature") {
@@ -440,6 +458,8 @@ export class MultiWACZ
       info["numArchives"] = archives.length;
       info["numArchivesChecked"] = checked.size;
       info["invalidArchives"] = [...invalid].sort();
+      // 照らしていない WACZ を、後で照らすか（pagesQueryUrl の在る合本）・照らせなかったか（取り込みが落ちた）
+      info["checkedOnRead"] = !!this.pagesQueryUrl;
     }
 
     // @ts-expect-error [TODO] - TS4111 - Property 'numInvalid' comes from an index signature, so it must be accessed with ['numInvalid'].
@@ -464,6 +484,8 @@ export class MultiWACZ
 
   override async clearAll() {
     await super.clearAll();
+    // capture-player: 2026-12-24 に足した（照らしの記録も消えるため。CAPTURE-69）
+    this.verified.clear();
 
     await this.clearZipData();
   }
@@ -495,6 +517,45 @@ export class MultiWACZ
     return { remote, hasher };
   }
 
+  // capture-player: 2026-12-24 に足した。WACZ の名ごとの、走っている照らし（同じ WACZ の索引を、いくつもの要求が
+  // 同時に引く時に、照らしを重ねない。CAPTURE-69）
+  verifying = new Map<string, Promise<void>>();
+  // 照らしの記録が在ると分かった WACZ の名（索引を引くたびに IndexedDB を読まないため）
+  verified = new Set<string>();
+
+  // capture-player: 2026-12-24 に足した。その WACZ の署名の記録（<名>:signature）が無ければ、照らす。照らしたかは
+  // 記録の有る無しで決める（読めなかった時は verify() が何も書かないので、次に索引を引く時に照らし直す）。
+  // 照らしが落ちても再生は止めない（CAPTURE-69）
+  async verifyOnce(waczname: string) {
+    if (this.verified.has(waczname)) {
+      return;
+    }
+    const running = this.verifying.get(waczname);
+    if (running) {
+      return await running;
+    }
+    const recorded = async () =>
+      (await this.getVerifyExpected(waczname + ":signature")) !== undefined;
+    const run = (async () => {
+      if (!(await recorded())) {
+        try {
+          await new WACZImporter(this, this.waczfiles[waczname]!, false).verify();
+        } catch (e) {
+          console.warn(`verify ${waczname}`, e);
+        }
+      }
+      if (await recorded()) {
+        this.verified.add(waczname);
+      }
+    })();
+    this.verifying.set(waczname, run);
+    try {
+      await run;
+    } finally {
+      this.verifying.delete(waczname);
+    }
+  }
+
   async loadIndex(waczname: string) {
     if (!this.waczfiles[waczname]) {
       throw new Error("unknown waczfile: " + waczname);
@@ -504,19 +565,15 @@ export class MultiWACZ
       await this.waczfiles[waczname].init();
     }
 
-    if (this.waczfiles[waczname].indexType) {
-      return { indexType: this.waczfiles[waczname].indexType, isNew: false };
+    // capture-player: 2026-12-24 に足した。pagesQueryUrl の在る合本は WACZ ごとの取り込みをしない（addNewWACZ）ので、
+    // 署名を何も照らしていなかった。その WACZ の索引を引く時に、まだ照らしていなければ照らす（verifyOnce）。
+    // 索引を前に読んだ WACZ（indexType が残る。前の版で開いた合本など）も照らすので、indexType の前に置く（CAPTURE-69）
+    if (this.pagesQueryUrl) {
+      await this.verifyOnce(waczname);
     }
 
-    // capture-player: 2026-12-24 に足した。pagesQueryUrl の在る合本は WACZ ごとの取り込みをしない（addNewWACZ）ので、
-    // 署名を何も照らしていなかった。その WACZ の索引を初めて読む時に、署名・datapackage.json を照らし、索引の待つ
-    // hash を残す（下の loadCDX・loadIDX が照らす）。照らしが落ちても再生は止めない（CAPTURE-69）
-    if (this.pagesQueryUrl) {
-      try {
-        await new WACZImporter(this, this.waczfiles[waczname], false).verify();
-      } catch (e) {
-        console.warn(`verify ${waczname}`, e);
-      }
+    if (this.waczfiles[waczname].indexType) {
+      return { indexType: this.waczfiles[waczname].indexType, isNew: false };
     }
 
     //const indexloaders = [];
@@ -1084,10 +1141,22 @@ export class MultiWACZ
     let res = {};
 
     if (!this.pagesQueryUrl) {
-      await file.init();
+      try {
+        await file.init();
 
-      const importer = new WACZImporter(this, file, !parent);
-      res = await importer.load();
+        const importer = new WACZImporter(this, file, !parent);
+        res = await importer.load();
+      } catch (e) {
+        // capture-player: 2026-12-24 に足した。取り込めなかった WACZ は保存されず、service worker が起こし直されると
+        // waczfiles から消える。合本の数（getVerifyInfo の numArchives）に残し、照らせなかったと言うため、記録を残す
+        // （matched は null で、数えない。CAPTURE-69）
+        if (parent) {
+          await this.addVerifyDataList(waczname + ":", [
+            { id: "unchecked", expected: true, matched: null },
+          ]);
+        }
+        throw e;
+      }
     }
 
     await file.save(this.db, true);

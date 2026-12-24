@@ -9,7 +9,7 @@ import type { ItemType } from "./types";
 import "./components/labeled-field";
 import { dateTimeFormatter } from "./utils/dateTimeFormatter";
 // capture-player: 2026-12-24 に足した（CAPTURE-69）
-import { WARC_NOT_CHECKED } from "./capture-player-validation";
+import { WARC_NOT_CHECKED, bundleLines } from "./capture-player-validation";
 
 // ===========================================================================
 class ItemInfo extends LitElement {
@@ -147,10 +147,8 @@ class ItemInfo extends LitElement {
       numInvalid = 0,
       // capture-player: 2026-11-12 に足した。署名の無い WACZ の数（wabac の multiwacz.ts）
       numUnsigned = 0,
-      // capture-player: 2026-12-24 に足した。合本の WACZ の数・照らした数・無効の在る WACZ（CAPTURE-69）
+      // capture-player: 2026-12-24 に足した。合本の WACZ の数（下の bundleLines が残りを言う。CAPTURE-69）
       numArchives = 0,
-      numArchivesChecked = 0,
-      invalidArchives = [],
       domain,
       certFingerprint,
       datapackageHash,
@@ -216,23 +214,7 @@ class ItemInfo extends LitElement {
                   ? html`, not signed`
                   : nothing}
               </p>
-              ${numArchives > 1
-                ? html`<p class="archives-checked">
-                    Checked ${numArchivesChecked} of ${numArchives}
-                    archives${numArchivesChecked < numArchives
-                      ? html`; the other
-                        ${numArchives - numArchivesChecked} are checked when a
-                        page from them is read`
-                      : nothing}.
-                  </p>`
-                : nothing}
-              ${invalidArchives.length
-                ? html`<p class="invalid-archives">
-                    Invalid in: ${invalidArchives.slice(0, 10).join(", ")}${invalidArchives.length > 10
-                      ? html` and ${invalidArchives.length - 10} more`
-                      : nothing}
-                  </p>`
-                : nothing}
+              ${bundleLines(this.item!.verify)}
               ${WARC_NOT_CHECKED}
             </div>`
           : html` Not Available`}

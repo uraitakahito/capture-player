@@ -18,7 +18,7 @@
 //
 // 変えないエントリは、元の ZIP の圧縮したバイト列をそのまま写す。何度流しても同じバイト列になる。
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { content, readZip, replace, writeZip } from "./wacz-zip.ts";
 
@@ -93,14 +93,21 @@ const bundle = (file: string, title: string, names: string[]): void => {
   const resources = names.map((name) => ({
     name,
     path: `/wacz/${PLACE}/${name}`,
-    hash: `sha256:${createHash("sha256")
-      .update(readFileSync(join(bucket, name)))
-      .digest("hex")}`,
+    // 置き場に無い WACZ（missing.wacz）は hash を書かない
+    ...(existsSync(join(bucket, name))
+      ? {
+          hash: `sha256:${createHash("sha256")
+            .update(readFileSync(join(bucket, name)))
+            .digest("hex")}`,
+        }
+      : {}),
     crawlId: "00000000-0000-4000-8000-000000000069",
   }));
   writeFileSync(join(bucket, file), `${JSON.stringify({ title, resources }, null, 2)}\n`);
 };
 bundle("replay.json", "signed (CAPTURE-69)", ["a.wacz", "b.wacz"]);
+// 取り込めない WACZ（置き場に無い）が 1 本混ざる合本。照らせなかった WACZ は「could not be checked」
+bundle("missing.json", "one missing (CAPTURE-69)", ["a.wacz", "missing.wacz"]);
 bundle("mixed.json", "signed and changed (CAPTURE-69)", [
   "a.wacz",
   "tampered.wacz",
