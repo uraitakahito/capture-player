@@ -68,11 +68,17 @@ const capturedPage = (page: Page) =>
     // 子の枠は wabac が mp_ でない印（if_）で開くので、URL の終わりで探す
     const child = page.frames().find((f) => f.url().endsWith("/http://fixture.test/frame"));
     if (main === undefined || child === undefined) return undefined;
+    // どちらの枠も、文書を読み終えてから読む（読み終える前は、字が入る前の空の字や途中までの字が読める）
     const captured = await inFrame(main, (live) =>
-      live.evaluate(() => document.getElementById("captured")?.textContent ?? undefined),
+      live.evaluate(() =>
+        document.readyState === "loading"
+          ? undefined
+          : (document.getElementById("captured")?.textContent ?? undefined),
+      ),
     );
     const lang = await inFrame(child, (live) =>
       live.evaluate(() => {
+        if (document.readyState === "loading") return undefined;
         // 書く前の空の字は、まだと読む
         const t = document.getElementById("lang")?.textContent;
         return t === undefined || t === null || t === "" ? undefined : t;
