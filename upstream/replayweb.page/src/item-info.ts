@@ -9,7 +9,11 @@ import type { ItemType } from "./types";
 import "./components/labeled-field";
 import { dateTimeFormatter } from "./utils/dateTimeFormatter";
 // capture-player: 2026-12-24 に足した（CAPTURE-69）
-import { WARC_NOT_CHECKED, bundleLines } from "./capture-player-validation";
+import {
+  WARC_NOT_CHECKED,
+  bundleLines,
+  pendingPart,
+} from "./capture-player-validation";
 
 // ===========================================================================
 class ItemInfo extends LitElement {
@@ -147,6 +151,8 @@ class ItemInfo extends LitElement {
       numInvalid = 0,
       // capture-player: 2026-11-12 に足した。署名の無い WACZ の数（wabac の multiwacz.ts）
       numUnsigned = 0,
+      // capture-player: 2026-12-25 に足した。まだ照らしていない file の数（CAPTURE-590）
+      numPending = 0,
       // capture-player: 2026-12-24 に足した。合本の WACZ の数（下の bundleLines が残りを言う。CAPTURE-69）
       numArchives = 0,
       // capture-player: 2026-12-25 に足した。元の WACZ を包んだ 1 つの file（CAPTURE-33）
@@ -211,12 +217,15 @@ class ItemInfo extends LitElement {
         ${numValid > 0 ||
         numInvalid > 0 ||
         numUnsigned > 0 ||
+        numPending > 0 ||
         numArchives > 1 ||
         wrappedPackage
           ? html` <div style="display: block">
               <p>
                 ${numValid} hashes
-                verified${numInvalid ? html`, ${numInvalid} invalid` : nothing}${numUnsigned
+                verified${numInvalid
+                  ? html`, ${numInvalid} invalid`
+                  : nothing}${pendingPart(numPending)}${numUnsigned
                   ? wrappedPackage
                     ? html`, ${numUnsigned} inside not signed`
                     : html`, not signed`

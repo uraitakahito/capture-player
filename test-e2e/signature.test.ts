@@ -6,6 +6,7 @@ import type { Browser, Page } from "puppeteer-core";
 
 import type { RunningViewer } from "../src/run.js";
 import {
+  type IndexGate,
   deepText,
   launch,
   startFixtures,
@@ -19,10 +20,11 @@ let viewer: RunningViewer;
 let origin: string;
 let fixtures: Server;
 let base: string;
+let indexes: IndexGate;
 let browser: Browser;
 
 beforeAll(async () => {
-  ({ server: fixtures, base } = await startFixtures());
+  ({ server: fixtures, base, indexes } = await startFixtures());
   // 合本は bucket/ を保管庫として /wacz/ から読む。1 本は ?source= に見本の配信の URL を書く
   ({ viewer, origin } = await startViewer(`${base}/bucket`));
   browser = await launch();
@@ -209,19 +211,53 @@ describe("元の WACZ を包んだ 1 つの file（multi-wacz-package・CAPTURE-
   });
 
   it("JSON の合本の中の包んだ file は、並んだふつうの WACZ を数から落とさず、包んだ file の署名の無さを not signed に数えない", async () => {
-    const ids = [
-      "tampered.wacz:signature",
-      "wrapped.multi.wacz#!/a.wacz:signature",
-      "wrapped.multi.wacz#!/b.wacz:signature",
-    ];
+    // 署名だけでなく、3 本の file の記録もみな待つ（索引は署名の後に照らす。署名だけを待つと、索引 3 本を照らす前の
+    // 「8 hashes verified, 1 invalid」を読む。CAPTURE-590）
+    const names = ["tampered.wacz", "wrapped.multi.wacz#!/a.wacz", "wrapped.multi.wacz#!/b.wacz"];
+    const sigs = names.map((n) => `${n}:signature`);
+    const ids = [...sigs, ...names.flatMap((n) => FILES.map((f) => `${n}${f}`))];
     const { records, text, page } = await openAndRead("/wacz/signed/wrapped-in-json.json", ids);
-    expect(ids.map((id) => records[id])).toEqual([false, true, true]);
+    expect(sigs.map((id) => records[id])).toEqual([false, true, true]);
     expect(text).toBe("11 hashes verified, 1 invalid");
     const all = (await deepText(page)).replace(/\s+/g, " ");
     expect(all).toContain("Checked 3 of 3 archives.");
     expect(all).toContain("Invalid in: tampered.wacz");
     // JSON の合本は 1 つの file でないので、外の署名の行を出さない
     expect(all).not.toContain("This file");
+  });
+});
+
+describe("索引を照らす前の数（CAPTURE-590）", () => {
+  it("索引を照らす前は、まだ照らしていない file の数を数の行に添え、照らした後は添えない", async () => {
+    const source = "/wacz/signed/wrapped-in-json.json";
+    const names = ["tampered.wacz", "wrapped.multi.wacz#!/a.wacz", "wrapped.multi.wacz#!/b.wacz"];
+    const index = names.map((n) => `${n}indexes/index.cdxj`);
+    const others = names.flatMap((n) => [
+      `${n}:signature`,
+      `${n}datapackage.json`,
+      `${n}pages/pages.jsonl`,
+    ]);
+    // 索引の読みを止め、取り込みで照らす物（署名・datapackage.json・pages.jsonl）が揃うのを待つ。索引はまだ照らせない
+    indexes.hold();
+    let page: Page;
+    try {
+      const before = await openAndRead(source, others);
+      page = before.page;
+      expect(index.map((id) => before.records[id])).toEqual([null, null, null]);
+      expect(before.text).toBe("8 hashes verified, 1 invalid, 3 not checked yet");
+    } finally {
+      indexes.release();
+    }
+    // 索引を照らし終えたら、添えない
+    await waitFor(
+      async () => {
+        const r = await verification(page);
+        return r && index.every((id) => typeof r[id] === "boolean") ? true : undefined;
+      },
+      `照合の記録 ${index.join(", ")}`,
+    );
+    await page.reload();
+    expect(await validationText(page)).toBe("11 hashes verified, 1 invalid");
   });
 });
 

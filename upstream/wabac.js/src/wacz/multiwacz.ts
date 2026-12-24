@@ -367,6 +367,14 @@ export class MultiWACZ
     let numInvalid = 0;
     // capture-player: 2026-11-12 に足した。署名の無い WACZ の数
     let numUnsigned = 0;
+    // capture-player: 2026-12-25 に足した。待つ hash は在るのに、まだ照らしていない file の数（CAPTURE-590）。
+    // 索引は、その WACZ の索引を初めて読む時に照らすので、それまでの数は途中の数。画面がそれを言う
+    let numPending = 0;
+    // file の記録の id は <WACZ の名><file の path>（区切りが無い）。署名と metadata の記録（signature・domain・
+    // <名>:signature・<名>:unchecked など）は「:」と語で終わり、file でない
+    const isFileRecord = (id: string) =>
+      !/:[A-Za-z]+$/.test(id) &&
+      (id.endsWith("datapackage.json") || id.includes("pages/") || id.includes("indexes/"));
 
     // [TODO]
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -433,6 +441,9 @@ export class MultiWACZ
         // @ts-expect-error [TODO] - TS2531 - Object is possibly 'null'. | TS2339 - Property 'matched' does not exist on type 'ResourceEntry | PageEntry | DigestRefCount | (PageEntry & { size?: number | undefined; }) | { pages?: unknown[] | undefined; show?: boolean | undefined; title?: string | undefined; desc?: string | undefined; slug?: string | undefined; } | { ...; }'.
       } else if (res.matched === false) {
         numInvalid++;
+        // @ts-expect-error [TODO] - TS2339 - Property 'expected' does not exist on type
+      } else if (res.matched === null && res.expected && isFileRecord(String(res.id))) {
+        numPending++;
       }
     }
 
@@ -554,6 +565,9 @@ export class MultiWACZ
     // capture-player: 2026-11-12 に足した
     // @ts-expect-error [TODO] - TS4111 - Property 'numUnsigned' comes from an index signature
     info.numUnsigned = numUnsigned;
+    // capture-player: 2026-12-25 に足した（CAPTURE-590）
+    // @ts-expect-error [TODO] - TS4111 - Property 'numPending' comes from an index signature
+    info.numPending = numPending;
 
     return info;
   }

@@ -73,6 +73,8 @@ export type ItemType = {
     numInvalid?: number;
     // capture-player: 2026-11-12 に足した
     numUnsigned?: number;
+    // capture-player: 2026-12-25 に足した（まだ照らしていない file の数。CAPTURE-590）
+    numPending?: number;
     // capture-player: 2026-12-24 に足した（CAPTURE-69）
     numArchives?: number;
     numArchivesChecked?: number;
