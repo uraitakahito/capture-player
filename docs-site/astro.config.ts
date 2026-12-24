@@ -2,7 +2,8 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 
 // 公開先は https://uraitakahito.github.io/capture-player/（user page の origin ＋ repo の base）。
-// README の 2 つの URL と scripts/check-doc-refs.mjs がこの 2 つの値を読む。
+// README の 2 つの URL と scripts/check-doc-refs.mjs がこの 2 つの値を読む。check-doc-refs.mjs は、ビューアの
+// source（upstream/ の src）に字で書いたこのサイトの URL も、この 2 つと建てたページに照らす。
 const SITE = "https://uraitakahito.github.io";
 const BASE = "/capture-player";
 

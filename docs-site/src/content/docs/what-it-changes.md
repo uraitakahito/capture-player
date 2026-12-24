@@ -233,6 +233,15 @@ About says it is a modified version, where its source is, and its license.
 User Docs in the top bar and the documentation link in About open this site in
 a new tab. Upstream points them to `/docs`, which the server does not serve.
 
+The home screen describes capture-player and links to this site, instead of
+linking to ReplayWeb.page's own page. When no archive is loaded, it says how to
+open one, instead of recommending ArchiveWeb.page and Browsertrix.
+
+About's privacy notes say that opening an archive from Google Drive is not
+supported. Upstream says Google Drive may ask for authorization. capture-player
+keeps the Google Drive code, but its first step, the check for a public file,
+goes through the helper proxy, which capture-player does not use (above).
+
 ## What it does not change: WebRTC
 
 capture-player does **not** stop a replayed page from sending WebRTC (UDP)
