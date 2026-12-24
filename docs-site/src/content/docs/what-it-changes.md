@@ -16,6 +16,31 @@ Upstream passed them to WebCrypto as they were, so they never matched, and then
 counted the signature as verified anyway. capture-player counts a signature by
 whether it matched, and an unsigned archive as "not signed".
 
+A signature covers `datapackage.json` through its hash, and `datapackage.json`
+holds the hashes of the other files. capture-player checks that chain for the
+files it reads whole: it hashes `datapackage.json`, `pages/pages.jsonl` and the
+indexes and compares each with the hash it should have. Upstream does this only
+when told to (`useHashCheck=1`), so an archive changed after it was signed
+showed the same count as one that was not. A signature counts as valid only
+when it verifies and covers the `datapackage.json` in the archive: when
+`datapackage.json` is missing or is not the one that was signed, when the hash
+in `datapackage-digest.json` is not the one that was signed, or when the
+signature cannot be checked (a broken certificate, say), capture-player counts
+the signature as invalid. Upstream counted these as valid, as "not signed" or
+not at all. An archive without a readable `datapackage-digest.json` counts as
+"not signed".
+
+The Validation line in Archive Info ("4 hashes verified, 1 invalid") counts
+only what was checked: a signature, and a file whose hash was compared. A file
+not checked yet is not counted; upstream counted it as invalid, so even a
+correctly signed archive showed "1 invalid", and in a replay bundle every
+archive added invalid ones. An index is checked when the first page of the
+archive is read, so the count can grow after that (reopen Archive Info).
+
+The WARC files are not hashed: the viewer reads only the records a page needs,
+not the whole file. A record changed after signing is not found here; check the
+whole archive with [wacz-validator](https://github.com/uraitakahito/wacz-validator).
+
 ## Snapshots in the page list
 
 In the page list, a BrowserHive snapshot shows its stage ("Snapshot after

@@ -185,9 +185,14 @@ export const inFrame = async <T>(
   }
 };
 
-/** ビューアが IndexedDB に残す、署名の照合の結果（matched） */
-export const signatureMatched = (page: Page): Promise<unknown> =>
+/**
+ * ビューアが IndexedDB（store `verification`）に残す照合の記録の、id ごとの matched（true・false・照らしていない
+ * null）。1 本では署名が `signature`・file が `default<path>`、合本では `<名>:signature`・`<名><path>`。
+ * 記録がまだ無ければ undefined
+ */
+export const verification = (page: Page): Promise<Record<string, unknown> | undefined> =>
   page.evaluate(async () => {
+    const out: Record<string, unknown> = {};
     for (const d of await indexedDB.databases()) {
       if (!d.name?.startsWith("db:")) continue;
       const db = await new Promise<IDBDatabase>((ok, ng) => {
@@ -200,8 +205,14 @@ export const signatureMatched = (page: Page): Promise<unknown> =>
         const q = db.transaction("verification").objectStore("verification").getAll();
         q.onsuccess = () => ok(q.result as { id: string; matched: unknown }[]);
       });
-      const sig = all.find((r) => r.id === "signature");
-      if (sig) return sig.matched;
+      for (const r of all) out[r.id] = r.matched;
     }
-    return undefined;
+    return Object.keys(out).length ? out : undefined;
   });
+
+/** Archive Info の Validation の字（「4 hashes verified」「3 hashes verified, 1 invalid」など）。出るまで待つ */
+export const validationText = (page: Page): Promise<string> =>
+  waitFor(async () => {
+    const m = /\d+ hashes verified(, \d+ invalid)?(, not signed)?/.exec(await deepText(page));
+    return m?.[0];
+  }, "Archive Info の Validation");

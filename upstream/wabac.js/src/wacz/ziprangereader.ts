@@ -328,7 +328,8 @@ export class ZipRangeReader {
       length?: number;
       signal?: AbortSignal | null;
       unzip?: boolean;
-      computeHash?: boolean;
+      // capture-player: 2026-12-24 に改変。"always" は useHashCheck に依らず計る（下の wrapHasher）
+      computeHash?: boolean | "always";
     } = {},
   ): Promise<ReaderAndHasher> {
     if (this.entries === null) {
@@ -383,7 +384,10 @@ export class ZipRangeReader {
     let hasher: HashingAsyncIterReader | null = null;
 
     const wrapHasher = (reader: AsyncIterReader): AsyncIterReader => {
-      if (computeHash && useHashCheck) {
+      // capture-player: 2026-12-24 に改変。まるごと読む file（datapackage.json・pages.jsonl・索引）は、呼ぶ側が
+      // "always" を渡し、いつも計る。上流は sw.js の URL に useHashCheck=1 が無いと何も計らず、署名の後に替えた
+      // WACZ も正しい物と同じ数に見えた。WARC の記録と .idx の block は、今までどおり useHashCheck の時だけ（CAPTURE-69）
+      if (computeHash === "always" || (computeHash && useHashCheck)) {
         hasher = new HashingAsyncIterReader(reader);
         return hasher;
       }
