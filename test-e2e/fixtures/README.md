@@ -32,6 +32,19 @@
 | `bucket/signed/tampered.wacz`        | `signed-tampered.wacz` の写し                                                                              | 合本の中の、署名を壊した 1 本（`mixed.json`）                       |
 | `bucket/signed/changed-package.wacz` | `signed-changed-package.wacz` の写し                                                                       | 合本の中の、datapackage.json を替えた 1 本（`mixed.json`）          |
 
+## 元の WACZ を包んだ 1 つの file（`wrapped-*.multi.wacz`・CAPTURE-33）
+
+`signature.test.ts` が使う。`bucket/signed/` の写しから `node test-e2e/fixtures/derive-wrapped.ts` で作る（capture-ledger
+v0.133.0 の `GET /api/crawls/:id/replay-bundle/wacz` と同じ形: 中の WACZ はバイトのまま無圧縮・外の `datapackage.json` は
+`profile: multi-wacz-package`・外の `datapackage-digest.json` は無い。時刻を決めて組むので、何度流しても同じバイト列）。
+
+| ファイル                                                   | 元                                                                                       | 何を見るか                                                                                        |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `wrapped-signed.multi.wacz`                                | `bucket/signed/{a,b}.wacz` を包んだ物                                                    | 外は署名していないと言い、中の署名を 2 of 2・署名の者を出す                                       |
+| `wrapped-mixed.multi.wacz`                                 | `bucket/signed/{a,tampered}.wacz` を包んだ物                                             | 中の署名を 1 of 2 と言い、壊れた物を中の名（tampered.wacz）で挙げる                               |
+| `wrapped-outer-signed.multi.wacz`                          | `bucket/signed/{a,b}.wacz` を包み、外に `a.wacz` の `datapackage-digest.json` を写した物 | 外の署名は外の `datapackage.json` を覆わず無効。「not signed itself」と言わず、this file と名指す |
+| `bucket/signed/wrapped.multi.wacz`・`wrapped-in-json.json` | `wrapped-signed.multi.wacz` の写しと、それと `tampered.wacz` を並べた JSON の合本        | ふつうの WACZ を数から落とさず、包んだ file の署名の無さを not signed に数えない                  |
+
 ## 合本（`bucket/`・CAPTURE-245）
 
 `frames.test.ts` が使う。`bucket/` を保管庫の代わりに配り（`startViewer(<配信>/bucket)`）、`/wacz/` と `/q/` を通す。

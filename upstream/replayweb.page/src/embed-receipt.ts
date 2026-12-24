@@ -291,7 +291,9 @@ export class RWPEmbedReceipt extends LitElement {
               <h3 class="mt-2">Validation:</h3>
               ${numValid > 0 ||
               numInvalid > 0 ||
-              (this.collInfo?.verify?.numArchives ?? 0) > 1
+              (this.collInfo?.verify?.numArchives ?? 0) > 1 ||
+              // capture-player: 2026-12-25 に足した。包んだ file は中が 1 本でも行を出す（CAPTURE-33）
+              this.collInfo?.verify?.wrappedPackage
                 ? html` <p>
                       ${numValid} hashes
                       verified${numInvalid ? html`, ${numInvalid} invalid` : ""}
