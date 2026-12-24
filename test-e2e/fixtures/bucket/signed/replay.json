@@ -1,0 +1,17 @@
+{
+  "title": "signed (CAPTURE-69)",
+  "resources": [
+    {
+      "name": "a.wacz",
+      "path": "/wacz/signed/a.wacz",
+      "hash": "sha256:7ef30c92ce01a302a7ebf652e2f9b0be5e2baf6eb848928769cd93d76db0a0f8",
+      "crawlId": "00000000-0000-4000-8000-000000000069"
+    },
+    {
+      "name": "b.wacz",
+      "path": "/wacz/signed/b.wacz",
+      "hash": "sha256:7ef30c92ce01a302a7ebf652e2f9b0be5e2baf6eb848928769cd93d76db0a0f8",
+      "crawlId": "00000000-0000-4000-8000-000000000069"
+    }
+  ]
+}

@@ -14,6 +14,20 @@
 
 署名の証明書は、試験のためだけに `wacz-signer init --domain signer.example.invalid` で作った自己署名の CA の物。
 
+## 署名の後に中身を替えた物と、署名した物の合本（`signed-changed-*.wacz`・`bucket/signed/`・CAPTURE-69）
+
+`signature.test.ts` が使う。どれも `signed-der.wacz` から `node test-e2e/fixtures/derive-signed.ts` で作る（署名し直さない。
+`datapackage-digest.json` はそのまま。変えないエントリは圧縮したバイト列をそのまま写すので、何度流しても同じバイト列）。
+
+| ファイル                             | 元                                                                                       | 何を見るか                                                          |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `signed-changed-package.wacz`        | `signed-der.wacz` の `datapackage.json` の `wacz_version` を 1.1.1 から 1.1.2 に替えた物 | 署名した hash と実の hash が合わず、署名も invalid に数える         |
+| `signed-changed-pages.wacz`          | `signed-der.wacz` の `pages/pages.jsonl` の初めの `"title":"ok"` を `"OK"` に替えた物    | pages.jsonl を invalid に数え、署名は有効のまま                     |
+| `signed-changed-digest.wacz`         | `signed-der.wacz` の `datapackage-digest.json` の外側の `hash` の最後の字を替えた物      | 署名した hash と合わず、「not signed」でなく署名を invalid に数える |
+| `bucket/signed/{a,b}.wacz`           | `signed-der.wacz` の写し                                                                 | 合本の正しい 2 本（`replay.json`）                                  |
+| `bucket/signed/tampered.wacz`        | `signed-tampered.wacz` の写し                                                            | 合本の中の、署名を壊した 1 本（`mixed.json`）                       |
+| `bucket/signed/changed-package.wacz` | `signed-changed-package.wacz` の写し                                                     | 合本の中の、datapackage.json を替えた 1 本（`mixed.json`）          |
+
 ## 合本（`bucket/`・CAPTURE-245）
 
 `frames.test.ts` が使う。`bucket/` を保管庫の代わりに配り（`startViewer(<配信>/bucket)`）、`/wacz/` と `/q/` を通す。

@@ -1,0 +1,23 @@
+{
+  "title": "signed and changed (CAPTURE-69)",
+  "resources": [
+    {
+      "name": "a.wacz",
+      "path": "/wacz/signed/a.wacz",
+      "hash": "sha256:7ef30c92ce01a302a7ebf652e2f9b0be5e2baf6eb848928769cd93d76db0a0f8",
+      "crawlId": "00000000-0000-4000-8000-000000000069"
+    },
+    {
+      "name": "tampered.wacz",
+      "path": "/wacz/signed/tampered.wacz",
+      "hash": "sha256:34f962851ba67bfe2f7cd95c7c13d15f0ea5c5a71f39f2f5c49528062ec3caad",
+      "crawlId": "00000000-0000-4000-8000-000000000069"
+    },
+    {
+      "name": "changed-package.wacz",
+      "path": "/wacz/signed/changed-package.wacz",
+      "hash": "sha256:79e37dd3aab982c50609ea89c7b542595e9aacaf6b5e11429b00ceae84431c42",
+      "crawlId": "00000000-0000-4000-8000-000000000069"
+    }
+  ]
+}

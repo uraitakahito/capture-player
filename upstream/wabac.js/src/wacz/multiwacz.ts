@@ -317,7 +317,9 @@ export class MultiWACZ
     actual: string | null = null,
     log = false,
   ) {
-    let matched = false;
+    // capture-player: 2026-12-24 に改変。実の hash が無い（まだ照らしていない）記録は null で残し、Validation の数に
+    // 入れない（上流は false で残し、invalid に数えていた。1 本の pages.jsonl・合本の <名>:datapackageHash。CAPTURE-69）
+    let matched: boolean | null = null;
 
     if (prefix) {
       id = prefix + id;
@@ -511,7 +513,8 @@ export class MultiWACZ
     const { reader, hasher } = await this.loadFileFromNamedWACZ(
       waczname,
       filename,
-      { computeHash: true },
+      // capture-player: 2026-12-24 に改変。索引はまるごと読むので、いつも計る（ziprangereader.ts。CAPTURE-69）
+      { computeHash: "always" },
     );
 
     const loader = new CDXLoader(reader, null, waczname, { wacz: waczname });
@@ -519,7 +522,9 @@ export class MultiWACZ
     const res = await loader.load(this, progressUpdate, total);
 
     if (hasher) {
-      const expected = await this.getVerifyExpected(filename);
+      // capture-player: 2026-12-24 に改変。待つ hash の記録の id は <WACZ の名><file の名>（addVerifyData が前に付ける）。
+      // 上流は file の名だけで引いて見つけられず、索引を照らさなかった（CAPTURE-69）
+      const expected = await this.getVerifyExpected(waczname + filename);
       if (expected) {
         // [TODO]
         // eslint-disable-next-line @typescript-eslint/no-floating-promises, @typescript-eslint/no-unsafe-argument
@@ -541,7 +546,8 @@ export class MultiWACZ
     const { reader, hasher } = await this.loadFileFromNamedWACZ(
       waczname,
       filename,
-      { computeHash: true },
+      // capture-player: 2026-12-24 に改変。索引はまるごと読むので、いつも計る（ziprangereader.ts。CAPTURE-69）
+      { computeHash: "always" },
     );
 
     const batch: IDXLine[] = [];
@@ -625,7 +631,9 @@ export class MultiWACZ
     }
 
     if (hasher) {
-      const expected = await this.getVerifyExpected(filename);
+      // capture-player: 2026-12-24 に改変。待つ hash の記録の id は <WACZ の名><file の名>（addVerifyData が前に付ける）。
+      // 上流は file の名だけで引いて見つけられず、索引を照らさなかった（CAPTURE-69）
+      const expected = await this.getVerifyExpected(waczname + filename);
       if (expected) {
         // [TODO]
         // eslint-disable-next-line @typescript-eslint/no-floating-promises, @typescript-eslint/no-unsafe-argument

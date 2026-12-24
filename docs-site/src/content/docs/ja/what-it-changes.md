@@ -9,6 +9,12 @@ description: capture-player が ReplayWeb.page 2.5.8 と wabac.js 2.28.3 から�
 
 capture-player は、[wacz-signer](https://github.com/uraitakahito/wacz-signer) や authsign が作る DER（Distinguished Encoding Rules、ASN.1 のバイナリの形）の ECDSA 署名を照合します。上流はこれを WebCrypto にそのまま渡していたので一度も合わず、それでも署名を「検証済み」と数えていました。capture-player は、合ったかどうかで署名を数え、署名の無いアーカイブは「not signed」と数えます。
 
+署名は hash で `datapackage.json` を覆い、`datapackage.json` はほかの file の hash を持ちます。capture-player は、まるごと読む file でこの鎖を照らします。`datapackage.json`・`pages/pages.jsonl`・索引の hash を計り、あるはずの hash と比べます。上流は、そう頼まれた時（`useHashCheck=1`）だけ照らすので、署名の後に変えたアーカイブも、変えていない物と同じ数に見えました。署名を有効と数えるのは、署名が合い、しかもアーカイブの中の `datapackage.json` を覆う時だけです。`datapackage.json` か、`datapackage-digest.json` の hash が署名した物でなければ、capture-player は署名を無効と数えます（上流は、前の物を有効と、後の物を「not signed」と数えました）。
+
+Archive Info の Validation の行（「4 hashes verified, 1 invalid」）は、照らした物だけを数えます。署名と、hash を比べた file です。まだ照らしていない file は数えません。上流はそれを無効と数えたので、正しく署名したアーカイブでも「1 invalid」と出て、合本ではどのアーカイブも無効の数を足しました。索引はアーカイブの初めのページを読む時に照らすので、その後に数が増えることがあります（Archive Info を開き直すと出ます）。
+
+WARC の file は hash を計りません。ビューアは、ページに要るレコードだけを読み、file のまるごとは読みません。署名の後に変えたレコードはここでは見つからないので、アーカイブ全体は [wacz-validator](https://github.com/uraitakahito/wacz-validator) で確かめます。
+
 ## ページの一覧の写し
 
 ページの一覧で、BrowserHive の写しは `urn:` の代わりに、時点（「Snapshot after load」）と元の文書の URL を出します。Capture scripts の後の時点は、BrowserHive WACZ Profile 1.30.0 から `after-capture-scripts`、それより前は `after-behaviors` で、どちらも「Snapshot after capture scripts」と出ます。

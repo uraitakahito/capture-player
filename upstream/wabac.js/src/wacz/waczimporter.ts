@@ -70,7 +70,8 @@ export class WACZImporter {
     expectedHash = "",
   ): Promise<string> {
     const { reader, hasher } = await this.loadFileFromWACZ(filename, {
-      computeHash: !!expectedHash,
+      // capture-player: 2026-12-24 に改変。待つ hash があれば、いつも計る（ziprangereader.ts。CAPTURE-69）
+      computeHash: expectedHash ? "always" : false,
     });
     // [TODO]
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
@@ -79,15 +80,34 @@ export class WACZImporter {
     }
 
     const text = new TextDecoder().decode(await reader.readFully());
-    if (expectedHash && hasher) {
+    // capture-player: 2026-12-24 に改変（下の datapackage.json の照らしで使うため、計った hash を先に取る）
+    const actualHash = hasher ? hasher.getHash() : null;
+    if (expectedHash && actualHash) {
       await this.store.addVerifyData(
         this.waczname,
         filename,
         expectedHash,
-        hasher.getHash(),
+        actualHash,
       );
     }
+    // capture-player: 2026-12-24 に足した。datapackage.json を待つ hash は、署名した hash（loadDigestData が返す）。
+    // 実の hash が合わない（か計れない）なら、署名はこの datapackage.json を覆っていないので、署名を無効にする
+    // （上流は署名した hash に対して照合するだけで、署名の後に替えた datapackage.json の WACZ も署名を有効に数えた。CAPTURE-69）
+    if (
+      filename === DATAPACKAGE_JSON &&
+      expectedHash &&
+      actualHash !== expectedHash
+    ) {
+      await this.store.addVerifyDataList(this.sigPrefix, [
+        { id: "signature", expected: true, matched: false },
+      ]);
+    }
     return text;
+  }
+
+  // capture-player: 2026-12-24 に足した（loadDigestData から移した）。合本の中の WACZ の署名の記録は <名>: で始まる
+  get sigPrefix() {
+    return this.isRoot ? "" : this.waczname + ":";
   }
 
   async loadDigestData(filename: string) {
@@ -100,13 +120,20 @@ export class WACZImporter {
       }
 
       const store = this.store;
-      const sigPrefix = this.isRoot ? "" : this.waczname + ":";
+      const sigPrefix = this.sigPrefix;
 
-      if (
-        !digestData.signedData ||
-        digestData.signedData.hash !== datapackageHash
-      ) {
+      if (!digestData.signedData) {
         await store.addVerifyData(sigPrefix, "signature", "");
+        return;
+      }
+
+      // capture-player: 2026-12-24 に改変。署名が在るのに、署名した hash が datapackage-digest.json の hash と違う
+      // なら、署名はこの datapackage.json を覆っていないので、署名を無効にする（上流は署名の無い物と同じに数え、
+      // 替えた跡が「not signed」に紛れた。CAPTURE-69）
+      if (digestData.signedData.hash !== datapackageHash) {
+        await store.addVerifyDataList(sigPrefix, [
+          { id: "signature", expected: true, matched: false },
+        ]);
         return;
       }
 
@@ -192,7 +219,13 @@ export class WACZImporter {
         // [TODO]
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
         await this.store.addVerifyData(this.waczname, res.path, res.hash);
-      } else if (res.path.endsWith(".idx") || res.path.endsWith(".cdx")) {
+        // capture-player: 2026-12-24 に改変。.cdxj も照らす（上流は .idx と .cdx だけを待ち、BrowserHive の
+        // indexes/index.cdxj は計っても捨てていた。CAPTURE-69）
+      } else if (
+        res.path.endsWith(".idx") ||
+        res.path.endsWith(".cdx") ||
+        res.path.endsWith(".cdxj")
+      ) {
         // [TODO]
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
         await this.store.addVerifyData(this.waczname, res.path, res.hash);
@@ -293,7 +326,8 @@ export class WACZImporter {
   ): Promise<Record<string, any>[]> {
     const { reader, hasher } = await this.loadFileFromWACZ(filename, {
       unzip: true,
-      computeHash: true,
+      // capture-player: 2026-12-24 に改変。いつも計る（ziprangereader.ts。CAPTURE-69）
+      computeHash: "always",
     });
 
     // [TODO]

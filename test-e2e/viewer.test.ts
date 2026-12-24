@@ -5,14 +5,7 @@ import type { Server } from "node:http";
 import type { Browser, Page } from "puppeteer-core";
 
 import type { RunningViewer } from "../src/run.js";
-import {
-  deepText,
-  launch,
-  signatureMatched,
-  startFixtures,
-  startViewer,
-  waitFor,
-} from "./helpers.js";
+import { deepText, launch, startFixtures, startViewer, waitFor } from "./helpers.js";
 
 let viewer: RunningViewer;
 let origin: string;
@@ -40,23 +33,6 @@ const open = async (name: string, hash: string): Promise<Page> => {
   await page.goto(`${origin}/?source=${encodeURIComponent(`${base}/${name}.wacz`)}#${hash}`);
   return page;
 };
-
-describe("署名", () => {
-  it("wacz-signer の DER の署名を照合できる", async () => {
-    const page = await open("signed-der", "view=pages");
-    expect(await waitFor(() => signatureMatched(page), "署名の照合")).toBe(true);
-  });
-
-  it("1 ビット変えた署名は照合に落ち、invalid に数える", async () => {
-    const page = await open("signed-tampered", "view=pages");
-    expect(await waitFor(() => signatureMatched(page), "署名の照合")).toBe(false);
-    const text = await waitFor(async () => {
-      const t = await deepText(page);
-      return /\d+ hashes verified/.test(t) ? t : undefined;
-    }, "Archive Info の数");
-    expect(text).toMatch(/0 hashes verified, 2 invalid/);
-  });
-});
 
 describe("写しの時点の題", () => {
   it("写しの行は題に時点を添え、URL の欄に元の文書の URL を出す", async () => {
@@ -145,11 +121,6 @@ describe("Archive Info の BrowserHive の欄", () => {
   it("写しの時点は、記録の名をそのまま出す（新しい名の WACZ は新しい名）", async () => {
     const text = await infoText("snapshots-capture-scripts");
     expect(text).toContain("Snapshots: after-load, after-capture-scripts");
-  });
-
-  it("署名の無い WACZ は、署名を有効にも無効にも数えず not signed と言う", async () => {
-    const text = await infoText("snapshots");
-    expect(text).toMatch(/0 hashes verified, 1 invalid, not signed/);
   });
 
   it("browserhive:capture の無い WACZ には欄を出さない", async () => {
