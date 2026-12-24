@@ -165,6 +165,38 @@ describe("合本（multi-WACZ の JSON）", () => {
   });
 });
 
+describe("元の WACZ を包んだ 1 つの file（multi-wacz-package・CAPTURE-33）", () => {
+  // 中の WACZ の名は <外の名>#!/<中の path>。外の file は datapackage-digest.json を持たない（外は署名しない）
+  const idsOf = (name: string) => [":signature", ...FILES].map((f) => `default#!/${name}${f}`);
+  const wrapped = (name: string) => `${base}/${name}.multi.wacz`;
+
+  it("署名の正しい 2 本を包んだ物は、外は署名していないと言い、中の署名を 2 of 2 と、署名の者を出す", async () => {
+    const ids = [...idsOf("a.wacz"), ...idsOf("b.wacz")];
+    const { records, text, page } = await openAndRead(wrapped("wrapped-signed"), ids);
+    expect(ids.map((id) => records[id])).toEqual(ids.map(() => true));
+    // 外の file の署名の記録は「署名の無い WACZ」に数えない（数の行に not signed が出ない）
+    expect(text).toBe("8 hashes verified");
+    const all = (await deepText(page)).replace(/\s+/g, " ");
+    expect(all).toContain(
+      "This file is not signed itself: it wraps 2 original WACZ files byte for byte, and the signatures are theirs.",
+    );
+    expect(all).toContain("Signatures inside: 2 of 2 valid (signed by signer.example.invalid).");
+    // 外の file を 1 本に数えない
+    expect(all).toContain("Checked 2 of 2 archives.");
+  });
+
+  it("署名を壊した 1 本が混ざると、中の署名を 1 of 2 と言い、壊れた物の名を外の名を外して出す", async () => {
+    const ids = [...idsOf("a.wacz"), ...idsOf("tampered.wacz")];
+    const { records, text, page } = await openAndRead(wrapped("wrapped-mixed"), ids);
+    expect(records["default#!/tampered.wacz:signature"]).toBe(false);
+    expect(text).toBe("7 hashes verified, 1 invalid");
+    const all = (await deepText(page)).replace(/\s+/g, " ");
+    expect(all).toContain("Signatures inside: 1 of 2 valid (signed by signer.example.invalid).");
+    expect(all).toContain("Invalid in: tampered.wacz");
+    expect(all).not.toContain("default#!/");
+  });
+});
+
 describe("合本の中の取り込めない WACZ", () => {
   it("取り込めなかった WACZ は、照らせなかったと言う（後で照らすとは言わない）", async () => {
     const { records, text, page } = await openAndRead("/wacz/signed/missing.json", [

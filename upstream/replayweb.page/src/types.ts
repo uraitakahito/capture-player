@@ -79,6 +79,10 @@ export type ItemType = {
     invalidArchives?: string[];
     checkedOnRead?: boolean;
     numArchivesUnchecked?: number;
+    // capture-player: 2026-12-25 に足した（元の WACZ を包んだ 1 つの file。CAPTURE-33）
+    wrappedPackage?: boolean;
+    numArchivesValid?: number;
+    innerSigners?: string[];
     domain?: string;
     certFingerprint?: string;
     datapackageHash?: string;

@@ -88,7 +88,7 @@ export const startFixtures = async (): Promise<{ server: Server; base: string }>
     const inBucket =
       /^bucket\/[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*$/.test(name) && !name.includes("..");
     if (
-      (!/^[a-z-]+\.wacz$/.test(name) && !inBucket) ||
+      (!/^[a-z-]+(\.multi)?\.wacz$/.test(name) && !inBucket) ||
       !existsSync(file) ||
       !statSync(file).isFile()
     ) {

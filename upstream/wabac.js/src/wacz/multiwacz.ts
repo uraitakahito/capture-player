@@ -381,7 +381,17 @@ export class MultiWACZ
       "publicKey",
     ];
 
+    // capture-player: 2026-12-25 に足した。元の WACZ を包んだ 1 つの file（multi-wacz-package・CAPTURE-33）を開いた時。
+    // 中の WACZ の名は <外の名>#!/<中の path>（waczfile.ts の getName）。外の file は署名を持たない（包んだ物で、
+    // 元の署名は中の WACZ に在る）ので、外の署名の記録（id が signature）を「署名の無い WACZ」に数えず、
+    // wrappedPackage で言う
+    const wrapped = Object.keys(this.waczfiles).some((n) => n.includes("#!/"));
+
     for (const res of results) {
+      // @ts-expect-error [TODO] - TS2339 - Property 'id' does not exist on type
+      if (wrapped && res.id === "signature") {
+        continue;
+      }
       // @ts-expect-error [TODO] - TS2531 - Object is possibly 'null'. | TS2339 - Property 'id' does not exist on type 'ResourceEntry | PageEntry | DigestRefCount | (PageEntry & { size?: number | undefined; }) | { pages?: unknown[] | undefined; show?: boolean | undefined; title?: string | undefined; desc?: string | undefined; slug?: string | undefined; } | { ...; }'.
       // [TODO]
       // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
@@ -431,9 +441,12 @@ export class MultiWACZ
       ]),
     ]
       .filter((n) => n !== "")
+      // 包んだ file では、外の file（名に #!/ の無い物）を数えない（CAPTURE-33）
+      .filter((n) => !wrapped || n.includes("#!/"))
       // 長い名から当てる（a.wacz と a.wacz.1 のような、頭の同じ名）
       .sort((a, b) => b.length - a.length);
-    if (archives.length > 1) {
+    // 包んだ file は、中の WACZ が 1 本でも数える（外の file は署名を持たないので、中の数が要る。CAPTURE-33）
+    if (archives.length > 1 || (wrapped && archives.length > 0)) {
       const checked = new Set<string>();
       const invalid = new Set<string>();
       for (const res of results) {
@@ -464,6 +477,39 @@ export class MultiWACZ
       }
       info["numArchives"] = archives.length;
       info["numArchivesChecked"] = checked.size;
+      if (wrapped) {
+        // 包んだ file の中の署名: 照合に通った WACZ の数と、その署名の者（証明書の CN。無ければ署名が名乗る domain。
+        // 重ねない）。名は外の名を外して出す
+        const inner = (n: string) => n.slice(n.lastIndexOf("#!/") + 3);
+        const valid = new Set<string>();
+        const domains = new Map<string, string>();
+        for (const res of results) {
+          // @ts-expect-error [TODO] - TS2339 - Property 'id' does not exist on type
+          const id = String(res.id);
+          const name = archives.find((n) => id === n + ":signature" || id === n + ":domain");
+          if (!name) {
+            continue;
+          }
+          // @ts-expect-error [TODO] - TS2339 - Property 'matched' does not exist on type
+          const { expected, matched } = res;
+          if (id === name + ":signature" && matched === true) {
+            valid.add(name);
+          }
+          if (id === name + ":domain") {
+            const domain = typeof matched === "string" && matched ? matched : expected;
+            if (typeof domain === "string" && domain) {
+              domains.set(name, domain);
+            }
+          }
+        }
+        const signers = [...valid].map((n) => domains.get(n)).filter((d) => d !== undefined);
+        info["wrappedPackage"] = true;
+        info["numArchivesValid"] = valid.size;
+        info["innerSigners"] = [...new Set(signers)].sort();
+        const names = [...invalid].map(inner);
+        invalid.clear();
+        names.forEach((n) => invalid.add(n));
+      }
       // 取り込めなかった・読めなかった WACZ（後で照らせない物。照らせた物は除く）
       info["numArchivesUnchecked"] = unchecked.filter((n) => !checked.has(n)).length;
       info["invalidArchives"] = [...invalid].sort();

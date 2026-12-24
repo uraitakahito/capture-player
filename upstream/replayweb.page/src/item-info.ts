@@ -149,6 +149,8 @@ class ItemInfo extends LitElement {
       numUnsigned = 0,
       // capture-player: 2026-12-24 に足した。合本の WACZ の数（下の bundleLines が残りを言う。CAPTURE-69）
       numArchives = 0,
+      // capture-player: 2026-12-25 に足した。元の WACZ を包んだ 1 つの file（CAPTURE-33）
+      wrappedPackage = false,
       domain,
       certFingerprint,
       datapackageHash,
@@ -211,7 +213,9 @@ class ItemInfo extends LitElement {
               <p>
                 ${numValid} hashes
                 verified${numInvalid ? html`, ${numInvalid} invalid` : nothing}${numUnsigned
-                  ? html`, not signed`
+                  ? wrappedPackage
+                    ? html`, ${numUnsigned} inside not signed`
+                    : html`, not signed`
                   : nothing}
               </p>
               ${bundleLines(this.item!.verify)}

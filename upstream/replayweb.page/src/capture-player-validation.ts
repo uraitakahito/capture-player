@@ -16,6 +16,9 @@ export const WARC_NOT_CHECKED = html`<p class="warc-not-checked">
 
 // capture-player: 2026-12-24 に足した（CAPTURE-69）。合本（WACZ が 2 本以上）で、Validation の数の下に出す行:
 // いくつの WACZ を照らしたか（数が全部を正しいと読めないように、残りを言う）と、無効の記録の在る WACZ の名
+//
+// capture-player: 2026-12-25 に足した（CAPTURE-33）。元の WACZ を包んだ 1 つの file（multi-wacz-package）では、先頭に、
+// 外の file は署名していない事（元の署名は中の WACZ に在る）と、中の署名のうち照合に通った数と、その署名の者を出す
 export function bundleLines(verify: ItemType["verify"]) {
   const {
     numArchives = 0,
@@ -23,15 +26,31 @@ export function bundleLines(verify: ItemType["verify"]) {
     invalidArchives = [],
     checkedOnRead = false,
     numArchivesUnchecked = 0,
+    wrappedPackage = false,
+    numArchivesValid = 0,
+    innerSigners = [],
   } = verify ?? {};
-  if (numArchives < 2) {
+  if (numArchives < 2 && !(wrappedPackage && numArchives > 0)) {
     return nothing;
   }
   const rest = numArchives - numArchivesChecked;
   // 照らせなかった物（読めない・取り込めない）と、後で照らす物（pagesQueryUrl の合本で、まだ索引を読んでいない物）
   const couldNot = checkedOnRead ? Math.min(numArchivesUnchecked, rest) : rest;
   const later = rest - couldNot;
-  return html`<p class="archives-checked">
+  const wrapped = wrappedPackage
+    ? html`<p class="wrapped-package">
+          This file is not signed itself: it wraps ${numArchives} original
+          WACZ file${numArchives === 1 ? "" : "s"} byte for byte, and the
+          signatures are theirs.
+        </p>
+        <p class="inner-signatures">
+          Signatures inside: ${numArchivesValid} of ${numArchives}
+          valid${innerSigners.length
+            ? html` (signed by ${innerSigners.join(", ")})`
+            : nothing}.
+        </p>`
+    : nothing;
+  return html`${wrapped}<p class="archives-checked">
       Checked ${numArchivesChecked} of ${numArchives}
       archives${couldNot > 0
         ? html`; ${couldNot} could not be checked`

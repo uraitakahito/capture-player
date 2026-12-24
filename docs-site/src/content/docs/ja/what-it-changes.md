@@ -15,6 +15,8 @@ Archive Info の Validation の行（「4 hashes verified, 1 invalid」）は、
 
 合本では、Archive Info は、いくつのアーカイブを照らしたか（「Checked 2 of 5 archives」）と、無効の記録の在るアーカイブの名（「Invalid in: …」）も出します。ページの索引（`pagesQueryUrl`。capture-ledger が書く合本の形）の在る合本は、開く時に全部のアーカイブを読まず、上流はどれも照らしていませんでした。capture-player は、アーカイブの索引を初めて読む時（そのアーカイブのページか、ページの一覧の行を出す時）に、そのアーカイブの `datapackage-digest.json` と `datapackage.json` だけを読んで照らします。それまでのアーカイブは数えず、残りの数を行が言います。「8 hashes verified」と「Checked 2 of 5 archives」は、残りの 3 本が正しいとは言いません。読めなかったアーカイブは、30 秒より後にその索引を引く時に照らし直し、取り込めなかったアーカイブは、数に入れて「could not be checked」と言います。照らしが落ちても、再生は止まりません。埋め込んだビューア（`replay-with-info`）の receipt にも、同じ行が出ます。
 
+元の WACZ を包んだ 1 つの file（`multi-wacz-package`。capture-workbench がクロールの行から落とす `.multi.wacz`）は、それ自体は署名していません。元の WACZ をバイトのまま入れた物で、署名は中の WACZ の物です。上流は外の file の署名の無さを数えたので、中の WACZ がみな署名していても「not signed」と出し、外の file もアーカイブの 1 本に数えていました。capture-player は外の file を数えず、まずそれを言います（「This file is not signed itself: it wraps 2 original WACZ files byte for byte, and the signatures are theirs.」）。続けて、中の署名のうち合った数と、署名した者（「Signatures inside: 1 of 2 valid (signed by …)」）を出し、無効の物は file の中の名で挙げます。
+
 WARC の file は hash を計りません。ビューアは、ページに要るレコードだけを読み、file のまるごとは読みません。署名の後に変えたレコードはここでは見つからないので、アーカイブ全体は、すべての file の hash を計る [wacz-validator](https://github.com/uraitakahito/wacz-validator) で確かめます。Archive Info は、1 本でも合本でも、Validation の数の下にそう書き（「WARC files not checked」）、この節へのリンクを出します。
 
 ## ページの一覧の写し

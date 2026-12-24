@@ -53,6 +53,18 @@ counted among those that "could not be checked". A failed check never
 stops replay. The receipt of an embedded viewer (`replay-with-info`) shows the
 same lines.
 
+A file that wraps the original archives (`multi-wacz-package`, the
+`.multi.wacz` capture-workbench downloads from a crawl's row) is not signed
+itself: it holds the original WACZ files byte for byte, and the signatures are
+theirs. Upstream counted the missing signature of the outer file, so such a
+file showed "not signed" even when every archive inside was signed, and it
+counted the outer file as one of the archives. capture-player does not count
+the outer file, and says so first: "This file is not signed itself: it wraps 2
+original WACZ files byte for byte, and the signatures are theirs." Then it
+says how many signatures inside matched and who signed them ("Signatures
+inside: 1 of 2 valid (signed by …)"), and names the invalid ones by their
+names inside the file.
+
 The WARC files are not hashed: the viewer reads only the records a page needs,
 not the whole file. A record changed after signing is not found here; check the
 whole archive with [wacz-validator](https://github.com/uraitakahito/wacz-validator),
