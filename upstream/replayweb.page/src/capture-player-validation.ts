@@ -66,6 +66,7 @@ export function bundleLines(verify: ItemType["verify"]) {
     innerSigners = [],
     outerSignature = "unknown",
     numArchivesUnsigned = 0,
+    numArchivesSigned = 0,
   } = verify ?? {};
   if (numArchives < 2 && !(wrappedPackage && numArchives > 0)) {
     return nothing;
@@ -89,6 +90,7 @@ export function bundleLines(verify: ItemType["verify"]) {
         <p class="inner-signatures">${innerSignatures(
           numArchives,
           numArchivesValid,
+          numArchivesSigned,
           numArchivesUnsigned,
           innerSigners,
         )}</p>`
@@ -128,23 +130,38 @@ export function bundleLines(verify: ItemType["verify"]) {
 export function innerSignatures(
   numArchives: number,
   numValid: number,
+  numSigned: number,
   numUnsigned: number,
   signers: string[],
 ) {
   const signedBy = signers.length
     ? html` (signed by ${signers.join(", ")})`
     : nothing;
-  if (numUnsigned === 0) {
+  // 署名を読めていない物（取り込みが落ちた・まだ照らしていない）
+  const numNotChecked = Math.max(0, numArchives - numSigned - numUnsigned);
+  if (numSigned === numArchives) {
     return html`Signatures inside: ${numValid} of ${numArchives}
       valid${signedBy}.`;
   }
-  if (numUnsigned >= numArchives) {
+  if (numUnsigned === numArchives) {
     return numArchives === 1
       ? html`Signatures inside: the WACZ file inside is not signed.`
       : html`Signatures inside: none of the ${numArchives} WACZ files is
           signed.`;
   }
-  const numSigned = numArchives - numUnsigned;
-  return html`Signatures inside: ${numValid} of the ${numSigned} signed
-    valid${signedBy}; ${numUnsigned} not signed.`;
+  const parts = [];
+  if (numSigned > 0) {
+    parts.push(
+      html`${numValid} of ${numSigned} signed WACZ
+      file${numSigned === 1 ? "" : "s"} valid${signedBy}`,
+    );
+  }
+  if (numUnsigned > 0) {
+    parts.push(html`${numUnsigned} not signed`);
+  }
+  if (numNotChecked > 0) {
+    parts.push(html`${numNotChecked} not checked`);
+  }
+  return html`Signatures inside:
+    ${parts.map((p, k) => (k === 0 ? p : html`; ${p}`))}.`;
 }

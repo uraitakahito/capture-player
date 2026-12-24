@@ -281,7 +281,7 @@ describe("元の WACZ を包んだ 1 つの file（multi-wacz-package・CAPTURE-
     const { page } = await openAndRead(wrapped("wrapped-partly-signed"), ids);
     const all = (await deepText(page)).replace(/\s+/g, " ");
     expect(all).toContain(
-      "Signatures inside: 1 of the 2 signed valid (signed by signer.example.invalid); 1 not signed.",
+      "Signatures inside: 1 of 2 signed WACZ files valid (signed by signer.example.invalid); 1 not signed.",
     );
     expect(all).toContain("Invalid in: tampered.wacz");
   });

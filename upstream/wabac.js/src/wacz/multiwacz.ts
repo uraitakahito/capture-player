@@ -558,8 +558,10 @@ export class MultiWACZ
           return at < 0 ? n : n.slice(at + 3);
         };
         const valid = new Set<string>();
-        // capture-player: 2026-12-25 に足した。署名の無い中の WACZ（signature の expected が空。CAPTURE-69）
+        // capture-player: 2026-12-25 に足した。署名の無い中の WACZ（signature の expected が空）と、署名した中の WACZ
+        // （expected が空でない）。どちらも記録から数え、取り込みが途中で落ちた WACZ（:unchecked）は外す（CAPTURE-69）
         const unsigned = new Set<string>();
+        const signed = new Set<string>();
         const domains = new Map<string, string>();
         for (const res of results) {
           // @ts-expect-error [TODO] - TS2339 - Property 'id' does not exist on type
@@ -576,6 +578,8 @@ export class MultiWACZ
           }
           if (id === name + ":signature" && expected === "") {
             unsigned.add(name);
+          } else if (id === name + ":signature" && expected !== undefined) {
+            signed.add(name);
           }
           // capture-player: 2026-12-25 に改変。証明書の CN が、署名の名乗る domain（expected）と合う時だけ、署名の者として
           // 出す（合わない名を、確かめた名として出さない。CAPTURE-69）
@@ -601,9 +605,16 @@ export class MultiWACZ
             : outerMatched === false
               ? "invalid"
               : "unknown";
+        unchecked.forEach((n) => {
+          valid.delete(n);
+          unsigned.delete(n);
+          signed.delete(n);
+        });
         info["numArchivesValid"] = valid.size;
-        // 署名の無い中の WACZ の数（「0 of 5 valid」と言って、無効と読ませないため。CAPTURE-69）
+        // 署名の無い・署名した中の WACZ の数（「0 of 5 valid」と言って、無効と読ませないため。足りない分は、署名を
+        // 読めていない物。CAPTURE-69）
         info["numArchivesUnsigned"] = unsigned.size;
+        info["numArchivesSigned"] = signed.size;
         info["innerSigners"] = [...new Set(signers)].sort();
         const shown = [...invalid].map((n) => (wrappers.includes(n) || packages.includes(n) ? "this file" : inner(n)));
         invalid.clear();
