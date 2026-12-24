@@ -7,13 +7,17 @@
 // title に「外は署名なし」。外の datapackage-digest.json は無い（外は署名しない）。署名し直さない（作り物の鍵は要らない）。
 // - wrapped-signed.multi.wacz: 署名の正しい 2 本（a・b。どちらも signed-der.wacz の写し）
 // - wrapped-mixed.multi.wacz: 正しい 1 本（a）と、署名を壊した 1 本（tampered）
+// - wrapped-outer-signed.multi.wacz: 正しい 2 本を包み、外に a.wacz の datapackage-digest.json を写した物。外の署名は
+//   外の datapackage.json を覆わないので、無効に数える（外が署名を持つ時を「署名していない」と言わないか）
+// - bucket/signed/wrapped.multi.wacz・wrapped-in-json.json: wrapped-signed.multi.wacz の写しと、それと署名を壊した
+//   tampered.wacz を並べた JSON の合本（ふつうの WACZ を、包んだ file の中と取り違えて数から落とさないか）
 //
 // 時刻を決めて組むので、何度流しても同じバイト列になる。
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32 } from "node:zlib";
-import { writeZip, type Entry } from "./wacz-zip.ts";
+import { content, readZip, writeZip, type Entry } from "./wacz-zip.ts";
 
 const DIR = import.meta.dirname;
 const CRAWL = "00000000-0000-4000-8000-000000000033";
@@ -31,7 +35,7 @@ const stored = (name: string, data: Buffer): Entry => ({
   raw: data,
 });
 
-const wrap = (file: string, names: string[]): void => {
+const wrap = (file: string, names: string[], outerDigest?: Buffer): Buffer => {
   const members = names.map((n) => ({
     name: n,
     bytes: readFileSync(join(DIR, "bucket", "signed", n)),
@@ -59,9 +63,38 @@ const wrap = (file: string, names: string[]): void => {
   const zip = writeZip([
     ...members.map((m) => stored(m.name, m.bytes)),
     stored("datapackage.json", datapackage),
+    ...(outerDigest ? [stored("datapackage-digest.json", outerDigest)] : []),
   ]);
   writeFileSync(join(DIR, file), zip);
+  return zip;
 };
 
-wrap("wrapped-signed.multi.wacz", ["a.wacz", "b.wacz"]);
+const signed = wrap("wrapped-signed.multi.wacz", ["a.wacz", "b.wacz"]);
 wrap("wrapped-mixed.multi.wacz", ["a.wacz", "tampered.wacz"]);
+const digest = readZip(readFileSync(join(DIR, "bucket", "signed", "a.wacz"))).find(
+  (e) => e.name === "datapackage-digest.json",
+);
+if (!digest) throw new Error("a.wacz に datapackage-digest.json が無い");
+wrap("wrapped-outer-signed.multi.wacz", ["a.wacz", "b.wacz"], content(digest));
+
+writeFileSync(join(DIR, "bucket", "signed", "wrapped.multi.wacz"), signed);
+const hashOf = (name: string) =>
+  `sha256:${createHash("sha256")
+    .update(readFileSync(join(DIR, "bucket", "signed", name)))
+    .digest("hex")}`;
+writeFileSync(
+  join(DIR, "bucket", "signed", "wrapped-in-json.json"),
+  `${JSON.stringify(
+    {
+      title: "a plain WACZ and a wrapped file (CAPTURE-33)",
+      resources: ["tampered.wacz", "wrapped.multi.wacz"].map((name) => ({
+        name,
+        path: `/wacz/signed/${name}`,
+        hash: hashOf(name),
+        crawlId: CRAWL,
+      })),
+    },
+    null,
+    2,
+  )}\n`,
+);

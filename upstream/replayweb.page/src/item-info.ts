@@ -208,7 +208,11 @@ class ItemInfo extends LitElement {
         : nothing}
 
       <wr-labeled-field label="Validation" class="column">
-        ${numValid > 0 || numInvalid > 0 || numUnsigned > 0 || numArchives > 1
+        ${numValid > 0 ||
+        numInvalid > 0 ||
+        numUnsigned > 0 ||
+        numArchives > 1 ||
+        wrappedPackage
           ? html` <div style="display: block">
               <p>
                 ${numValid} hashes

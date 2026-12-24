@@ -83,6 +83,7 @@ export type ItemType = {
     wrappedPackage?: boolean;
     numArchivesValid?: number;
     innerSigners?: string[];
+    outerSignature?: "none" | "valid" | "invalid" | "unknown";
     domain?: string;
     certFingerprint?: string;
     datapackageHash?: string;

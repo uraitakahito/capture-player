@@ -17,8 +17,9 @@ export const WARC_NOT_CHECKED = html`<p class="warc-not-checked">
 // capture-player: 2026-12-24 に足した（CAPTURE-69）。合本（WACZ が 2 本以上）で、Validation の数の下に出す行:
 // いくつの WACZ を照らしたか（数が全部を正しいと読めないように、残りを言う）と、無効の記録の在る WACZ の名
 //
-// capture-player: 2026-12-25 に足した（CAPTURE-33）。元の WACZ を包んだ 1 つの file（multi-wacz-package）では、先頭に、
-// 外の file は署名していない事（元の署名は中の WACZ に在る）と、中の署名のうち照合に通った数と、その署名の者を出す
+// capture-player: 2026-12-25 に足した（CAPTURE-33）。WACZ を包んだ 1 つの file（multi-wacz-package）では、先頭に、
+// 外の file の署名（無い・有効・無効）と、中の WACZ の数、中の署名のうち照合に通った数と、照合した証明書の名を出す。
+// 中が元のバイトのままかはビューアは照らさないので、「元の」「バイトのまま」とは言わない
 export function bundleLines(verify: ItemType["verify"]) {
   const {
     numArchives = 0,
@@ -29,6 +30,7 @@ export function bundleLines(verify: ItemType["verify"]) {
     wrappedPackage = false,
     numArchivesValid = 0,
     innerSigners = [],
+    outerSignature = "unknown",
   } = verify ?? {};
   if (numArchives < 2 && !(wrappedPackage && numArchives > 0)) {
     return nothing;
@@ -39,9 +41,15 @@ export function bundleLines(verify: ItemType["verify"]) {
   const later = rest - couldNot;
   const wrapped = wrappedPackage
     ? html`<p class="wrapped-package">
-          This file is not signed itself: it wraps ${numArchives} original
-          WACZ file${numArchives === 1 ? "" : "s"} byte for byte, and the
-          signatures are theirs.
+          ${outerSignature === "none"
+            ? "This file is not signed itself."
+            : outerSignature === "valid"
+              ? "This file has its own signature, which is valid."
+              : outerSignature === "invalid"
+                ? "This file has its own signature, which is invalid."
+                : "This file's own signature is not checked yet."}
+          It holds ${numArchives} WACZ file${numArchives === 1 ? "" : "s"};
+          each one's own signature is checked below.
         </p>
         <p class="inner-signatures">
           Signatures inside: ${numArchivesValid} of ${numArchives}

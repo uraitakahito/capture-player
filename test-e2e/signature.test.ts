@@ -178,7 +178,7 @@ describe("元の WACZ を包んだ 1 つの file（multi-wacz-package・CAPTURE-
     expect(text).toBe("8 hashes verified");
     const all = (await deepText(page)).replace(/\s+/g, " ");
     expect(all).toContain(
-      "This file is not signed itself: it wraps 2 original WACZ files byte for byte, and the signatures are theirs.",
+      "This file is not signed itself. It holds 2 WACZ files; each one's own signature is checked below.",
     );
     expect(all).toContain("Signatures inside: 2 of 2 valid (signed by signer.example.invalid).");
     // 外の file を 1 本に数えない
@@ -194,6 +194,34 @@ describe("元の WACZ を包んだ 1 つの file（multi-wacz-package・CAPTURE-
     expect(all).toContain("Signatures inside: 1 of 2 valid (signed by signer.example.invalid).");
     expect(all).toContain("Invalid in: tampered.wacz");
     expect(all).not.toContain("default#!/");
+  });
+
+  it("外が署名を持つ file は、署名していないと言わず、外の署名の無効を数えて this file と名指す", async () => {
+    // 外の datapackage-digest.json は a.wacz の写しで、外の datapackage.json を覆わない
+    const ids = ["signature", "defaultdatapackage.json", ...idsOf("a.wacz"), ...idsOf("b.wacz")];
+    const { records, text, page } = await openAndRead(wrapped("wrapped-outer-signed"), ids);
+    expect(records["signature"]).toBe(false);
+    expect(text).toBe("8 hashes verified, 2 invalid");
+    const all = (await deepText(page)).replace(/\s+/g, " ");
+    expect(all).toContain("This file has its own signature, which is invalid.");
+    expect(all).not.toContain("not signed itself");
+    expect(all).toContain("Invalid in: this file");
+  });
+
+  it("JSON の合本の中の包んだ file は、並んだふつうの WACZ を数から落とさず、包んだ file の署名の無さを not signed に数えない", async () => {
+    const ids = [
+      "tampered.wacz:signature",
+      "wrapped.multi.wacz#!/a.wacz:signature",
+      "wrapped.multi.wacz#!/b.wacz:signature",
+    ];
+    const { records, text, page } = await openAndRead("/wacz/signed/wrapped-in-json.json", ids);
+    expect(ids.map((id) => records[id])).toEqual([false, true, true]);
+    expect(text).toBe("11 hashes verified, 1 invalid");
+    const all = (await deepText(page)).replace(/\s+/g, " ");
+    expect(all).toContain("Checked 3 of 3 archives.");
+    expect(all).toContain("Invalid in: tampered.wacz");
+    // JSON の合本は 1 つの file でないので、外の署名の行を出さない
+    expect(all).not.toContain("This file");
   });
 });
 

@@ -381,15 +381,31 @@ export class MultiWACZ
       "publicKey",
     ];
 
-    // capture-player: 2026-12-25 に足した。元の WACZ を包んだ 1 つの file（multi-wacz-package・CAPTURE-33）を開いた時。
-    // 中の WACZ の名は <外の名>#!/<中の path>（waczfile.ts の getName）。外の file は署名を持たない（包んだ物で、
-    // 元の署名は中の WACZ に在る）ので、外の署名の記録（id が signature）を「署名の無い WACZ」に数えず、
-    // wrappedPackage で言う
-    const wrapped = Object.keys(this.waczfiles).some((n) => n.includes("#!/"));
+    // capture-player: 2026-12-25 に足した。WACZ を包んだ file（multi-wacz-package・CAPTURE-33）。中の WACZ の名は
+    // <外の名>#!/<中の path>（waczfile.ts の getName）なので、ほかの名の頭になる名が、包んだ file（wrappers）。
+    // 包んだ file はアーカイブに数えない。包んだ file を 1 つ開いた時（ほかの名がみなその中）は wrapped で、外の
+    // 署名の記録（id が signature）が署名なし（expected が空）なら「署名の無い WACZ」に数えず、outerSignature で言う。
+    // 外が署名を持つ時は、ふつうの WACZ と同じく有効・無効に数える（fileType は保存されず、service worker を起こし
+    // 直すと消えるので、名の形で見分ける）
+    const names = Object.keys(this.waczfiles);
+    const wrappers = names.filter(
+      (n) => !n.includes("#!/") && names.some((m) => m.startsWith(n + "#!/")),
+    );
+    const wrapped =
+      wrappers.length === 1 &&
+      names.every((n) => n === wrappers[0] || n.startsWith(wrappers[0] + "#!/"));
+    // 包んだ file の署名の記録: 1 つ開いた時は名の頭が無い（signature）、JSON の合本の中では <名>:signature
+    const isOuterSignature = (id: string) =>
+      (wrapped && id === "signature") || wrappers.some((w) => id === w + ":signature");
+    // @ts-expect-error [TODO] - TS2339 - Property 'id' does not exist on type
+    const outer = wrapped ? results.find((res) => res.id === "signature") : undefined;
+    // @ts-expect-error [TODO] - TS2339 - Property 'expected' does not exist on type
+    const outerUnsigned = outer !== undefined && outer.expected === "";
 
     for (const res of results) {
+      // 包んだ file が署名を持たない（expected が空）のは、包んだ物だから。署名の無い WACZ に数えない
       // @ts-expect-error [TODO] - TS2339 - Property 'id' does not exist on type
-      if (wrapped && res.id === "signature") {
+      if (isOuterSignature(String(res.id)) && res.expected === "") {
         continue;
       }
       // @ts-expect-error [TODO] - TS2531 - Object is possibly 'null'. | TS2339 - Property 'id' does not exist on type 'ResourceEntry | PageEntry | DigestRefCount | (PageEntry & { size?: number | undefined; }) | { pages?: unknown[] | undefined; show?: boolean | undefined; title?: string | undefined; desc?: string | undefined; slug?: string | undefined; } | { ...; }'.
@@ -441,8 +457,8 @@ export class MultiWACZ
       ]),
     ]
       .filter((n) => n !== "")
-      // 包んだ file では、外の file（名に #!/ の無い物）を数えない（CAPTURE-33）
-      .filter((n) => !wrapped || n.includes("#!/"))
+      // 包んだ file（ほかの名の頭になる名）を数えない（CAPTURE-33）
+      .filter((n) => !wrappers.includes(n))
       // 長い名から当てる（a.wacz と a.wacz.1 のような、頭の同じ名）
       .sort((a, b) => b.length - a.length);
     // 包んだ file は、中の WACZ が 1 本でも数える（外の file は署名を持たないので、中の数が要る。CAPTURE-33）
@@ -462,7 +478,11 @@ export class MultiWACZ
         );
         if (!name) {
           // @ts-expect-error [TODO] - TS2339 - Property 'matched' does not exist on type
-          if (res.matched === false && packages.length) {
+          if (res.matched === false && wrapped) {
+            // 包んだ file を 1 つ開いた時の、外の記録（名の頭が無い）。外の file の無効（CAPTURE-33）
+            invalid.add(wrappers[0]!);
+            // @ts-expect-error [TODO] - TS2339 - Property 'matched' does not exist on type
+          } else if (res.matched === false && packages.length) {
             packages.forEach((p) => invalid.add(p));
           }
           continue;
@@ -478,9 +498,12 @@ export class MultiWACZ
       info["numArchives"] = archives.length;
       info["numArchivesChecked"] = checked.size;
       if (wrapped) {
-        // 包んだ file の中の署名: 照合に通った WACZ の数と、その署名の者（証明書の CN。無ければ署名が名乗る domain。
-        // 重ねない）。名は外の名を外して出す
-        const inner = (n: string) => n.slice(n.lastIndexOf("#!/") + 3);
+        // 包んだ file の中の署名: 照合に通った WACZ の数と、その署名の者（照合した証明書の CN だけ。公開鍵だけの署名の
+        // 名乗る domain は確かめていないので出さない。重ねない）。名は外の名を外して出し、外の file は「this file」
+        const inner = (n: string) => {
+          const at = n.lastIndexOf("#!/");
+          return at < 0 ? n : n.slice(at + 3);
+        };
         const valid = new Set<string>();
         const domains = new Map<string, string>();
         for (const res of results) {
@@ -491,24 +514,31 @@ export class MultiWACZ
             continue;
           }
           // @ts-expect-error [TODO] - TS2339 - Property 'matched' does not exist on type
-          const { expected, matched } = res;
+          const { matched } = res;
           if (id === name + ":signature" && matched === true) {
             valid.add(name);
           }
-          if (id === name + ":domain") {
-            const domain = typeof matched === "string" && matched ? matched : expected;
-            if (typeof domain === "string" && domain) {
-              domains.set(name, domain);
-            }
+          if (id === name + ":domain" && typeof matched === "string" && matched) {
+            domains.set(name, matched);
           }
         }
         const signers = [...valid].map((n) => domains.get(n)).filter((d) => d !== undefined);
         info["wrappedPackage"] = true;
+        // 外の署名: 無い（expected が空）・有効・無効・まだ照らしていない（記録が無いか matched が null）
+        // @ts-expect-error [TODO] - TS2339 - Property 'matched' does not exist on type
+        const outerMatched = outer?.matched;
+        info["outerSignature"] = outerUnsigned
+          ? "none"
+          : outerMatched === true
+            ? "valid"
+            : outerMatched === false
+              ? "invalid"
+              : "unknown";
         info["numArchivesValid"] = valid.size;
         info["innerSigners"] = [...new Set(signers)].sort();
-        const names = [...invalid].map(inner);
+        const shown = [...invalid].map((n) => (wrappers.includes(n) || packages.includes(n) ? "this file" : inner(n)));
         invalid.clear();
-        names.forEach((n) => invalid.add(n));
+        shown.forEach((n) => invalid.add(n));
       }
       // 取り込めなかった・読めなかった WACZ（後で照らせない物。照らせた物は除く）
       info["numArchivesUnchecked"] = unchecked.filter((n) => !checked.has(n)).length;
