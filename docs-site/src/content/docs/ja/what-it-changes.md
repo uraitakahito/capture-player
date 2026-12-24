@@ -110,7 +110,9 @@ About は、改変した物であること、ソースの在処、ライセン�
 
 ホームの画面は、capture-player の説明と、このサイトへのリンクを出します。上流は ReplayWeb.page の紹介のページを指します。アーカイブを 1 つも開いていない時は、WACZ のファイルを開けばそこに出ると言います。上流は ArchiveWeb.page と Browsertrix を勧めます。
 
-About のプライバシーの注は、Google Drive からアーカイブを開くことには対応していない、と言います。上流は、Google Drive が許可を求めることがある、と言います。capture-player は Google Drive のコードを変えずに残しています。その最初の手（公開のファイルかの確かめ）は helper proxy を通り、capture-player は helper proxy を使いません（上）。その後は `apis.google.com` から Google の script を読み、上流の OAuth の client ID で Google にサインインを求めます。その client は Webrecorder のサイトのために登録された物なので、capture-player の origin では Google が断ると見ています（Google に繋いで試してはいません）。
+## Google Drive を開かない
+
+capture-player は Google Drive からアーカイブを開かず、Google のサインインの script も読みません。上流は `googledrive://` のアドレスを、Webrecorder の helper proxy に公開のファイルかを問い、その後 `apis.google.com` から Google の script を読んで Google にサインインを求めて開きます。capture-player はどちらも無いビューアを build し（[helper proxy に送らない](#helper-proxy-に送らない)）、`googledrive://` のアドレスでは待たずに「Opening an archive from Google Drive is not supported in this viewer.」と出します。About のプライバシーの注も同じことを言います。上流は、Google Drive が許可を求めることがある、と言います。
 
 ## 変えていないこと: WebRTC
 

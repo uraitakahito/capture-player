@@ -27,7 +27,13 @@ class GDrive extends LitElement {
     };
   }
 
+  // capture-player: 2026-12-25 に改変（CAPTURE-242）。build が Google の script（__GDRIVE_API__）を空にした時は、
+  // 公開の確かめもサインインも試さず、対応していない事を出す（上流のままでは「Connecting to Google Drive...」で止まる）。
   updated(changedProperties: PropertyValues<this>) {
+    if (changedProperties.has("sourceUrl") && !__GDRIVE_API__) {
+      this.state = "unsupported";
+      return;
+    }
     if (changedProperties.has("sourceUrl")) {
       this.error = false;
       this.state = "trypublic";
@@ -161,6 +167,11 @@ class GDrive extends LitElement {
   }
 
   render() {
+    if (this.state === "unsupported") {
+      return html`<p class="has-text-danger">
+        Opening an archive from Google Drive is not supported in this viewer.
+      </p>`;
+    }
     return html` ${this.script()}
     ${this.state !== "trymanual"
       ? html` <p>Connecting to Google Drive...</p> `
