@@ -146,6 +146,19 @@ test("中の WACZ が ZIP64 の包んだ file も、中の WACZ の後ろで切�
   await t.throwsAsync(load(outer.subarray(0, innerEnd - 30)), { instanceOf: IncompleteZipError });
 });
 
+test("中の WACZ が ZIP64 の記録だけを持つ形の包んだ file も、中の WACZ の後ろで切れたら断る", async (t) => {
+  const innerRecords = storedZip([{ name: "datapackage.json", data: Buffer.from("{}") }], {
+    zip64: "records",
+  });
+  const outer = storedZip([
+    { name: "a.wacz", data: innerRecords },
+    { name: "datapackage.json", data: Buffer.from('{"profile":"multi-wacz-package"}') },
+  ]);
+  t.deepEqual(Object.keys(await load(outer)).sort(), ["a.wacz", "datapackage.json"]);
+  const innerEnd = 30 + "a.wacz".length + innerRecords.length;
+  await t.throwsAsync(load(outer.subarray(0, innerEnd)), { instanceOf: IncompleteZipError });
+});
+
 test("終わりの記録の無い file・0 バイトの file も断る", async (t) => {
   await t.throwsAsync(load(Buffer.alloc(0)), { instanceOf: IncompleteZipError });
   await t.throwsAsync(load(Buffer.alloc(100, 0x41)), { instanceOf: IncompleteZipError });

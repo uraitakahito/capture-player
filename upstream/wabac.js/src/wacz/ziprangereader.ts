@@ -245,12 +245,24 @@ export class ZipRangeReader {
     // 中央ディレクトリの終わりも余りの前なので、合う
     // ZIP64 の記録を持つが、終わりの記録の数と位置を最大値にしない zip（いつも ZIP64 の記録を書く道具）では、中央
     // ディレクトリは ZIP64 の終わりの記録の前で終わる。位置の記録（locator）が在れば、それが指す所も受ける
-    const locatorEnd =
-      directoryEnd === dataStartOffset + endoffset &&
-      endoffset >= 20 &&
-      view.getUint32(endoffset - 20, true) === 0x07064b50
-        ? this.getUint64(view, endoffset - 12, true)
-        : null;
+    // その位置に ZIP64 の終わりの記録の印が在り、記録が位置の記録の直前で終わる時だけ（印を見ないと、切れた file の
+    // 末尾に残った、中の WACZ の位置の記録の指す所を受けてしまう）
+    const locatorEnd = ((): number | null => {
+      if (
+        directoryEnd !== dataStartOffset + endoffset ||
+        endoffset < 20 ||
+        view.getUint32(endoffset - 20, true) !== 0x07064b50
+      ) {
+        return null;
+      }
+      const at = this.getUint64(view, endoffset - 12, true);
+      const local = at - dataStartOffset;
+      if (local < 0 || local + 56 > length || view.getUint32(local, true) !== 0x06064b50) {
+        return null;
+      }
+      const recordEnd = at + 12 + this.getUint64(view, local + 4, true);
+      return recordEnd === dataStartOffset + endoffset - 20 ? at : null;
+    })();
     if (offset + directorySize !== directoryEnd && offset + directorySize !== locatorEnd) {
       throw new IncompleteZipError(
         "its zip directory does not end where the end record says",
