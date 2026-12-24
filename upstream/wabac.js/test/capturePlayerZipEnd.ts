@@ -29,8 +29,14 @@ class BytesLoader extends BaseLoader {
 
 type Member = { name: string; data: Buffer };
 
-/** 無圧縮の zip を組む。zip64 なら、終わりの記録を 0xFFFF・0xFFFFFFFF にし、ZIP64 の記録と位置の記録を置く */
-function storedZip(members: Member[], { zip64 = false, trailer = 0 } = {}): Buffer {
+/**
+ * 無圧縮の zip を組む。zip64 が true なら、終わりの記録を 0xFFFF・0xFFFFFFFF にし、ZIP64 の記録と位置の記録を置く。
+ * "records" なら、ZIP64 の記録と位置の記録を置くが、終わりの記録はふつうの値のまま（いつも ZIP64 の記録を書く道具の形）
+ */
+function storedZip(
+  members: Member[],
+  { zip64 = false as boolean | "records", trailer = 0 } = {},
+): Buffer {
   const parts: Buffer[] = [];
   const central: Buffer[] = [];
   let offset = 0;
@@ -76,10 +82,11 @@ function storedZip(members: Member[], { zip64 = false, trailer = 0 } = {}): Buff
   }
   const end = Buffer.alloc(22);
   end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(zip64 ? 0xffff : members.length, 8);
-  end.writeUInt16LE(zip64 ? 0xffff : members.length, 10);
-  end.writeUInt32LE(zip64 ? 0xffffffff : cd.length, 12);
-  end.writeUInt32LE(zip64 ? 0xffffffff : offset, 16);
+  const max = zip64 === true;
+  end.writeUInt16LE(max ? 0xffff : members.length, 8);
+  end.writeUInt16LE(max ? 0xffff : members.length, 10);
+  end.writeUInt32LE(max ? 0xffffffff : cd.length, 12);
+  end.writeUInt32LE(max ? 0xffffffff : offset, 16);
   return Buffer.concat([...parts, cd, ...tail, end, Buffer.alloc(trailer, 0x2e)]);
 }
 
@@ -106,6 +113,8 @@ test("正しい zip・後ろに余りの在る zip・空の zip・ZIP64 の zip 
   t.deepEqual(await load(storedZip([])), {});
   t.deepEqual(Object.keys(await load(storedZip(members, { zip64: true }))), ["x.txt"]);
   t.deepEqual(Object.keys(await load(storedZip(members, { zip64: true, trailer: 10 }))), ["x.txt"]);
+  // ZIP64 の記録を持つが、終わりの記録の値を最大値にしない zip
+  t.deepEqual(Object.keys(await load(storedZip(members, { zip64: "records" }))), ["x.txt"]);
 });
 
 test("途中で切れた包んだ file は、どこで切れても IncompleteZipError で断る（空の file として開かない）", async (t) => {
@@ -124,7 +133,21 @@ test("途中で切れた包んだ file は、どこで切れても IncompleteZip
   }
 });
 
-test("終わりの記録の無い file も断る", async (t) => {
+test("中の WACZ が ZIP64 の包んだ file も、中の WACZ の後ろで切れたら断る（中の ZIP64 の記録を読んで空で開かない）", async (t) => {
+  const inner64 = storedZip([{ name: "datapackage.json", data: Buffer.from("{}") }], { zip64: true });
+  const outer = storedZip([
+    { name: "a.wacz", data: inner64 },
+    { name: "datapackage.json", data: Buffer.from('{"profile":"multi-wacz-package"}') },
+  ]);
+  t.deepEqual(Object.keys(await load(outer)).sort(), ["a.wacz", "datapackage.json"]);
+  const innerEnd = 30 + "a.wacz".length + inner64.length;
+  await t.throwsAsync(load(outer.subarray(0, innerEnd)), { instanceOf: IncompleteZipError });
+  // 中の ZIP64 の位置の記録の途中から切った物（ZIP64 の記録を探す前に止まる道）
+  await t.throwsAsync(load(outer.subarray(0, innerEnd - 30)), { instanceOf: IncompleteZipError });
+});
+
+test("終わりの記録の無い file・0 バイトの file も断る", async (t) => {
+  await t.throwsAsync(load(Buffer.alloc(0)), { instanceOf: IncompleteZipError });
   await t.throwsAsync(load(Buffer.alloc(100, 0x41)), { instanceOf: IncompleteZipError });
   await t.throwsAsync(load(a.subarray(0, a.length - 22)), { instanceOf: IncompleteZipError });
 });

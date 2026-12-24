@@ -169,7 +169,8 @@ export class ZipRangeReader {
     const length = data.byteLength;
 
     if (!length) {
-      return null;
+      // capture-player: 2026-12-25 に改変。0 バイトの file も断る（上流は null を返し、空の file として開いていた。CAPTURE-33）
+      throw new IncompleteZipError("it is empty");
     }
 
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
@@ -211,18 +212,23 @@ export class ZipRangeReader {
 
     //ZIP64 find offset
     if (offset === MAX_INT32 || entriesLeft === MAX_INT16) {
-      if (view.getUint32(endoffset - 20, true) !== 0x07064b50) {
-        console.warn("invalid zip64 EOCD locator");
-        return null;
+      if (endoffset < 20 || view.getUint32(endoffset - 20, true) !== 0x07064b50) {
+        // capture-player: 2026-12-25 に改変。上流は null を返し、空の file として開いていた（CAPTURE-33）
+        throw new IncompleteZipError("its ZIP64 end locator is missing");
       }
 
       const zip64Offset = this.getUint64(view, endoffset - 12, true);
 
       const viewOffset = zip64Offset - dataStartOffset;
 
-      if (view.getUint32(viewOffset, true) !== 0x06064b50) {
-        console.warn("invalid zip64 EOCD record");
-        return null;
+      if (
+        viewOffset < 0 ||
+        viewOffset + 56 > length ||
+        view.getUint32(viewOffset, true) !== 0x06064b50
+      ) {
+        // capture-player: 2026-12-25 に改変。上流は null を返し、空の file として開いていた。読んだ記録が中の
+        // WACZ の物（途中で切れた file）だと、指す位置がこの file の物でない（CAPTURE-33）
+        throw new IncompleteZipError("its ZIP64 end record is not where its locator says");
       }
 
       entriesLeft = this.getUint64(view, viewOffset + 32, true);
@@ -237,7 +243,15 @@ export class ZipRangeReader {
     // それが終わるはずの所とちょうど合う。合わないのは、読んだ終わりの記録がこの file の物でない時（途中で切れて、
     // 末尾に残った中の WACZ の物を読んだ）か、file が壊れている時。zip の後ろに余りの在る file は、記録の位置も
     // 中央ディレクトリの終わりも余りの前なので、合う
-    if (offset + directorySize !== directoryEnd) {
+    // ZIP64 の記録を持つが、終わりの記録の数と位置を最大値にしない zip（いつも ZIP64 の記録を書く道具）では、中央
+    // ディレクトリは ZIP64 の終わりの記録の前で終わる。位置の記録（locator）が在れば、それが指す所も受ける
+    const locatorEnd =
+      directoryEnd === dataStartOffset + endoffset &&
+      endoffset >= 20 &&
+      view.getUint32(endoffset - 20, true) === 0x07064b50
+        ? this.getUint64(view, endoffset - 12, true)
+        : null;
+    if (offset + directorySize !== directoryEnd && offset + directorySize !== locatorEnd) {
       throw new IncompleteZipError(
         "its zip directory does not end where the end record says",
       );
