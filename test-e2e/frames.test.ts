@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Browser, Frame, Page } from "puppeteer-core";
 
 import type { RunningViewer } from "../src/run.js";
-import { ROOT, launch, startFixtures, startViewer, waitFor } from "./helpers.js";
+import { ROOT, inFrame, launch, startFixtures, startViewer, waitFor } from "./helpers.js";
 
 const PLACE = "org/test/crawls/00000000-0000-4000-8000-000000000245/r1";
 const replay = JSON.parse(
@@ -73,32 +73,30 @@ const toLeaf2 = async (
   page: Page,
   how: "click" | "self",
 ): Promise<{ title: string; text: string }> => {
+  // 前に見つけた Frame は、replay が枠を作り直すと外れる。待つ間に読むのは inFrame で（helpers.ts）、押すのは
+  // 待って見つけたリンクの要素で
   const menu = await frameAt(page, "/links/frame/menu");
-  await waitFor(
-    () => menu.$("a[href$='/links/leaf/2']").then((a) => a ?? undefined),
+  const link = await waitFor(
+    () => inFrame(menu, (live) => live.$("a[href$='/links/leaf/2']").then((a) => a ?? undefined)),
     "leaf 2 のリンク",
   );
-  await menu.$eval(
-    "a[href$='/links/leaf/2']",
-    (a, mode) => {
-      const link = a;
-      if (mode === "self") link.target = "_self";
-      link.click();
-    },
-    how,
-  );
+  await link.evaluate((a, mode) => {
+    if (mode === "self") a.target = "_self";
+    a.click();
+  }, how);
   const target = await frameAt(page, "/links/leaf/2");
   return waitFor(
     () =>
-      target
-        // 読み終える前は、文書の途中までの字が読める
-        .evaluate(() =>
-          document.readyState === "loading"
-            ? undefined
-            : { title: document.title, text: document.body.innerText },
-        )
-        .then((r) => (r === undefined || r.text.trim() === "" ? undefined : r))
-        .catch(() => undefined),
+      inFrame(target, (live) =>
+        live
+          // 読み終える前は、文書の途中までの字が読める
+          .evaluate(() =>
+            document.readyState === "loading"
+              ? undefined
+              : { title: document.title, text: document.body.innerText },
+          )
+          .then((r) => (r === undefined || r.text.trim() === "" ? undefined : r)),
+      ),
     "leaf 2 の枠の中身",
   );
 };

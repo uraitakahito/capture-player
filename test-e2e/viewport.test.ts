@@ -345,13 +345,13 @@ describe("撮った時の窓の記録が無い WACZ", () => {
     // wombat が値を置いた後（読み込みが済んでから）に読む
     const v = await waitFor(
       () =>
-        frame
-          .evaluate(() =>
+        inFrame(frame, (live) =>
+          live.evaluate(() =>
             document.readyState === "complete" && "wbinfo" in window
               ? { w: innerWidth, dpr: devicePixelRatio }
               : undefined,
-          )
-          .catch(() => undefined),
+          ),
+        ),
       "再生のページの読み込み",
     );
     expect(v.dpr).toBe(2);
