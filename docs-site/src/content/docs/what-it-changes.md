@@ -260,14 +260,16 @@ linking to ReplayWeb.page's own page. When no archive is loaded, it says that an
 opened WACZ file shows up there, instead of recommending ArchiveWeb.page and
 Browsertrix.
 
-About's privacy notes say that opening an archive from Google Drive is not
-supported. Upstream says Google Drive may ask for authorization. capture-player
-keeps the Google Drive code unchanged. Its first step, the check for a public
-file, goes through the helper proxy, which capture-player does not use (above).
-After that it loads Google's script from `apis.google.com` and asks Google to
-sign in with upstream's OAuth client ID. That client is registered for
-Webrecorder's own site, so we expect Google to refuse it on capture-player's
-origin; this has not been tried against Google.
+## No Google Drive
+
+capture-player does not open archives from Google Drive, and does not load
+Google's sign-in script. Upstream opens a `googledrive://` address by asking
+Webrecorder's helper proxy whether the file is public, then loading Google's
+script from `apis.google.com` and asking Google to sign in. capture-player builds
+the viewer with neither (see [No helper proxy](#no-helper-proxy)), and a
+`googledrive://` address shows "Opening an archive from Google Drive is not
+supported in this viewer." instead of waiting. About's privacy notes say the
+same; upstream says Google Drive may ask for authorization.
 
 ## What it does not change: WebRTC
 
