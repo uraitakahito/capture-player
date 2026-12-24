@@ -45,6 +45,9 @@ const openAndRead = async (
   const page: Page = await context.newPage();
   await page.setViewport({ width: 1200, height: 900 });
   await page.goto(`${origin}/?source=${encodeURIComponent(source)}#view=pages`);
+  // Archive Info は取り込みが済んでから出る。先に待ち、取り込みの途中の記録（datapackage.json を照らす前の署名の
+  // true など）を読まない
+  await validationText(page);
   const records = await waitFor(
     async () => {
       const r = await verification(page);
