@@ -64,6 +64,16 @@ const drop = (target: string, name: string): void => {
 
 drop("signed-no-package.wacz", "datapackage.json");
 drop("signed-no-digest.wacz", "datapackage-digest.json");
+// pages/pages.jsonl を抜いた物（datapackage.json は挙げたまま。署名は通る）。無い file を「まだ」でなく「無い」と言うか
+drop("signed-no-pages.wacz", "pages/pages.jsonl");
+// 署名の名乗る domain（signedData.domain）だけを替えた物。署名は hash だけを覆うので照合に通るが、証明書の CN
+// （signer.example.invalid）と合わない。名を、確かめた名として出さないか
+derive(
+  "signed-other-domain.wacz",
+  "datapackage-digest.json",
+  '"domain": "signer.example.invalid",',
+  '"domain": "other.example.invalid",',
+);
 // 署名の欄より前で JSON を閉じずに切る（"signedData" の前の改行を、閉じない字に替える）
 derive(
   "signed-broken-digest.wacz",
@@ -92,6 +102,7 @@ const copies: [string, string][] = [
   ["changed-package.wacz", "signed-changed-package.wacz"],
   ["broken-package.wacz", "signed-broken-package.wacz"],
   ["broken-pages.wacz", "signed-broken-pages.wacz"],
+  ["other-domain.wacz", "signed-other-domain.wacz"],
 ];
 for (const [name, from] of copies) writeFileSync(join(bucket, name), readFileSync(join(DIR, from)));
 

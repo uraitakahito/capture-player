@@ -21,6 +21,26 @@ export function pendingPart(numPending = 0) {
   return numPending > 0 ? html`, ${numPending} not checked yet` : nothing;
 }
 
+// capture-player: 2026-12-25 に足した（CAPTURE-69）。datapackage.json が挙げるのに zip に無い file の数（「, 1 missing」）。
+// 無い file は照らす手が無いので、「まだ」と言わず、無いと言う
+export function missingPart(numMissing = 0) {
+  return numMissing > 0 ? html`, ${numMissing} missing` : nothing;
+}
+
+// capture-player: 2026-12-25 に足した（CAPTURE-69）。署名した者の名（Observed By）・証明書・署名した側の Package Hash と
+// 公開鍵を、確かめた物として出してよいか。署名が照合に通らない時は、どれも出さず「確かめていない」と訳を言う。署名は
+// 通っても、証明書の CN が署名の名乗る domain と合わない（か、証明書が無く公開鍵だけの）時は、名と証明書を出さない
+export function signerNotVerified(verify: ItemType["verify"]) {
+  const { signatureValid = false, signerVerified = false } = verify ?? {};
+  if (!signatureValid) {
+    return "Not verified: the signature did not verify";
+  }
+  if (!signerVerified) {
+    return "Not verified: no certificate for this name signed it";
+  }
+  return null;
+}
+
 // capture-player: 2026-12-24 に足した（CAPTURE-69）。合本（WACZ が 2 本以上）で、Validation の数の下に出す行:
 // いくつの WACZ を照らしたか（数が全部を正しいと読めないように、残りを言う）と、無効の記録の在る WACZ の名
 //
@@ -70,7 +90,9 @@ export function bundleLines(verify: ItemType["verify"]) {
       archives${couldNot > 0
         ? html`; ${couldNot} could not be checked`
         : nothing}${later > 0
-        ? html`; the other ${later} are checked when a page from them is read`
+        ? later === 1
+          ? html`; the other one is checked when a page from it is read`
+          : html`; the other ${later} are checked when a page from them is read`
         : nothing}.
     </p>
     ${invalidArchives.length

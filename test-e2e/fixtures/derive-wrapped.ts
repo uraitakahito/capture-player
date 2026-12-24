@@ -7,6 +7,7 @@
 // title に「外は署名なし」。外の datapackage-digest.json は無い（外は署名しない）。署名し直さない（作り物の鍵は要らない）。
 // - wrapped-signed.multi.wacz: 署名の正しい 2 本（a・b。どちらも signed-der.wacz の写し）
 // - wrapped-mixed.multi.wacz: 正しい 1 本（a）と、署名を壊した 1 本（tampered）
+// - wrapped-other-domain.multi.wacz: 署名の名乗る domain が証明書の CN と合わない 1 本（other-domain。CAPTURE-69）
 // - wrapped-outer-signed.multi.wacz: 正しい 2 本を包み、外に a.wacz の datapackage-digest.json を写した物。外の署名は
 //   外の datapackage.json を覆わないので、無効に数える（外が署名を持つ時を「署名していない」と言わないか）
 // - bucket/signed/wrapped.multi.wacz・wrapped-in-json.json: wrapped-signed.multi.wacz の写しと、それと署名を壊した
@@ -71,6 +72,8 @@ const wrap = (file: string, names: string[], outerDigest?: Buffer): Buffer => {
 
 const signed = wrap("wrapped-signed.multi.wacz", ["a.wacz", "b.wacz"]);
 wrap("wrapped-mixed.multi.wacz", ["a.wacz", "tampered.wacz"]);
+// 署名の名乗る domain が証明書の CN と合わない 1 本だけを包んだ物（中の署名の者に、その名を出さないか。CAPTURE-69）
+wrap("wrapped-other-domain.multi.wacz", ["other-domain.wacz"]);
 const digest = readZip(readFileSync(join(DIR, "bucket", "signed", "a.wacz"))).find(
   (e) => e.name === "datapackage-digest.json",
 );

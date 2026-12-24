@@ -14,7 +14,9 @@ import { tsToDate } from "./pageutils";
 import {
   WARC_NOT_CHECKED,
   bundleLines,
+  missingPart,
   pendingPart,
+  signerNotVerified,
 } from "./capture-player-validation";
 import prettyBytes from "pretty-bytes";
 import { property } from "lit/decorators.js";
@@ -181,6 +183,8 @@ export class RWPEmbedReceipt extends LitElement {
       numInvalid = 0,
       // capture-player: 2026-12-25 に足した。まだ照らしていない file の数（CAPTURE-590）
       numPending = 0,
+      // capture-player: 2026-12-25 に足した。zip に無い file の数（CAPTURE-69）
+      numMissing = 0,
       domain,
       certFingerprint,
       datapackageHash,
@@ -193,6 +197,11 @@ export class RWPEmbedReceipt extends LitElement {
     const certFingerprintUrl = certFingerprint
       ? `https://crt.sh/?q=${certFingerprint}`
       : "";
+
+    // capture-player: 2026-12-25 に足した。署名した者を確かめられない訳と、署名した側の hash・公開鍵を出すか（CAPTURE-69）
+    const notVerified =
+      domain || publicKey ? signerNotVerified(this.collInfo?.verify) : null;
+    const signedSideShown = !!this.collInfo?.verify?.signatureValid;
 
     const dateStr = this.ts
       ? dateTimeFormatter.format(tsToDate(this.ts) as Date)
@@ -274,7 +283,10 @@ export class RWPEmbedReceipt extends LitElement {
                 : nothing}
               <h3 class="mt-2">Archived On:</h3>
               <p>${dateStr}</p>
-              ${domain
+              ${notVerified
+                ? html` <h3 class="mt-2">Observed By:</h3>
+                    <p class="signer-not-verified">${notVerified}</p>`
+                : domain
                 ? html`
                     <h3 class="mt-2">Observed By:</h3>
                     <p>${domain}</p>
@@ -290,7 +302,7 @@ export class RWPEmbedReceipt extends LitElement {
                 ? html` <h3 class="mt-2">Created With:</h3>
                     <p>${software}</p>`
                 : ""}
-              ${!domain && publicKey
+              ${!domain && publicKey && signedSideShown
                 ? html` <h3 class="mt-2">Observer Public Key:</h3>
                     <p class="show-key">${publicKey}</p>`
                 : ""}
@@ -298,6 +310,7 @@ export class RWPEmbedReceipt extends LitElement {
               ${numValid > 0 ||
               numInvalid > 0 ||
               numPending > 0 ||
+              numMissing > 0 ||
               (this.collInfo?.verify?.numArchives ?? 0) > 1 ||
               // capture-player: 2026-12-25 に足した。包んだ file は中が 1 本でも行を出す（CAPTURE-33）
               this.collInfo?.verify?.wrappedPackage
@@ -305,12 +318,16 @@ export class RWPEmbedReceipt extends LitElement {
                       ${numValid} hashes
                       verified${numInvalid
                         ? html`, ${numInvalid} invalid`
-                        : ""}${pendingPart(numPending)}
+                        : ""}${pendingPart(numPending)}${missingPart(numMissing)}
                     </p>
                     ${bundleLines(this.collInfo?.verify)} ${WARC_NOT_CHECKED}`
                 : html` <p>Not Available</p> `}
               <h3 class="mt-2">Package Hash:</h3>
-              <p class="show-hash">${datapackageHash}</p>
+              <p class="show-hash">
+                ${datapackageHash && !signedSideShown
+                  ? "Not verified: the signature did not verify"
+                  : datapackageHash}
+              </p>
               ${this.collInfo?.size != null
                 ? html`
                     <h3 class="mt-2">Size</h3>
