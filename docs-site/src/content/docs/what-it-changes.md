@@ -234,8 +234,9 @@ User Docs in the top bar and the documentation link in About open this site in
 a new tab. Upstream points them to `/docs`, which the server does not serve.
 
 The home screen describes capture-player and links to this site, instead of
-linking to ReplayWeb.page's own page. When no archive is loaded, it says how to
-open one, instead of recommending ArchiveWeb.page and Browsertrix.
+linking to ReplayWeb.page's own page. When no archive is loaded, it says that an
+opened WACZ file shows up there, instead of recommending ArchiveWeb.page and
+Browsertrix.
 
 About's privacy notes say that opening an archive from Google Drive is not
 supported. Upstream says Google Drive may ask for authorization. capture-player
