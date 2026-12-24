@@ -70,7 +70,10 @@ describe("写しの時点の題", () => {
     const text = await waitFor(async () => {
       const frame = page.frames().find((f) => f.url().includes("mp_/"));
       if (!frame) return undefined;
-      const body = await frame.evaluate(() => document.body.innerText).catch(() => "");
+      // 読み終える前は、文書の途中までの字が読める
+      const body = await frame
+        .evaluate(() => (document.readyState === "loading" ? "" : document.body.innerText))
+        .catch(() => "");
       return body.trim() !== "" ? body : undefined;
     }, "写しのページ");
     expect(text.trim()).toBe("ok");
@@ -87,7 +90,10 @@ describe("本文を残さなかった文書", () => {
     const text = await waitFor(async () => {
       const frame = page.frames().find((f) => f.url().includes("mp_/"));
       if (!frame) return undefined;
-      const body = await frame.evaluate(() => document.body.innerText).catch(() => "");
+      // 読み終える前は、文書の途中までの字が読める
+      const body = await frame
+        .evaluate(() => (document.readyState === "loading" ? "" : document.body.innerText))
+        .catch(() => "");
       return body.includes("did not keep") ? body : undefined;
     }, "知らせのページ");
     expect(text).toContain("WARC-Truncated: length");

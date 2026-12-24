@@ -91,8 +91,13 @@ const toLeaf2 = async (
   return waitFor(
     () =>
       target
-        .evaluate(() => ({ title: document.title, text: document.body.innerText }))
-        .then((r) => (r.text.trim() === "" ? undefined : r))
+        // 読み終える前は、文書の途中までの字が読める
+        .evaluate(() =>
+          document.readyState === "loading"
+            ? undefined
+            : { title: document.title, text: document.body.innerText },
+        )
+        .then((r) => (r === undefined || r.text.trim() === "" ? undefined : r))
         .catch(() => undefined),
     "leaf 2 の枠の中身",
   );

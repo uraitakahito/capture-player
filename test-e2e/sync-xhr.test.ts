@@ -38,11 +38,19 @@ it("同期の XHR で読む部品が、記録から出る", async () => {
   await page.goto(
     `${origin}/?source=${encodeURIComponent(`${base}/sync-xhr.wacz`)}#${hash.toString()}`,
   );
+  // 読むのは、枠の文書を読み終えて（readyState が loading でない）から。wabac は HTML を字の切れ目ごとに流すので、
+  // 読み終える前は `<p id="part">` だけが在り、字が入る前の空の字が読める（CI で 1 度、空の字を受け取って落ちた）。
+  // 読み終えた 1 度目は "not loaded"（読み直しの前）なので、待ち続ける。読み終えても #part が無ければ、待っても
+  // 直らないので null を返して落とす
   const text = await waitFor(async () => {
     const frame = page.frames().find((f) => f.url().endsWith("mp_/http://fixture.test/"));
     if (frame === undefined) return undefined;
     const part = await inFrame(frame, (live) =>
-      live.evaluate(() => document.getElementById("part")?.textContent ?? undefined),
+      live.evaluate(() =>
+        document.readyState === "loading"
+          ? undefined
+          : (document.getElementById("part")?.textContent ?? null),
+      ),
     );
     return part === "not loaded" ? undefined : part;
   }, "同期の XHR で読む部品");

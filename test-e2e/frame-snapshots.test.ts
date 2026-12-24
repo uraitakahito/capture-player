@@ -90,13 +90,15 @@ const frameOf = (page: Page, url: string): Promise<Frame> =>
     `${url} の枠`,
   );
 
-/** 枠の文書の文字（空のうちは待つ） */
+/** 枠の文書の文字（読み終えるまでと、空のうちは待つ。読み終える前は、文書の途中までの字が読める） */
 const textOf = (frame: Frame): Promise<string> =>
   waitFor(
     () =>
       inFrame(frame, (f) =>
         f
-          .evaluate(() => document.body?.innerText ?? "")
+          .evaluate(() =>
+            document.readyState === "loading" ? "" : (document.body?.innerText ?? ""),
+          )
           .then((t) => (t.trim() === "" ? undefined : t)),
       ),
     `${frame.url()} の文字`,
