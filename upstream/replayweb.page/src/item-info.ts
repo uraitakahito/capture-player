@@ -8,6 +8,8 @@ import type { ItemType } from "./types";
 
 import "./components/labeled-field";
 import { dateTimeFormatter } from "./utils/dateTimeFormatter";
+// capture-player: 2026-12-24 に足した（CAPTURE-69）
+import { WARC_NOT_CHECKED } from "./capture-player-validation";
 
 // ===========================================================================
 class ItemInfo extends LitElement {
@@ -203,12 +205,15 @@ class ItemInfo extends LitElement {
 
       <wr-labeled-field label="Validation" class="column">
         ${numValid > 0 || numInvalid > 0 || numUnsigned > 0
-          ? html` <p>
-              ${numValid} hashes
-              verified${numInvalid ? html`, ${numInvalid} invalid` : nothing}${numUnsigned
-                ? html`, not signed`
-                : nothing}
-            </p>`
+          ? html` <div style="display: block">
+              <p>
+                ${numValid} hashes
+                verified${numInvalid ? html`, ${numInvalid} invalid` : nothing}${numUnsigned
+                  ? html`, not signed`
+                  : nothing}
+              </p>
+              ${WARC_NOT_CHECKED}
+            </div>`
           : html` Not Available`}
       </wr-labeled-field>
 

@@ -10,6 +10,8 @@ import { clickOnSpacebarPress } from "./misc";
 
 import { LitElement, html, css, nothing } from "lit";
 import { tsToDate } from "./pageutils";
+// capture-player: 2026-12-24 に足した（CAPTURE-69）
+import { WARC_NOT_CHECKED } from "./capture-player-validation";
 import prettyBytes from "pretty-bytes";
 import { property } from "lit/decorators.js";
 import type { ItemType } from "./types";
@@ -289,9 +291,10 @@ export class RWPEmbedReceipt extends LitElement {
               <h3 class="mt-2">Validation:</h3>
               ${numValid > 0 || numInvalid > 0
                 ? html` <p>
-                    ${numValid} hashes
-                    verified${numInvalid ? html`, ${numInvalid} invalid` : ""}
-                  </p>`
+                      ${numValid} hashes
+                      verified${numInvalid ? html`, ${numInvalid} invalid` : ""}
+                    </p>
+                    ${WARC_NOT_CHECKED}`
                 : html` <p>Not Available</p> `}
               <h3 class="mt-2">Package Hash:</h3>
               <p class="show-hash">${datapackageHash}</p>

@@ -6,6 +6,7 @@ import type { Browser, Page } from "puppeteer-core";
 
 import type { RunningViewer } from "../src/run.js";
 import {
+  deepText,
   launch,
   startFixtures,
   startViewer,
@@ -40,7 +41,7 @@ afterAll(async () => {
 const openAndRead = async (
   source: string,
   ids: string[],
-): Promise<{ records: Record<string, unknown>; text: string }> => {
+): Promise<{ records: Record<string, unknown>; text: string; page: Page }> => {
   const context = await browser.createBrowserContext();
   const page: Page = await context.newPage();
   await page.setViewport({ width: 1200, height: 900 });
@@ -56,7 +57,7 @@ const openAndRead = async (
     `照合の記録 ${ids.join(", ")}`,
   );
   await page.reload();
-  return { records, text: await validationText(page) };
+  return { records, text: await validationText(page), page };
 };
 
 const single = (name: string) => `${base}/${name}.wacz`;
@@ -161,5 +162,40 @@ describe("合本（multi-WACZ の JSON）", () => {
       true,
     ]);
     expect(text).toBe("9 hashes verified, 3 invalid");
+  });
+});
+
+describe("WARC を照らしていない事の注記", () => {
+  /** Validation の数の下の注記の字と、リンクの先 */
+  const note = (page: Page) =>
+    page.evaluate(() => {
+      const find = (root: Document | ShadowRoot): HTMLElement | null => {
+        const hit = root.querySelector<HTMLElement>(".warc-not-checked");
+        if (hit) return hit;
+        for (const el of root.querySelectorAll("*")) {
+          if (el.shadowRoot) {
+            const inner = find(el.shadowRoot);
+            if (inner) return inner;
+          }
+        }
+        return null;
+      };
+      const el = find(document);
+      return el ? { text: el.textContent, href: el.querySelector("a")?.href } : null;
+    });
+
+  const DOCS = "https://uraitakahito.github.io/capture-player/what-it-changes/#signatures";
+
+  it("1 本でも合本でも、Validation の数の下に、WARC の file を照らしていない事と docs へのリンクを出す", async () => {
+    for (const [source, ids] of [
+      [single("signed-der"), ["signature"]],
+      ["/wacz/signed/replay.json", ["a.wacz:signature", "b.wacz:signature"]],
+    ] as const) {
+      const { page } = await openAndRead(source, [...ids]);
+      const found = await waitFor(() => note(page).then((n) => n ?? undefined), "注記");
+      expect(found.text?.replace(/\s+/g, " ")).toContain("WARC files not checked");
+      expect(found.href).toBe(DOCS);
+      expect(await deepText(page)).toMatch(/hashes verified/);
+    }
   });
 });
