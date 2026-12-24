@@ -661,9 +661,10 @@ export class MultiWACZ
           await new WACZImporter(this, this.waczfiles[waczname]!, false).verify();
         }
         if (await recorded()) {
+          // 索引を計り終えてから照らし済みにする（計る読みが投げたら、30 秒より後にまた計る。CAPTURE-590）
+          await this.hashLoadedIndexes(waczname);
           this.verified.add(waczname);
           this.verifyFailedAt.delete(waczname);
-          await this.hashLoadedIndexes(waczname);
         } else {
           this.verifyFailedAt.set(waczname, Date.now());
         }
