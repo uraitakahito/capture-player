@@ -196,14 +196,14 @@ export class WACZImporter {
   }
 
   // capture-player: 2026-12-25 に足した（CAPTURE-69）。datapackage.json が挙げる file の待つ hash を残す。zip に無い file
-  // は、照らす手が無いまま「まだ照らしていない」に残っていた。無いと分かる記録（matched: false・missing: true）にし、
-  // getVerifyInfo が「N missing」と数える（欠けている事を隠さない）
+  // は、照らす手が無いまま「まだ照らしていない」に残っていた。無いと分かる記録（missing: true。照らしていないので
+  // matched は null）にし、getVerifyInfo が「N missing」と数える（欠けている事を隠さない。替えた物とは言わない）
   async registerExpectedHash(path: string, hash: string) {
     if (this.file.containsFile(path)) {
       await this.store.addVerifyData(this.waczname, path, hash);
     } else {
       await this.store.addVerifyDataList(this.waczname, [
-        { id: path, expected: hash, matched: false, missing: true },
+        { id: path, expected: hash, matched: null, missing: true },
       ]);
     }
   }

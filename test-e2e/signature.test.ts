@@ -223,9 +223,21 @@ describe("datapackage.json が挙げるのに zip に無い file（CAPTURE-69）
       "signature",
       "defaultdatapackage.json",
     ]);
-    expect(records["defaultpages/pages.jsonl"]).toBe(false);
+    expect(records["defaultpages/pages.jsonl"]).toBeNull();
     expect(records["defaultindexes/index.cdxj"]).toBeNull();
     expect(text).toBe("2 hashes verified, 1 not checked yet, 1 missing");
+  });
+
+  it("合本では、欠けた file の在る WACZ を、無効の物でなく欠けた物と名指す", async () => {
+    const { records, page } = await openAndRead("/wacz/signed/missing-file.json", [
+      "a.wacz:signature",
+      "no-pages.wacz:signature",
+    ]);
+    expect(records["no-pages.waczpages/pages.jsonl"]).toBeNull();
+    const all = (await deepText(page)).replace(/\s+/g, " ");
+    expect(all).toContain("1 missing");
+    expect(all).toContain("Missing files in: no-pages.wacz");
+    expect(all).not.toContain("Invalid in:");
   });
 });
 

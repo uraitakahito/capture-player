@@ -298,7 +298,8 @@ export class RWPEmbedReceipt extends LitElement {
                         </p>`
                       : ""}
                   `
-                : software
+                : ""}
+              ${!domain && software
                 ? html` <h3 class="mt-2">Created With:</h3>
                     <p>${software}</p>`
                 : ""}

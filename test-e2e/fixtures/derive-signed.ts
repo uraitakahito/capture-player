@@ -103,6 +103,7 @@ const copies: [string, string][] = [
   ["broken-package.wacz", "signed-broken-package.wacz"],
   ["broken-pages.wacz", "signed-broken-pages.wacz"],
   ["other-domain.wacz", "signed-other-domain.wacz"],
+  ["no-pages.wacz", "signed-no-pages.wacz"],
 ];
 for (const [name, from] of copies) writeFileSync(join(bucket, name), readFileSync(join(DIR, from)));
 
@@ -125,6 +126,8 @@ const bundle = (file: string, title: string, names: string[]): void => {
 bundle("replay.json", "signed (CAPTURE-69)", ["a.wacz", "b.wacz"]);
 // 取り込めない WACZ（置き場に無い）が 1 本混ざる合本。照らせなかった WACZ は「could not be checked」
 bundle("missing.json", "one missing (CAPTURE-69)", ["a.wacz", "missing.wacz"]);
+// zip に無い file（pages.jsonl）の在る WACZ が混ざる合本。無効でなく、欠けた物と名指すか
+bundle("missing-file.json", "one with a missing file (CAPTURE-69)", ["a.wacz", "no-pages.wacz"]);
 // 取り込みが途中で落ちる WACZ が 1 本混ざる合本。落ちた WACZ の照らせない記録を「not checked yet」に数えない
 bundle("broken-pages.json", "one fails in import (CAPTURE-590)", ["a.wacz", "broken-pages.wacz"]);
 bundle("mixed.json", "signed and changed (CAPTURE-69)", [
