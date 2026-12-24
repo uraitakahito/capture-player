@@ -167,6 +167,80 @@ describe("合本（multi-WACZ の JSON）", () => {
   });
 });
 
+describe("署名した者の見せ方（CAPTURE-69）", () => {
+  const ids = ["signature", ...FILES.map((f) => `default${f}`)];
+  const archiveInfo = async (page: Page) => (await deepText(page)).replace(/\s+/g, " ");
+
+  it("署名の正しい WACZ は、署名した者の名と証明書へのリンクと Package Hash を出す", async () => {
+    const { page } = await openAndRead(single("signed-der"), ids);
+    const all = await archiveInfo(page);
+    expect(all).toContain("signer.example.invalid View Certificate");
+    expect(all).toContain(
+      "sha256:648f693c467b855ff7bc2f6abadc02bcb30d72122aeab67ed2372e2f984d7812",
+    );
+    expect(all).not.toContain("Not verified");
+  });
+
+  it("署名が照合に落ちた WACZ は、署名した者の名・証明書・署名した側の Package Hash と公開鍵を出さない", async () => {
+    const { records, page } = await openAndRead(single("signed-tampered"), ids);
+    expect(records["signature"]).toBe(false);
+    const all = await archiveInfo(page);
+    expect(all).toContain("Not verified: the signature did not verify");
+    expect(all).not.toContain("signer.example.invalid");
+    expect(all).not.toContain("View Certificate");
+    expect(all).not.toContain("648f693c467b855ff7bc2f6abadc02bcb30d72122aeab67ed2372e2f984d7812");
+  });
+
+  it("署名は通るが、名乗る domain が証明書の CN と合わない WACZ は、どちらの名も確かめた名として出さない", async () => {
+    const { records, page } = await openAndRead(single("signed-other-domain"), ids);
+    expect(records["signature"]).toBe(true);
+    expect(records["domain"]).toBe("signer.example.invalid");
+    const all = await archiveInfo(page);
+    expect(all).toContain("Not verified: no certificate for this name signed it");
+    expect(all).not.toContain("other.example.invalid");
+    expect(all).not.toContain("signer.example.invalid");
+    expect(all).not.toContain("View Certificate");
+    // 署名は通るので、署名した側の hash は出す
+    expect(all).toContain(
+      "sha256:648f693c467b855ff7bc2f6abadc02bcb30d72122aeab67ed2372e2f984d7812",
+    );
+  });
+
+  it("包んだ file の中の署名が通っても、名乗る domain が証明書の CN と合わなければ、署名の者に出さない", async () => {
+    const id = "default#!/other-domain.wacz:signature";
+    const { records, page } = await openAndRead(`${base}/wrapped-other-domain.multi.wacz`, [id]);
+    expect(records[id]).toBe(true);
+    const all = await archiveInfo(page);
+    expect(all).toContain("Signatures inside: 1 of 1 valid.");
+    expect(all).not.toContain("signed by");
+  });
+});
+
+describe("datapackage.json が挙げるのに zip に無い file（CAPTURE-69）", () => {
+  it("無い file は「まだ」でなく「無い」と数える", async () => {
+    // pages.jsonl が無いので一覧は空で、ページを読まず、索引はまだ照らさない（「1 not checked yet」は索引）
+    const { records, text } = await openAndRead(single("signed-no-pages"), [
+      "signature",
+      "defaultdatapackage.json",
+    ]);
+    expect(records["defaultpages/pages.jsonl"]).toBeNull();
+    expect(records["defaultindexes/index.cdxj"]).toBeNull();
+    expect(text).toBe("2 hashes verified, 1 not checked yet, 1 missing");
+  });
+
+  it("合本では、欠けた file の在る WACZ を、無効の物でなく欠けた物と名指す", async () => {
+    const { records, page } = await openAndRead("/wacz/signed/missing-file.json", [
+      "a.wacz:signature",
+      "no-pages.wacz:signature",
+    ]);
+    expect(records["no-pages.waczpages/pages.jsonl"]).toBeNull();
+    const all = (await deepText(page)).replace(/\s+/g, " ");
+    expect(all).toContain("1 missing");
+    expect(all).toContain("Missing files in: no-pages.wacz");
+    expect(all).not.toContain("Invalid in:");
+  });
+});
+
 describe("元の WACZ を包んだ 1 つの file（multi-wacz-package・CAPTURE-33）", () => {
   // 中の WACZ の名は <外の名>#!/<中の path>。外の file は datapackage-digest.json を持たない（外は署名しない）
   const idsOf = (name: string) => [":signature", ...FILES].map((f) => `default#!/${name}${f}`);
@@ -278,7 +352,7 @@ describe("合本の中の取り込めない WACZ", () => {
     // 書いた後に取り込みが落ちる。索引の読みを止め、残る数を決める（a.wacz の索引 1 本だけが、まだ照らしていない物）
     reads.holdIndexes();
     try {
-      const { records, text } = await openAndRead("/wacz/signed/broken-pages.json", [
+      const { records, text, page } = await openAndRead("/wacz/signed/broken-pages.json", [
         "a.wacz:signature",
         "a.waczdatapackage.json",
         "a.waczpages/pages.jsonl",
@@ -288,6 +362,10 @@ describe("合本の中の取り込めない WACZ", () => {
       expect(records).toHaveProperty("broken-pages.wacz:unchecked");
       expect(records["broken-pages.waczpages/pages.jsonl"]).toBeNull();
       expect(text).toBe("5 hashes verified, 1 not checked yet");
+      // 取り込みが途中で落ちた WACZ は、署名を照らしていても、照らした側に数えない（CAPTURE-69）
+      expect((await deepText(page)).replace(/\s+/g, " ")).toContain(
+        "Checked 1 of 2 archives; 1 could not be checked.",
+      );
     } finally {
       reads.releaseIndexes();
     }
@@ -418,7 +496,7 @@ describe("pagesQueryUrl の在る合本（capture-ledger の形）", () => {
     expect(text).toContain("3 hashes verified");
     expect(text).not.toMatch(/hashes verified, \d+ invalid/);
     expect(text).toMatch(
-      /Checked 1 of 2 archives; (1 could not be checked|the other 1 are checked when a page from them is read)\./,
+      /Checked 1 of 2 archives; (1 could not be checked|the other one is checked when a page from it is read)\./,
     );
   });
 

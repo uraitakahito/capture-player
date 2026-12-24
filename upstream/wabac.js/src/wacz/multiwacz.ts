@@ -370,6 +370,8 @@ export class MultiWACZ
     // capture-player: 2026-12-25 に足した。待つ hash は在るのに、まだ照らしていない file の数（CAPTURE-590）。
     // 索引は、その WACZ の索引を初めて読む時に照らすので、それまでの数は途中の数。画面がそれを言う
     let numPending = 0;
+    // capture-player: 2026-12-25 に足した。datapackage.json が挙げるのに zip に無い file の数（CAPTURE-69）
+    let numMissing = 0;
     // file の記録の id は <WACZ の名><file の path>（区切りが無い）。署名と metadata の記録（signature・domain・
     // <名>:signature・<名>:unchecked など）は「:」と語で終わり、file でない
     const isFileRecord = (id: string) =>
@@ -383,16 +385,31 @@ export class MultiWACZ
       .map((res) => String(res.id))
       .filter((id) => id.endsWith(":unchecked"))
       .map((id) => id.slice(0, -":unchecked".length));
+    // capture-player: 2026-12-25 に足した。pagesQueryUrl の合本で開けなかった WACZ（:unreadable）。後で照らせたら、
+    // 照らした側に数える（取り込みが途中で落ちた :unchecked は、照らした側に数えない。CAPTURE-69）
+    const unreadable = (results as unknown as { id: unknown }[])
+      .map((res) => String(res.id))
+      .filter((id) => id.endsWith(":unreadable"))
+      .map((id) => id.slice(0, -":unreadable".length));
     const ofFailed = (id: string) =>
-      unchecked.some(
+      [...unchecked, ...unreadable].some(
         (n) =>
           id === n + "datapackage.json" ||
           id.startsWith(n + "pages/") ||
           id.startsWith(n + "indexes/"),
       );
-    type VerifyRecord = { id: unknown; expected?: unknown; matched?: unknown };
-    const isPending = ({ id, expected, matched }: VerifyRecord) =>
-      matched === null && !!expected && isFileRecord(String(id)) && !ofFailed(String(id));
+    type VerifyRecord = {
+      id: unknown;
+      expected?: unknown;
+      matched?: unknown;
+      missing?: boolean;
+    };
+    const isPending = ({ id, expected, matched, missing }: VerifyRecord) =>
+      matched === null &&
+      !missing &&
+      !!expected &&
+      isFileRecord(String(id)) &&
+      !ofFailed(String(id));
 
     // [TODO]
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -453,6 +470,10 @@ export class MultiWACZ
         } else {
           numInvalid++;
         }
+        // capture-player: 2026-12-25 に足した。zip に無い file（registerExpectedHash の missing）は、無効でなく、無い物と
+        // 数える（CAPTURE-69）
+      } else if ((res as unknown as { missing?: boolean }).missing === true) {
+        numMissing++;
         // @ts-expect-error [TODO] - TS2531 - Object is possibly 'null'. | TS2339 - Property 'matched' does not exist on type 'ResourceEntry | PageEntry | DigestRefCount | (PageEntry & { size?: number | undefined; }) | { pages?: unknown[] | undefined; show?: boolean | undefined; title?: string | undefined; desc?: string | undefined; slug?: string | undefined; } | { ...; }'.
       } else if (res.matched === true) {
         numValid++;
@@ -477,6 +498,7 @@ export class MultiWACZ
           .filter((f) => f.fileType !== MULTI_WACZ)
           .map((f) => f.waczname || ""),
         ...unchecked,
+        ...unreadable,
       ]),
     ]
       .filter((n) => n !== "")
@@ -488,6 +510,7 @@ export class MultiWACZ
     if (archives.length > 1 || (wrapped && archives.length > 0)) {
       const checked = new Set<string>();
       const invalid = new Set<string>();
+      const missingIn = new Set<string>();
       for (const res of results) {
         // @ts-expect-error [TODO] - TS2339 - Property 'id' does not exist on type
         const id = String(res.id);
@@ -517,7 +540,14 @@ export class MultiWACZ
         if (res.matched === false) {
           invalid.add(name);
         }
+        // capture-player: 2026-12-25 に足した。zip に無い file の在る WACZ（無効でなく、欠けた物。CAPTURE-69）
+        if ((res as unknown as { missing?: boolean }).missing === true) {
+          missingIn.add(name);
+        }
       }
+      // capture-player: 2026-12-25 に足した。取り込みが途中で落ちた WACZ（:unchecked の在る物）は、署名を照らしていても
+      // 照らした側に数えない（照らせなかった側で言う。CAPTURE-69）
+      unchecked.forEach((n) => checked.delete(n));
       info["numArchives"] = archives.length;
       info["numArchivesChecked"] = checked.size;
       if (wrapped) {
@@ -538,10 +568,19 @@ export class MultiWACZ
           }
           // @ts-expect-error [TODO] - TS2339 - Property 'matched' does not exist on type
           const { matched } = res;
+          const { expected } = res as unknown as VerifyRecord;
           if (id === name + ":signature" && matched === true) {
             valid.add(name);
           }
-          if (id === name + ":domain" && typeof matched === "string" && matched) {
+          // capture-player: 2026-12-25 に改変。証明書の CN が、署名の名乗る domain（expected）と合う時だけ、署名の者として
+          // 出す（合わない名を、確かめた名として出さない。CAPTURE-69）
+          if (
+            id === name + ":domain" &&
+            typeof matched === "string" &&
+            matched &&
+            typeof expected === "string" &&
+            matched.toLowerCase() === expected.toLowerCase()
+          ) {
             domains.set(name, matched);
           }
         }
@@ -562,10 +601,16 @@ export class MultiWACZ
         const shown = [...invalid].map((n) => (wrappers.includes(n) || packages.includes(n) ? "this file" : inner(n)));
         invalid.clear();
         shown.forEach((n) => invalid.add(n));
+        const shownMissing = [...missingIn].map((n) => inner(n));
+        missingIn.clear();
+        shownMissing.forEach((n) => missingIn.add(n));
       }
       // 取り込めなかった・読めなかった WACZ（後で照らせない物。照らせた物は除く）
-      info["numArchivesUnchecked"] = unchecked.filter((n) => !checked.has(n)).length;
+      info["numArchivesUnchecked"] = new Set(
+        [...unchecked, ...unreadable].filter((n) => !checked.has(n)),
+      ).size;
       info["invalidArchives"] = [...invalid].sort();
+      info["missingArchives"] = [...missingIn].sort();
       // 照らしていない WACZ を、後で照らすか（pagesQueryUrl の在る合本）・照らせなかったか（取り込みが落ちた）
       info["checkedOnRead"] = !!this.pagesQueryUrl;
     }
@@ -580,6 +625,21 @@ export class MultiWACZ
     // capture-player: 2026-12-25 に足した（CAPTURE-590）
     // @ts-expect-error [TODO] - TS4111 - Property 'numPending' comes from an index signature
     info.numPending = numPending;
+    // capture-player: 2026-12-25 に足した（CAPTURE-69）。zip に無い file の数と、名の頭の無い（1 本の）署名の結び:
+    // 署名が照合に通ったか（signatureValid）と、そのうえで証明書の CN が署名の名乗る domain と合ったか
+    // （signerVerified）。画面は、通らない時に、署名した者の名・証明書・署名した側の Package Hash を確かめた物のように
+    // 見せない
+    info["numMissing"] = numMissing;
+    const records = results as unknown as VerifyRecord[];
+    const rootSignature = records.find((res) => res.id === "signature");
+    const rootDomain = records.find((res) => res.id === "domain");
+    info["signatureValid"] = rootSignature?.matched === true;
+    info["signerVerified"] =
+      rootSignature?.matched === true &&
+      typeof rootDomain?.matched === "string" &&
+      rootDomain.matched !== "" &&
+      typeof rootDomain.expected === "string" &&
+      rootDomain.matched.toLowerCase() === rootDomain.expected.toLowerCase();
 
     return info;
   }
@@ -722,11 +782,12 @@ export class MultiWACZ
         await this.waczfiles[waczname].init();
       } catch (e) {
         // capture-player: 2026-12-24 に足した。pagesQueryUrl の在る合本で読めない（無い）WACZ は、照らせなかったと
-        // 言うため、記録を残す（matched は null で、数えない。CAPTURE-69）
+        // 言うため、記録を残す（matched は null で、数えない。CAPTURE-69）。後で読めて照らせることがあるので、取り込みが
+        // 落ちた物（:unchecked）と分けて :unreadable にする（照らせた後は、照らした側に数える。2026-12-25）
         if (this.pagesQueryUrl) {
           try {
             await this.addVerifyDataList(waczname + ":", [
-              { id: "unchecked", expected: true, matched: null },
+              { id: "unreadable", expected: true, matched: null },
             ]);
           } catch (e2) {
             console.warn(e2);

@@ -315,8 +315,9 @@ export const verification = (page: Page): Promise<Record<string, unknown> | unde
  */
 export const validationText = (page: Page): Promise<string> =>
   waitFor(async () => {
-    const m = /\d+ hashes verified(, \d+ invalid)?(, \d+ not checked yet)?(, not signed)?/.exec(
-      await deepText(page),
-    );
+    const m =
+      /\d+ hashes verified(, \d+ invalid)?(, \d+ not checked yet)?(, \d+ missing)?(, not signed)?/.exec(
+        await deepText(page),
+      );
     return m?.[0];
   }, "Archive Info の Validation");

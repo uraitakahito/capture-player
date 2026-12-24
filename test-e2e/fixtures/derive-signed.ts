@@ -64,6 +64,16 @@ const drop = (target: string, name: string): void => {
 
 drop("signed-no-package.wacz", "datapackage.json");
 drop("signed-no-digest.wacz", "datapackage-digest.json");
+// pages/pages.jsonl を抜いた物（datapackage.json は挙げたまま。署名は通る）。無い file を「まだ」でなく「無い」と言うか
+drop("signed-no-pages.wacz", "pages/pages.jsonl");
+// 署名の名乗る domain（signedData.domain）だけを替えた物。署名は hash だけを覆うので照合に通るが、証明書の CN
+// （signer.example.invalid）と合わない。名を、確かめた名として出さないか
+derive(
+  "signed-other-domain.wacz",
+  "datapackage-digest.json",
+  '"domain": "signer.example.invalid",',
+  '"domain": "other.example.invalid",',
+);
 // 署名の欄より前で JSON を閉じずに切る（"signedData" の前の改行を、閉じない字に替える）
 derive(
   "signed-broken-digest.wacz",
@@ -92,6 +102,8 @@ const copies: [string, string][] = [
   ["changed-package.wacz", "signed-changed-package.wacz"],
   ["broken-package.wacz", "signed-broken-package.wacz"],
   ["broken-pages.wacz", "signed-broken-pages.wacz"],
+  ["other-domain.wacz", "signed-other-domain.wacz"],
+  ["no-pages.wacz", "signed-no-pages.wacz"],
 ];
 for (const [name, from] of copies) writeFileSync(join(bucket, name), readFileSync(join(DIR, from)));
 
@@ -114,6 +126,8 @@ const bundle = (file: string, title: string, names: string[]): void => {
 bundle("replay.json", "signed (CAPTURE-69)", ["a.wacz", "b.wacz"]);
 // 取り込めない WACZ（置き場に無い）が 1 本混ざる合本。照らせなかった WACZ は「could not be checked」
 bundle("missing.json", "one missing (CAPTURE-69)", ["a.wacz", "missing.wacz"]);
+// zip に無い file（pages.jsonl）の在る WACZ が混ざる合本。無効でなく、欠けた物と名指すか
+bundle("missing-file.json", "one with a missing file (CAPTURE-69)", ["a.wacz", "no-pages.wacz"]);
 // 取り込みが途中で落ちる WACZ が 1 本混ざる合本。落ちた WACZ の照らせない記録を「not checked yet」に数えない
 bundle("broken-pages.json", "one fails in import (CAPTURE-590)", ["a.wacz", "broken-pages.wacz"]);
 bundle("mixed.json", "signed and changed (CAPTURE-69)", [

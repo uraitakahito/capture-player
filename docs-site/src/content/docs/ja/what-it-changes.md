@@ -17,6 +17,10 @@ Archive Info の Validation の行（「4 hashes verified, 1 invalid」）は、
 
 WACZ を包んだ 1 つの file（`multi-wacz-package`。capture-workbench がクロールの行から落とす `.multi.wacz`）は、ふつうはそれ自体を署名していません。WACZ を入れた物で、署名は中の WACZ がそれぞれ持ちます。上流は外の file の署名の無さを数えたので、中の WACZ がみな署名していても「not signed」と出し、外の file もアーカイブの 1 本に数えていました。capture-player は外の file を数えず、まず外が自分の署名を持つかを言います（「This file is not signed itself. It holds 2 WACZ files; each one's own signature is checked below.」）。外が署名を持つ file は、ほかのアーカイブと同じく照らして数え、その署名が有効か無効かを行が言い、無効なら「this file」と名指します。続けて、中の署名のうち合った数（「Signatures inside: 1 of 2 valid」）と、証明書で照らした署名なら、その証明書の名（「signed by …」。署名が名乗るだけの名は出しません）を出し、無効の物は file の中の名で挙げます。中の WACZ が元のバイトのままかは、ビューアは照らしません。それを言うのは file を作った側（capture-ledger）で、中の署名がそれぞれを示します。包んだ file をほかの WACZ と並べた JSON の合本では、包んだ file の中のアーカイブとほかの WACZ を同じに数えます。
 
+Archive Info は、署名した者（Observed By と証明書へのリンク）・署名した hash（Package Hash）・署名者の公開鍵を、署名が照合に通った時だけ出します。通らない時は、名の代わりに「Not verified: the signature did not verify」と出し、hash も鍵も出しません。署名が通っても、署名が名乗る名（`signedData.domain`）が証明書の名（証明書の subject の CN。大文字と小文字は区別しません）と合わない時は、「Not verified: no certificate for this name signed it」と出し、どちらの名も出しません。証明書が無く公開鍵だけで署名した物は名を名乗らないので、Observed By を出しません。包んだ file の中の署名の者（「signed by …」）も同じです。
+
+`datapackage.json` が挙げるのにアーカイブに無い file は、まだ照らしていない物でなく、無い物と数えます（「2 hashes verified, 1 missing」）。照らす物が無いためです。無効とも言わず、合本では、file の欠けたアーカイブを名指します（「Missing files in: …」）。取り込みが途中で落ちたアーカイブは、落ちる前に署名を照らしていても、照らせなかった物に数えます。ページの索引の在る合本で開けなかったアーカイブも、後で開いて照らせるまでは同じに数えます。
+
 WARC の file は hash を計りません。ビューアは、ページに要るレコードだけを読み、file のまるごとは読みません。署名の後に変えたレコードはここでは見つからないので、アーカイブ全体は、すべての file の hash を計る [wacz-validator](https://github.com/uraitakahito/wacz-validator) で確かめます。Archive Info は、1 本でも合本でも、Validation の数の下にそう書き（「WARC files not checked」）、この節へのリンクを出します。
 
 ## 途中で切れた file

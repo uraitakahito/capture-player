@@ -75,6 +75,25 @@ maker says so (capture-ledger), and each inner signature is what shows it.
 A bundle described by JSON that lists a wrapped file among other WACZ files
 counts the archives inside the wrapped file and the other WACZ files alike.
 
+Archive Info shows who signed an archive (Observed By, with a link to the
+certificate), the hash that was signed (Package Hash) and the signer's public
+key only when the signature verified. When it did not, it says "Not verified:
+the signature did not verify" instead of the name, and shows neither the hash
+nor the key. A signature can verify while the name it claims (`signedData.domain`) is not the
+name in its certificate (the CN in the certificate's subject, compared without
+regard to case): the name is then shown as "Not verified: no certificate for
+this name signed it", and neither name is shown. A signature made with a public
+key and no certificate claims no name, and Observed By is left out. The same
+rule holds for the signers inside a wrapped file ("signed by …").
+
+A file that `datapackage.json` lists but the archive does not hold is counted
+as missing ("2 hashes verified, 1 missing"), not as one not checked yet: there
+is nothing to check. It is not called invalid either; in a bundle, the archives
+that lack a file are named ("Missing files in: …"). An archive whose loading failed part of the way is counted
+among those that could not be checked, even when its signature was checked
+before it failed. An archive of a page-indexed bundle that could not be opened
+is counted the same way until it is opened and checked later.
+
 The WARC files are not hashed: the viewer reads only the records a page needs,
 not the whole file. A record changed after signing is not found here; check the
 whole archive with [wacz-validator](https://github.com/uraitakahito/wacz-validator),

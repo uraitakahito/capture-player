@@ -138,7 +138,7 @@ export class WACZImporter {
           if (isIndexPath(res.path)) {
             // [TODO]
             // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument
-            await this.store.addVerifyData(this.waczname, res.path, res.hash);
+            await this.registerExpectedHash(res.path, res.hash);
           }
         }
       } catch (e) {
@@ -193,6 +193,19 @@ export class WACZImporter {
       this.datapackageMatched = true;
     }
     return text;
+  }
+
+  // capture-player: 2026-12-25 に足した（CAPTURE-69）。datapackage.json が挙げる file の待つ hash を残す。zip に無い file
+  // は、照らす手が無いまま「まだ照らしていない」に残っていた。無いと分かる記録（missing: true。照らしていないので
+  // matched は null）にし、getVerifyInfo が「N missing」と数える（欠けている事を隠さない。替えた物とは言わない）
+  async registerExpectedHash(path: string, hash: string) {
+    if (this.file.containsFile(path)) {
+      await this.store.addVerifyData(this.waczname, path, hash);
+    } else {
+      await this.store.addVerifyDataList(this.waczname, [
+        { id: path, expected: hash, matched: null, missing: true },
+      ]);
+    }
   }
 
   // capture-player: 2026-12-24 に足した（loadDigestData から移した）。合本の中の WACZ の署名の記録は <名>: で始まる
@@ -335,7 +348,7 @@ export class WACZImporter {
         pagesHash = res.hash;
         // [TODO]
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-        await this.store.addVerifyData(this.waczname, res.path, res.hash);
+        await this.registerExpectedHash(res.path, res.hash);
         // capture-player: 2026-12-24 に改変。.cdxj も照らす（上流は .idx と .cdx だけを待ち、BrowserHive の
         // indexes/index.cdxj は計っても捨てていた。CAPTURE-69）
         // [TODO]
@@ -343,7 +356,7 @@ export class WACZImporter {
       } else if (isIndexPath(res.path)) {
         // [TODO]
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-        await this.store.addVerifyData(this.waczname, res.path, res.hash);
+        await this.registerExpectedHash(res.path, res.hash);
       }
     }
 

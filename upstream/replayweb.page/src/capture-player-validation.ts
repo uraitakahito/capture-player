@@ -21,6 +21,31 @@ export function pendingPart(numPending = 0) {
   return numPending > 0 ? html`, ${numPending} not checked yet` : nothing;
 }
 
+// capture-player: 2026-12-25 に足した（CAPTURE-69）。datapackage.json が挙げるのに zip に無い file の数（「, 1 missing」）。
+// 無い file は照らす手が無いので、「まだ」と言わず、無いと言う
+export function missingPart(numMissing = 0) {
+  return numMissing > 0 ? html`, ${numMissing} missing` : nothing;
+}
+
+// capture-player: 2026-12-25 に足した（CAPTURE-69）。署名した者の名（Observed By）・証明書・署名した側の Package Hash と
+// 公開鍵を、確かめた物として出してよいか。署名が照合に通らない時は、どれも出さず「確かめていない」と訳を言う。署名は
+// 通っても、証明書の CN が署名の名乗る domain と合わない（か、証明書が無く公開鍵だけの）時は、名と証明書を出さない
+// 名乗る名（domain）の無い、公開鍵だけの署名は、名を名乗らないので、通った時は何も言わない（null）
+export function signerNotVerified(verify: ItemType["verify"]) {
+  const {
+    signatureValid = false,
+    signerVerified = false,
+    domain,
+  } = verify ?? {};
+  if (!signatureValid) {
+    return "Not verified: the signature did not verify";
+  }
+  if (domain && !signerVerified) {
+    return "Not verified: no certificate for this name signed it";
+  }
+  return null;
+}
+
 // capture-player: 2026-12-24 に足した（CAPTURE-69）。合本（WACZ が 2 本以上）で、Validation の数の下に出す行:
 // いくつの WACZ を照らしたか（数が全部を正しいと読めないように、残りを言う）と、無効の記録の在る WACZ の名
 //
@@ -32,6 +57,8 @@ export function bundleLines(verify: ItemType["verify"]) {
     numArchives = 0,
     numArchivesChecked = 0,
     invalidArchives = [],
+    // capture-player: 2026-12-25 に足した。zip に無い file の在る WACZ（CAPTURE-69）
+    missingArchives = [],
     checkedOnRead = false,
     numArchivesUnchecked = 0,
     wrappedPackage = false,
@@ -70,9 +97,20 @@ export function bundleLines(verify: ItemType["verify"]) {
       archives${couldNot > 0
         ? html`; ${couldNot} could not be checked`
         : nothing}${later > 0
-        ? html`; the other ${later} are checked when a page from them is read`
+        ? later === 1
+          ? html`; the other one is checked when a page from it is read`
+          : html`; the other ${later} are checked when a page from them is read`
         : nothing}.
     </p>
+    ${missingArchives.length
+      ? html`<p class="missing-archives">
+          Missing files in:
+          ${missingArchives.slice(0, 10).join(", ")}${missingArchives.length >
+          10
+            ? html` and ${missingArchives.length - 10} more`
+            : nothing}
+        </p>`
+      : nothing}
     ${invalidArchives.length
       ? html`<p class="invalid-archives">
           Invalid in:

@@ -81,8 +81,11 @@ export async function verifyWACZSignature({
 
     // [TODO]
     // eslint-disable-next-line @typescript-eslint/prefer-optional-chain
-    if (cert.subject && cert.subject.startsWith("CN=")) {
-      domainActual = cert.subject.substring(3);
+    // capture-player: 2026-12-25 に改変。subject の中の CN= を探す（上流は頭が CN= の時だけ取り、「C=US, O=…, CN=x」の
+    // 形では名が取れなかった。この名と署名の名乗る domain が合うかで、署名した者の名を出すかを決める。CAPTURE-69）
+    const cn = /(?:^|,\s*)CN=([^,]+)/.exec(cert.subject || "");
+    if (cn) {
+      domainActual = cn[1]!.trim();
     }
 
     //signature = parseASN1Signature(signature);

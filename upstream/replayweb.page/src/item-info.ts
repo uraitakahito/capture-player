@@ -12,7 +12,9 @@ import { dateTimeFormatter } from "./utils/dateTimeFormatter";
 import {
   WARC_NOT_CHECKED,
   bundleLines,
+  missingPart,
   pendingPart,
+  signerNotVerified,
 } from "./capture-player-validation";
 
 // ===========================================================================
@@ -153,6 +155,8 @@ class ItemInfo extends LitElement {
       numUnsigned = 0,
       // capture-player: 2026-12-25 に足した。まだ照らしていない file の数（CAPTURE-590）
       numPending = 0,
+      // capture-player: 2026-12-25 に足した。zip に無い file の数（CAPTURE-69）
+      numMissing = 0,
       // capture-player: 2026-12-24 に足した。合本の WACZ の数（下の bundleLines が残りを言う。CAPTURE-69）
       numArchives = 0,
       // capture-player: 2026-12-25 に足した。元の WACZ を包んだ 1 つの file（CAPTURE-33）
@@ -167,6 +171,12 @@ class ItemInfo extends LitElement {
     const certFingerprintUrl = certFingerprint
       ? `https://crt.sh/?q=${certFingerprint}`
       : "";
+
+    // capture-player: 2026-12-25 に足した。署名した者を確かめられない訳（確かめられたら null。CAPTURE-69）
+    const notVerified =
+      domain || publicKey ? signerNotVerified(this.item!.verify) : null;
+    // 署名した側の Package Hash と公開鍵は、署名が通った時だけ出す
+    const signedSideShown = !!(this.item!.verify ?? {}).signatureValid;
 
     return html` <div class="columns">
       ${item!.name || item!.title
@@ -191,7 +201,7 @@ class ItemInfo extends LitElement {
           </wr-labeled-field>`
         : nothing}
       ${this.renderSource()}
-      ${domain
+      ${domain && !notVerified
         ? html`
             <wr-labeled-field label="Observed By" class="column">
               <p>${domain}</p>
@@ -202,6 +212,13 @@ class ItemInfo extends LitElement {
                     ></span
                   >`
                 : nothing}
+            </wr-labeled-field>
+          `
+        : nothing}
+      ${(domain || publicKey) && notVerified
+        ? html`
+            <wr-labeled-field label="Observed By" class="column">
+              <p class="signer-not-verified">${notVerified}</p>
             </wr-labeled-field>
           `
         : nothing}
@@ -218,6 +235,7 @@ class ItemInfo extends LitElement {
         numInvalid > 0 ||
         numUnsigned > 0 ||
         numPending > 0 ||
+        numMissing > 0 ||
         numArchives > 1 ||
         wrappedPackage
           ? html` <div style="display: block">
@@ -225,7 +243,9 @@ class ItemInfo extends LitElement {
                 ${numValid} hashes
                 verified${numInvalid
                   ? html`, ${numInvalid} invalid`
-                  : nothing}${pendingPart(numPending)}${numUnsigned
+                  : nothing}${pendingPart(numPending)}${missingPart(
+                  numMissing,
+                )}${numUnsigned
                   ? wrappedPackage
                     ? html`, ${numUnsigned} inside not signed`
                     : html`, not signed`
@@ -239,20 +259,29 @@ class ItemInfo extends LitElement {
 
       ${this.renderBrowserHive()}
 
+      <!-- capture-player: 2026-12-25 に改変。署名した側の hash と公開鍵は、署名が通った時だけ出す（CAPTURE-69） -->
       <wr-labeled-field
         label="Package Hash"
         class="column"
-        .copy=${datapackageHash}
+        .copy=${signedSideShown ? datapackageHash : undefined}
       >
-        ${datapackageHash || "Not Available"}
+        ${datapackageHash
+          ? signedSideShown
+            ? datapackageHash
+            : "Not verified: the signature did not verify"
+          : "Not Available"}
       </wr-labeled-field>
 
       <wr-labeled-field
         label="Observer Public Key"
         class="column"
-        .copy=${publicKey}
+        .copy=${signedSideShown ? publicKey : undefined}
       >
-        ${publicKey || "Not Available"}
+        ${publicKey
+          ? signedSideShown
+            ? publicKey
+            : "Not verified: the signature did not verify"
+          : "Not Available"}
       </wr-labeled-field>
 
       <wr-labeled-field label="Loading Mode" class="column">
