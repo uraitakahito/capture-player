@@ -147,6 +147,10 @@ class ItemInfo extends LitElement {
       numInvalid = 0,
       // capture-player: 2026-11-12 に足した。署名の無い WACZ の数（wabac の multiwacz.ts）
       numUnsigned = 0,
+      // capture-player: 2026-12-24 に足した。合本の WACZ の数・照らした数・無効の在る WACZ（CAPTURE-69）
+      numArchives = 0,
+      numArchivesChecked = 0,
+      invalidArchives = [],
       domain,
       certFingerprint,
       datapackageHash,
@@ -204,7 +208,7 @@ class ItemInfo extends LitElement {
         : nothing}
 
       <wr-labeled-field label="Validation" class="column">
-        ${numValid > 0 || numInvalid > 0 || numUnsigned > 0
+        ${numValid > 0 || numInvalid > 0 || numUnsigned > 0 || numArchives > 1
           ? html` <div style="display: block">
               <p>
                 ${numValid} hashes
@@ -212,6 +216,23 @@ class ItemInfo extends LitElement {
                   ? html`, not signed`
                   : nothing}
               </p>
+              ${numArchives > 1
+                ? html`<p class="archives-checked">
+                    Checked ${numArchivesChecked} of ${numArchives}
+                    archives${numArchivesChecked < numArchives
+                      ? html`; the other
+                        ${numArchives - numArchivesChecked} are checked when a
+                        page from them is read`
+                      : nothing}.
+                  </p>`
+                : nothing}
+              ${invalidArchives.length
+                ? html`<p class="invalid-archives">
+                    Invalid in: ${invalidArchives.slice(0, 10).join(", ")}${invalidArchives.length > 10
+                      ? html` and ${invalidArchives.length - 10} more`
+                      : nothing}
+                  </p>`
+                : nothing}
               ${WARC_NOT_CHECKED}
             </div>`
           : html` Not Available`}

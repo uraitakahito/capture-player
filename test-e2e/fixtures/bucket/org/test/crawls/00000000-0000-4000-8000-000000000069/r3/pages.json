@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "crawlId": "00000000-0000-4000-8000-000000000069",
+  "rev": 3,
+  "pages": [
+    {
+      "id": "409d7ff3-d5df-46a1-b4b9-7bc1d65e165b-a.wacz",
+      "url": "http://capture-fixtures.capture-ledger:8080/plain-html",
+      "ts": "2026-11-10T19:07:00.211Z",
+      "title": "ok",
+      "filename": "a.wacz",
+      "depth": 0,
+      "stage": null,
+      "keys": ["http://capture-fixtures.capture-ledger:8080/plain-html"]
+    },
+    {
+      "id": "409d7ff3-d5df-46a1-b4b9-7bc1d65e165b-after-load-a.wacz",
+      "url": "urn:browserhive:snapshot:after-load:http://capture-fixtures.capture-ledger:8080/plain-html",
+      "ts": "2026-11-10T19:07:02.622Z",
+      "title": "ok",
+      "filename": "a.wacz",
+      "depth": 0,
+      "stage": null,
+      "keys": [
+        "urn:browserhive:snapshot:after-load:http://capture-fixtures.capture-ledger:8080/plain-html"
+      ]
+    },
+    {
+      "id": "409d7ff3-d5df-46a1-b4b9-7bc1d65e165b-after-behaviors-a.wacz",
+      "url": "urn:browserhive:snapshot:after-behaviors:http://capture-fixtures.capture-ledger:8080/plain-html",
+      "ts": "2026-11-10T19:07:03.884Z",
+      "title": "ok",
+      "filename": "a.wacz",
+      "depth": 0,
+      "stage": null,
+      "keys": [
+        "urn:browserhive:snapshot:after-behaviors:http://capture-fixtures.capture-ledger:8080/plain-html"
+      ]
+    }
+  ]
+}

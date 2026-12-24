@@ -73,6 +73,10 @@ export type ItemType = {
     numInvalid?: number;
     // capture-player: 2026-11-12 に足した
     numUnsigned?: number;
+    // capture-player: 2026-12-24 に足した（CAPTURE-69）
+    numArchives?: number;
+    numArchivesChecked?: number;
+    invalidArchives?: string[];
     domain?: string;
     certFingerprint?: string;
     datapackageHash?: string;

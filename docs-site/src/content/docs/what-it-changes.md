@@ -35,7 +35,19 @@ only what was checked: a signature, and a file whose hash was compared. A file
 not checked yet is not counted; upstream counted it as invalid, so even a
 correctly signed archive showed "1 invalid", and in a replay bundle every
 archive added invalid ones. An index is checked when the first page of the
-archive is read, so the count can grow after that (reopen Archive Info).
+archive is read, so the count can grow after that. Archive Info reads the
+counts again each time it opens.
+
+In a replay bundle, Archive Info also says how many of its archives were
+checked ("Checked 2 of 5 archives") and names those with an invalid record
+("Invalid in: …"). A bundle with a page index (`pagesQueryUrl`, as
+capture-ledger writes them) does not read every archive when it opens, and
+upstream checked none of them. capture-player checks an archive the first time
+its index is read, when a page or a page-list row from it is shown: it reads
+`datapackage-digest.json` and `datapackage.json` of that archive only. Until
+then, an archive is not counted, and the line says how many are left; "8
+hashes verified" with "Checked 2 of 5 archives" does not say that the other
+three are correct. A failed check never stops replay.
 
 The WARC files are not hashed: the viewer reads only the records a page needs,
 not the whole file. A record changed after signing is not found here; check the

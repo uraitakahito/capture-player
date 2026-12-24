@@ -2166,6 +2166,29 @@ class Item extends LitElement {
     // TODO: Fix this the next time the file is edited.
     // eslint-disable-next-line @typescript-eslint/no-floating-promises
     this.archiveInfoDialog.value?.show();
+    // capture-player: 2026-12-24 に足した（CAPTURE-69）
+    void this.refreshVerifyInfo();
+  }
+
+  // capture-player: 2026-12-24 に足した。Archive Info を開くたびに照合の数を読み直す。索引や、pagesQueryUrl の在る
+  // 合本の WACZ は、ページを読む時に照らすので、開いた時の数のままだと古くなる（CAPTURE-69）
+  async refreshVerifyInfo() {
+    const prefix = this.itemInfo?.apiPrefix;
+    if (!prefix) {
+      return;
+    }
+    try {
+      const resp = await fetch(prefix + "?verify=1");
+      if (resp.status !== 200) {
+        return;
+      }
+      const { verify } = (await resp.json()) as { verify?: ItemType["verify"] };
+      if (verify) {
+        this.itemInfo = { ...(this.itemInfo as ItemType), verify };
+      }
+    } catch (e) {
+      console.warn(e);
+    }
   }
   onHideInfoDialog() {
     // TODO: Fix this the next time the file is edited.

@@ -199,3 +199,104 @@ describe("WARC を照らしていない事の注記", () => {
     }
   });
 });
+
+describe("pagesQueryUrl の在る合本（capture-ledger の形）", () => {
+  const CRAWL = "00000000-0000-4000-8000-000000000069";
+  const URL = "http://capture-fixtures.capture-ledger:8080/plain-html";
+  const source = (rev: number) => `/wacz/org/test/crawls/${CRAWL}/r${String(rev)}/replay.json`;
+  const sigs = (names: string[]) => names.map((n) => `${n}:signature`);
+
+  /** Archive Info を開く（開くたびに照合の数を読み直す） */
+  const showInfo = (page: Page) =>
+    page.evaluate(() => {
+      const walk = (root: Document | ShadowRoot): boolean => {
+        for (const el of root.querySelectorAll("*")) {
+          const e = el as unknown as { onShowInfoDialog?: () => void };
+          if (typeof e.onShowInfoDialog === "function") {
+            e.onShowInfoDialog();
+            return true;
+          }
+          if (el.shadowRoot && walk(el.shadowRoot)) return true;
+        }
+        return false;
+      };
+      return walk(document);
+    });
+
+  /**
+   * 一覧を開き、ページを再生し、`ids` の記録が照らされるまで待ってから Archive Info を開き、Validation の字を返す。
+   * 照らすのは、その WACZ の索引を初めて読む時（一覧の絵か再生）
+   */
+  const replayAndRead = async (rev: number, ids: string[], checked: string) => {
+    const context = await browser.createBrowserContext();
+    const page = await context.newPage();
+    await page.setViewport({ width: 1200, height: 900 });
+    await page.goto(`${origin}/?source=${encodeURIComponent(source(rev))}#view=pages`);
+    // 一覧の行が出るまで（行の絵が、その WACZ の索引を読む）
+    await waitFor(
+      async () => ((await deepText(page)).includes("Snapshot after load") ? true : undefined),
+      "一覧の行",
+    );
+    await page.goto(
+      `${origin}/?source=${encodeURIComponent(source(rev))}#view=replay&url=${encodeURIComponent(URL)}&ts=20261110190700`,
+    );
+    const records = await waitFor(
+      async () => {
+        const r = await verification(page);
+        return r && ids.every((id) => typeof r[id] === "boolean") ? r : undefined;
+      },
+      `照合の記録 ${ids.join(", ")}`,
+    );
+    const text = await waitFor(async () => {
+      await showInfo(page);
+      const t = await deepText(page);
+      // 読み直しが届くまで、開いた時の数が出ている
+      return t.includes(checked) ? t : undefined;
+    }, "Archive Info の照らした数");
+    return { page, records, text };
+  };
+
+  it("署名の正しい 2 本は、ページを読んだ WACZ から照らし、invalid に数えない", async () => {
+    const ids = [...sigs(["a.wacz", "b.wacz"]), "a.waczdatapackage.json", "b.waczdatapackage.json"];
+    const { records, text } = await replayAndRead(1, ids, "Checked 2 of 2 archives.");
+    expect(ids.map((id) => records[id])).toEqual(ids.map(() => true));
+    expect(text).not.toMatch(/hashes verified, \d+ invalid/);
+    expect(text).toContain("Checked 2 of 2 archives.");
+    expect(text).not.toContain("Invalid in:");
+  });
+
+  it("壊した WACZ のページを読むと、その WACZ を invalid に数え、名を出す。読んでいない WACZ は照らしていないと言う", async () => {
+    const { records, text } = await replayAndRead(
+      2,
+      sigs(["tampered.wacz"]),
+      "Checked 1 of 2 archives; the other 1 are checked when a page from them is read",
+    );
+    expect(records["tampered.wacz:signature"]).toBe(false);
+    expect(records["a.wacz:signature"]).toBeUndefined();
+    expect(text).toContain("2 hashes verified, 1 invalid");
+    expect(text).toContain("Invalid in: tampered.wacz");
+    expect(text).toMatch(
+      /Checked 1 of 2 archives; the other 1 are checked when a page from them is read/,
+    );
+  });
+
+  it("正しい WACZ のページだけを読んだ時は、照らした 1 本だけを数え、もう 1 本は照らしていないと言う", async () => {
+    const { records, text } = await replayAndRead(3, sigs(["a.wacz"]), "Checked 1 of 2 archives");
+    expect(records["a.wacz:signature"]).toBe(true);
+    expect(records["tampered.wacz:signature"]).toBeUndefined();
+    expect(text).toContain("3 hashes verified");
+    expect(text).not.toMatch(/hashes verified, \d+ invalid/);
+    expect(text).toMatch(/Checked 1 of 2 archives; the other 1/);
+  });
+
+  it("datapackage.json が読めず照らしが落ちても、再生は止まらず、署名は invalid に数える", async () => {
+    const { page, records } = await replayAndRead(4, sigs(["broken-package.wacz"]), "2 invalid");
+    expect(records["broken-package.wacz:signature"]).toBe(false);
+    const body = await waitFor(async () => {
+      const frame = page.frames().find((f) => f.url().includes("mp_/"));
+      const t = frame ? await frame.evaluate(() => document.body.innerText).catch(() => "") : "";
+      return t.trim() !== "" ? t : undefined;
+    }, "再生したページの字");
+    expect(body).toContain("ok");
+  });
+});

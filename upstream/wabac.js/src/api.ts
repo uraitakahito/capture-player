@@ -139,6 +139,13 @@ class API {
 
         const db = store?.db;
 
+        // capture-player: 2026-12-24 に足した。?verify=1 は照合の数だけを返す（Archive Info を開くたびに読み直し、
+        // 後から照らした物も数に入れるため。?all=1 は全ページを読むので重い。CAPTURE-69）
+        // @ts-expect-error [TODO] - TS4111 - Property '_query' comes from an index signature
+        if (params._query.get("verify") === "1") {
+          return { verify: await store?.getVerifyInfo() };
+        }
+
         // @ts-expect-error [TODO] - TS4111 - Property '_query' comes from an index signature, so it must be accessed with ['_query'].
         if (params._query.get("all") === "1") {
           if (db) {

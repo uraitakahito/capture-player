@@ -16,6 +16,13 @@ const WEBARCHIVE_YAML = "webarchive.yaml";
 
 const PAGE_BATCH_SIZE = 500;
 
+// capture-player: 2026-12-24 に足した。照らす索引の file（CAPTURE-69）
+function isIndexPath(path: string) {
+  return (
+    path.endsWith(".idx") || path.endsWith(".cdx") || path.endsWith(".cdxj")
+  );
+}
+
 // ==========================================================================
 export class WACZImporter {
   store: MultiWACZ;
@@ -66,18 +73,60 @@ export class WACZImporter {
       metadata = await this.loadOldPackageYAML(WEBARCHIVE_YAML);
     }
 
-    // capture-player: 2026-12-24 に足した。署名を有効に残すのは、datapackage.json を計り、署名した hash と合った時
-    // だけ。合わない・計れない・datapackage.json が無い時は、署名はこのアーカイブの datapackage.json を覆わない
-    // ので、署名を無効にする（上流は署名した hash に対して照合するだけで、署名を有効に数えた。CAPTURE-69）
+    await this.markUnboundSignature(datapackageDigest);
+
+    // [TODO]
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return metadata || {};
+  }
+
+  // capture-player: 2026-12-24 に足した。署名を有効に残すのは、datapackage.json を計り、署名した hash と合った時
+  // だけ。合わない・計れない・datapackage.json が無い時は、署名はこのアーカイブの datapackage.json を覆わない
+  // ので、署名を無効にする（上流は署名した hash に対して照合するだけで、署名を有効に数えた。CAPTURE-69）
+  async markUnboundSignature(datapackageDigest: string | null | undefined) {
     if (datapackageDigest && !this.datapackageMatched) {
       await this.store.addVerifyDataList(this.sigPrefix, [
         { id: "signature", expected: true, matched: false },
       ]);
     }
+  }
 
-    // [TODO]
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return metadata || {};
+  // capture-player: 2026-12-24 に足した。照らすだけで、ページも metadata も取り込まない（CAPTURE-69）。
+  // pagesQueryUrl の在る合本は WACZ ごとの取り込み（load）をしないので、署名を何も照らしていなかった。
+  // multiwacz.ts の loadIndex が、その WACZ の索引を初めて読む前に呼ぶ: 署名・datapackage.json を照らし、
+  // 索引の待つ hash を残す（索引は、この後の loadCDX・loadIDX が照らす）
+  async verify() {
+    let datapackageDigest = null;
+
+    if (this.file.containsFile(DATAPACKAGE_DIGEST_JSON)) {
+      datapackageDigest = await this.loadDigestData(DATAPACKAGE_DIGEST_JSON);
+    } else {
+      await this.store.addVerifyData(this.sigPrefix, "signature", "");
+    }
+
+    // 読みが落ちても（datapackage.json が JSON でない など）、署名を有効のまま残さない
+    try {
+      if (this.file.containsFile(DATAPACKAGE_JSON)) {
+        const datapackage = JSON.parse(
+          // [TODO]
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+          await this.loadTextFileFromWACZ(DATAPACKAGE_JSON, datapackageDigest),
+        );
+        // [TODO]
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+        for (const res of datapackage.resources || []) {
+          // [TODO]
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument
+          if (isIndexPath(res.path)) {
+            // [TODO]
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument
+            await this.store.addVerifyData(this.waczname, res.path, res.hash);
+          }
+        }
+      }
+    } finally {
+      await this.markUnboundSignature(datapackageDigest);
+    }
   }
 
   async loadTextFileFromWACZ(
@@ -244,11 +293,9 @@ export class WACZImporter {
         await this.store.addVerifyData(this.waczname, res.path, res.hash);
         // capture-player: 2026-12-24 に改変。.cdxj も照らす（上流は .idx と .cdx だけを待ち、BrowserHive の
         // indexes/index.cdxj は計っても捨てていた。CAPTURE-69）
-      } else if (
-        res.path.endsWith(".idx") ||
-        res.path.endsWith(".cdx") ||
-        res.path.endsWith(".cdxj")
-      ) {
+        // [TODO]
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+      } else if (isIndexPath(res.path)) {
         // [TODO]
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
         await this.store.addVerifyData(this.waczname, res.path, res.hash);

@@ -68,6 +68,8 @@ derive(
   ',\n  "signedData"',
   ',\n  "signedData\\',
 );
+// datapackage.json を JSON として読めなくした物（初めの { を消す）
+derive("signed-broken-package.wacz", "datapackage.json", '{\n  "profile"', '\n  "profile"');
 // 証明書の base64 の初めを、base64 でない字に替える（署名は読めるが、照合で投げる）
 derive(
   "signed-broken-cert.wacz",
@@ -83,6 +85,7 @@ const copies: [string, string][] = [
   ["b.wacz", SIGNED],
   ["tampered.wacz", "signed-tampered.wacz"],
   ["changed-package.wacz", "signed-changed-package.wacz"],
+  ["broken-package.wacz", "signed-broken-package.wacz"],
 ];
 for (const [name, from] of copies) writeFileSync(join(bucket, name), readFileSync(join(DIR, from)));
 
@@ -103,3 +106,71 @@ bundle("mixed.json", "signed and changed (CAPTURE-69)", [
   "tampered.wacz",
   "changed-package.wacz",
 ]);
+
+// pagesQueryUrl と initialPages の在る合本（capture-ledger が書く形。CAPTURE-69）。置き場ごとに replay.json と
+// pages.json（/q/ が答える元）を書く。ページの行は signed-der.wacz の pages.jsonl から、`pages` に挙げた WACZ の分だけ
+// 作る（挙げない WACZ は、どのページの行からも引かれない）。WACZ は bucket/signed/ の物を指す
+const CRAWL = "00000000-0000-4000-8000-000000000069";
+const signedPages = content(
+  readZip(readFileSync(join(DIR, SIGNED))).find((e) => e.name === "pages/pages.jsonl")!,
+)
+  .toString("utf8")
+  .split("\n")
+  .filter((l) => l.trim() !== "")
+  .map((l) => JSON.parse(l) as { id?: string; url?: string; ts?: string; title?: string })
+  .filter((p) => p.url !== undefined);
+const queryBundle = (rev: number, title: string, names: string[], pages: string[]): void => {
+  const dir = join(DIR, "bucket", "org", "test", "crawls", CRAWL, `r${String(rev)}`);
+  mkdirSync(dir, { recursive: true });
+  const rows = pages.flatMap((filename) =>
+    signedPages.map((p) => ({
+      id: `${p.id!}-${filename}`,
+      url: p.url!,
+      ts: p.ts!,
+      title: p.title ?? "",
+      filename,
+    })),
+  );
+  const resources = names.map((name) => ({
+    name,
+    path: `/wacz/${PLACE}/${name}`,
+    hash: `sha256:${createHash("sha256")
+      .update(readFileSync(join(bucket, name)))
+      .digest("hex")}`,
+    crawlId: CRAWL,
+  }));
+  const replay = {
+    title,
+    resources,
+    initialPages: rows.map((r) => ({ ...r, isSeed: true, crawl_id: CRAWL })),
+    totalPages: rows.length,
+    pagesQueryUrl: `/q/org/test/crawls/${CRAWL}/r${String(rev)}/pages`,
+  };
+  const index = {
+    version: 1,
+    crawlId: CRAWL,
+    rev,
+    pages: rows.map((r) => ({ ...r, depth: 0, stage: null, keys: [r.url] })),
+  };
+  writeFileSync(join(dir, "replay.json"), `${JSON.stringify(replay, null, 2)}\n`);
+  // prettier の形に合わせる（1 行に収まる配列は 1 行。printWidth は 100）
+  const pagesJson = JSON.stringify(index, null, 2).replace(
+    /^( +)"keys": \[\n\s+("[^"]*")\n\s+\]/gm,
+    (whole: string, indent: string, key: string) => {
+      const line = `${indent}"keys": [${key}]`;
+      return line.length <= 100 ? line : whole;
+    },
+  );
+  writeFileSync(join(dir, "pages.json"), `${pagesJson}\n`);
+};
+queryBundle(1, "signed, page query (CAPTURE-69)", ["a.wacz", "b.wacz"], ["a.wacz", "b.wacz"]);
+// 壊した WACZ のページだけを引く合本と、正しい WACZ のページだけを引く合本（もう 1 本は照らさない）
+queryBundle(2, "tampered, page query (CAPTURE-69)", ["a.wacz", "tampered.wacz"], ["tampered.wacz"]);
+queryBundle(3, "one of two read, page query (CAPTURE-69)", ["a.wacz", "tampered.wacz"], ["a.wacz"]);
+// datapackage.json の読めない WACZ だけの合本（照らしは落ちるが、再生は止まらない）
+queryBundle(
+  4,
+  "broken datapackage, page query (CAPTURE-69)",
+  ["broken-package.wacz"],
+  ["broken-package.wacz"],
+);

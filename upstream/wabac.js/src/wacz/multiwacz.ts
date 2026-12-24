@@ -30,6 +30,8 @@ import {
   type WACZFileOptions,
   type WACZLoadSource,
   WACZ_LEAF,
+  // capture-player: 2026-12-24 に足した（getVerifyInfo。CAPTURE-69）
+  MULTI_WACZ,
 } from "./waczfile";
 import { type ADBOpts, type ADBType } from "../archivedb";
 import { EXTRA_PAGES_JSON, WACZImporter } from "./waczimporter";
@@ -408,6 +410,38 @@ export class MultiWACZ
       }
     }
 
+    // capture-player: 2026-12-24 に足した。合本（WACZ が 2 本以上）では、署名の記録の在る（照らした）WACZ の数と、
+    // 無効の記録の在る WACZ の名を出す。pagesQueryUrl の在る合本は、索引を読んだ WACZ だけを照らすので、照らした
+    // 数は WACZ の数より少ないことがある（CAPTURE-69）
+    const archives = Object.values(this.waczfiles)
+      .filter((f) => f.fileType !== MULTI_WACZ)
+      .map((f) => f.waczname || "")
+      .filter((n) => n !== "")
+      // 長い名から当てる（a.wacz と a.wacz.1 のような、頭の同じ名）
+      .sort((a, b) => b.length - a.length);
+    if (archives.length > 1) {
+      const checked = new Set<string>();
+      const invalid = new Set<string>();
+      for (const res of results) {
+        // @ts-expect-error [TODO] - TS2339 - Property 'id' does not exist on type
+        const id = String(res.id);
+        const name = archives.find((n) => id.startsWith(n));
+        if (!name) {
+          continue;
+        }
+        if (id === name + ":signature") {
+          checked.add(name);
+        }
+        // @ts-expect-error [TODO] - TS2339 - Property 'matched' does not exist on type
+        if (res.matched === false) {
+          invalid.add(name);
+        }
+      }
+      info["numArchives"] = archives.length;
+      info["numArchivesChecked"] = checked.size;
+      info["invalidArchives"] = [...invalid].sort();
+    }
+
     // @ts-expect-error [TODO] - TS4111 - Property 'numInvalid' comes from an index signature, so it must be accessed with ['numInvalid'].
     info.numInvalid = numInvalid;
     // @ts-expect-error [TODO] - TS4111 - Property 'numValid' comes from an index signature, so it must be accessed with ['numValid'].
@@ -472,6 +506,17 @@ export class MultiWACZ
 
     if (this.waczfiles[waczname].indexType) {
       return { indexType: this.waczfiles[waczname].indexType, isNew: false };
+    }
+
+    // capture-player: 2026-12-24 に足した。pagesQueryUrl の在る合本は WACZ ごとの取り込みをしない（addNewWACZ）ので、
+    // 署名を何も照らしていなかった。その WACZ の索引を初めて読む時に、署名・datapackage.json を照らし、索引の待つ
+    // hash を残す（下の loadCDX・loadIDX が照らす）。照らしが落ちても再生は止めない（CAPTURE-69）
+    if (this.pagesQueryUrl) {
+      try {
+        await new WACZImporter(this, this.waczfiles[waczname], false).verify();
+      } catch (e) {
+        console.warn(`verify ${waczname}`, e);
+      }
     }
 
     //const indexloaders = [];
