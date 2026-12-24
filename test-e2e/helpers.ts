@@ -68,11 +68,14 @@ export const startViewer = async (
 };
 
 /**
- * zip（WACZ）の中の、名が indexes/ で始まる file のバイトの範囲（local header の頭から中身の終わりまでの閉じた
- * 区間）。圧縮せずに入れた WACZ（元の WACZ を包んだ 1 つの file の中身）は、中まで辿る。見本の WACZ は zip64 を
- * 使わない
+ * zip（WACZ）の中の、名が `match` に当たる file のバイトの範囲（local header の頭から中身の終わりまでの閉じた区間）。
+ * 圧縮せずに入れた WACZ（元の WACZ を包んだ 1 つの file の中身）は、中まで辿る。見本の WACZ は zip64 を使わない
  */
-export const indexRanges = (buf: Buffer, base = 0): [number, number][] => {
+export const entryRanges = (
+  buf: Buffer,
+  match: (name: string) => boolean,
+  base = 0,
+): [number, number][] => {
   const out: [number, number][] = [];
   let eocd = buf.length - 22;
   while (eocd >= 0 && buf.readUInt32LE(eocd) !== 0x06054b50) eocd--;
@@ -85,56 +88,76 @@ export const indexRanges = (buf: Buffer, base = 0): [number, number][] => {
     const local = buf.readUInt32LE(p + 42);
     const name = buf.subarray(p + 46, p + 46 + nameLength).toString();
     const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
-    if (name.startsWith("indexes/")) out.push([base + local, base + start + size - 1]);
+    if (match(name)) out.push([base + local, base + start + size - 1]);
     else if (name.endsWith(".wacz") && method === 0)
-      out.push(...indexRanges(buf.subarray(start, start + size), base + start));
+      out.push(...entryRanges(buf.subarray(start, start + size), match, base + start));
     p += 46 + nameLength + buf.readUInt16LE(p + 30) + buf.readUInt16LE(p + 32);
   }
   return out;
 };
 
 /**
- * 見本の配信が、WACZ の索引（indexes/ の file）を読む Range の要求を止めておく門。`hold()` から `release()` までの、
- * 読み始めが索引の file の中にある要求は、答えずに待たせ、`release()` で答える（zip の終わりの目録を読む要求は、
- * 索引の範囲に重なっても読み始めが前なので止めない）。ビューアが索引を照らす前の画面を、時間でなく門で作る
- * （CAPTURE-590）
+ * 見本の配信の、WACZ の中の file を読む Range の要求への手（既定はどれも普通に答える。CAPTURE-590）。当てるのは、
+ * 読み始めが的の file（local header の頭から中身の終わり）の中にある要求だけ。zip の終わりの目録を読む要求は、
+ * ziprangereader が末尾から 32 KiB＋23 バイトを読むので、今の見本では読み始めが的の外にあり（23 KB の WACZ は 0
+ * から、包んだ file は中の WACZ の WARC から）、止まらない。見本を替えて読み始めが的の中に入ると、目録の読みも
+ * 当たる。
+ * - `holdIndexes()` から `releaseIndexes()` まで、索引（indexes/ の file）を読む要求を答えずに待たせる。ビューアが
+ *   索引を照らす前の画面を、時間でなく門で作る
+ * - `failDigests()` から `passDigests()` まで、`datapackage-digest.json` を読む要求に 500 を返す（照らしの読み損ね）
  */
-export interface IndexGate {
-  hold: () => void;
-  release: () => void;
+export interface FixtureReads {
+  holdIndexes: () => void;
+  releaseIndexes: () => void;
+  failDigests: () => void;
+  passDigests: () => void;
 }
 
 /**
  * test-e2e/fixtures を CORS と Range つきで配る（ビューアは別の origin の WACZ を ?source= で読む）。
  * `bucket/` の下は、保管庫の代わりに鍵の path のまま配る（合本の WACZ・replay.json・pages.json）。
- * `indexes` は、索引の読みを止める門（既定は開いている）。
+ * `reads` は、WACZ の中の file の読みへの手（上の FixtureReads）。
  */
 export const startFixtures = async (): Promise<{
   server: Server;
   base: string;
-  indexes: IndexGate;
+  reads: FixtureReads;
 }> => {
   let holding = false;
+  let failing = false;
   const waiting: (() => void)[] = [];
   const ranges = new Map<string, [number, number][]>();
-  const readsIndex = (file: string, start: number) => {
+  /** `file` の中で、読み始め `start` が名の当たる file の中にあるか */
+  const startsIn = (
+    kind: string,
+    match: (name: string) => boolean,
+    file: string,
+    start: number,
+  ) => {
     if (!file.endsWith(".wacz")) return false;
-    let r = ranges.get(file);
+    const key = `${kind} ${file}`;
+    let r = ranges.get(key);
     if (r === undefined) {
-      r = indexRanges(readFileSync(file));
-      ranges.set(file, r);
+      r = entryRanges(readFileSync(file), match);
+      ranges.set(key, r);
     }
     return r.some(([s, e]) => start >= s && start <= e);
   };
-  const indexes: IndexGate = {
-    hold: () => {
+  const reads: FixtureReads = {
+    holdIndexes: () => {
       holding = true;
     },
-    release: () => {
+    releaseIndexes: () => {
       holding = false;
       waiting.splice(0).forEach((go) => {
         go();
       });
+    },
+    failDigests: () => {
+      failing = true;
+    },
+    passDigests: () => {
+      failing = false;
     },
   };
   const server = createServer((req, res) => {
@@ -174,7 +197,10 @@ export const startFixtures = async (): Promise<{
         if (req.method === "HEAD") res.end();
         else createReadStream(file, { start, end }).pipe(res);
       };
-      if (holding && readsIndex(file, start)) waiting.push(answer);
+      if (failing && startsIn("digest", (n) => n === "datapackage-digest.json", file, start))
+        res.writeHead(500, headers).end();
+      else if (holding && startsIn("index", (n) => n.startsWith("indexes/"), file, start))
+        waiting.push(answer);
       else answer();
       return;
     }
@@ -187,7 +213,7 @@ export const startFixtures = async (): Promise<{
   return {
     server,
     base: `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`,
-    indexes,
+    reads,
   };
 };
 

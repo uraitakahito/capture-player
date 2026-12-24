@@ -13,8 +13,11 @@
 // - signed-no-digest.wacz: datapackage-digest.json を抜いた物。署名の無い物
 // - signed-broken-digest.wacz: datapackage-digest.json の JSON を崩した物。署名が読めない
 // - signed-broken-cert.wacz: datapackage-digest.json の証明書の base64 を崩した物。署名は読めるが照合で投げる
+// - signed-broken-pages.wacz: pages/pages.jsonl の初めのページの行を JSON でなくした物。取り込みが途中で落ちる
+//   （datapackage.json は照らし、pages.jsonl と索引の待つ hash を書いた後。CAPTURE-590）
 // - bucket/signed/: signed-der.wacz の写し 2 本（a・b）と、signed-tampered.wacz・signed-changed-package.wacz の写し。
-//   replay.json は正しい 2 本の合本、mixed.json は正しい 1 本と壊した 2 本の合本
+//   replay.json は正しい 2 本の合本、mixed.json は正しい 1 本と壊した 2 本の合本。signed-broken-pages.wacz の写し
+//   （broken-pages.wacz）と、正しい 1 本と並べた broken-pages.json（CAPTURE-590）
 //
 // 変えないエントリは、元の ZIP の圧縮したバイト列をそのまま写す。何度流しても同じバイト列になる。
 import { createHash } from "node:crypto";
@@ -70,6 +73,8 @@ derive(
 );
 // datapackage.json を JSON として読めなくした物（初めの { を消す）
 derive("signed-broken-package.wacz", "datapackage.json", '{\n  "profile"', '\n  "profile"');
+// 初めのページの行の title を引用符で囲まない（JSON でない。取り込みの loadPages が JSON.parse で投げる）
+derive("signed-broken-pages.wacz", "pages/pages.jsonl", '"title":"ok"', '"title":ok');
 // 証明書の base64 の初めを、base64 でない字に替える（署名は読めるが、照合で投げる）
 derive(
   "signed-broken-cert.wacz",
@@ -86,6 +91,7 @@ const copies: [string, string][] = [
   ["tampered.wacz", "signed-tampered.wacz"],
   ["changed-package.wacz", "signed-changed-package.wacz"],
   ["broken-package.wacz", "signed-broken-package.wacz"],
+  ["broken-pages.wacz", "signed-broken-pages.wacz"],
 ];
 for (const [name, from] of copies) writeFileSync(join(bucket, name), readFileSync(join(DIR, from)));
 
@@ -108,6 +114,8 @@ const bundle = (file: string, title: string, names: string[]): void => {
 bundle("replay.json", "signed (CAPTURE-69)", ["a.wacz", "b.wacz"]);
 // 取り込めない WACZ（置き場に無い）が 1 本混ざる合本。照らせなかった WACZ は「could not be checked」
 bundle("missing.json", "one missing (CAPTURE-69)", ["a.wacz", "missing.wacz"]);
+// 取り込みが途中で落ちる WACZ が 1 本混ざる合本。落ちた WACZ の照らせない記録を「not checked yet」に数えない
+bundle("broken-pages.json", "one fails in import (CAPTURE-590)", ["a.wacz", "broken-pages.wacz"]);
 bundle("mixed.json", "signed and changed (CAPTURE-69)", [
   "a.wacz",
   "tampered.wacz",

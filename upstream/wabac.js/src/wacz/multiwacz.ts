@@ -375,6 +375,24 @@ export class MultiWACZ
     const isFileRecord = (id: string) =>
       !/:[A-Za-z]+$/.test(id) &&
       (id.endsWith("datapackage.json") || id.includes("pages/") || id.includes("indexes/"));
+    // 取り込めなかった・読めなかった WACZ（<名>:unchecked の在る物）の file の記録は、照らす手が無いことがあるので
+    // 数えない（取り込みが途中で落ちると、pages.jsonl と索引の待つ hash が残る。その WACZ は「could not be
+    // checked」の側で言う）。下の合本の数（numArchivesUnchecked）も、この名を使う
+    const unchecked = results
+      // @ts-expect-error [TODO] - TS2339 - Property 'id' does not exist on type
+      .map((res) => String(res.id))
+      .filter((id) => id.endsWith(":unchecked"))
+      .map((id) => id.slice(0, -":unchecked".length));
+    const ofFailed = (id: string) =>
+      unchecked.some(
+        (n) =>
+          id === n + "datapackage.json" ||
+          id.startsWith(n + "pages/") ||
+          id.startsWith(n + "indexes/"),
+      );
+    type VerifyRecord = { id: unknown; expected?: unknown; matched?: unknown };
+    const isPending = ({ id, expected, matched }: VerifyRecord) =>
+      matched === null && !!expected && isFileRecord(String(id)) && !ofFailed(String(id));
 
     // [TODO]
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -441,8 +459,7 @@ export class MultiWACZ
         // @ts-expect-error [TODO] - TS2531 - Object is possibly 'null'. | TS2339 - Property 'matched' does not exist on type 'ResourceEntry | PageEntry | DigestRefCount | (PageEntry & { size?: number | undefined; }) | { pages?: unknown[] | undefined; show?: boolean | undefined; title?: string | undefined; desc?: string | undefined; slug?: string | undefined; } | { ...; }'.
       } else if (res.matched === false) {
         numInvalid++;
-        // @ts-expect-error [TODO] - TS2339 - Property 'expected' does not exist on type
-      } else if (res.matched === null && res.expected && isFileRecord(String(res.id))) {
+      } else if (isPending(res as unknown as VerifyRecord)) {
         numPending++;
       }
     }
@@ -454,11 +471,6 @@ export class MultiWACZ
     const packages = Object.values(this.waczfiles)
       .filter((f) => f.fileType === MULTI_WACZ)
       .map((f) => f.waczname || "the package");
-    const unchecked = results
-      // @ts-expect-error [TODO] - TS2339 - Property 'id' does not exist on type
-      .map((res) => String(res.id))
-      .filter((id) => id.endsWith(":unchecked"))
-      .map((id) => id.slice(0, -":unchecked".length));
     const archives = [
       ...new Set([
         ...Object.values(this.waczfiles)
@@ -651,6 +663,7 @@ export class MultiWACZ
         if (await recorded()) {
           this.verified.add(waczname);
           this.verifyFailedAt.delete(waczname);
+          await this.hashLoadedIndexes(waczname);
         } else {
           this.verifyFailedAt.set(waczname, Date.now());
         }
@@ -664,6 +677,37 @@ export class MultiWACZ
       await run;
     } finally {
       this.verifying.delete(waczname);
+    }
+  }
+
+  // capture-player: 2026-12-25 に足した。索引をもう読んだ WACZ（初めの照らしが読めずに落ちた後に索引を読んだ物・前の
+  // 版で索引を読んだ合本）は、照らし（verify）が索引の待つ hash を書いても、loadIndex が indexType で戻り、loadCDX・
+  // loadIDX はもう走らない。待つ hash が在り、まだ照らしていない索引を、ここでまるごと読んで計る。計らないと、
+  // 照らす手の無い記録が Validation の「not checked yet」に残り続ける（CAPTURE-590）
+  async hashLoadedIndexes(waczname: string) {
+    const file = this.waczfiles[waczname];
+    if (!file?.indexType) {
+      return;
+    }
+    for (const filename of file.iterContainedFiles()) {
+      if (!/\.(cdxj?|idx)$/.test(filename)) {
+        continue;
+      }
+      // @ts-expect-error [TODO] - TS2345 - Argument of type '"verification"' is not assignable to parameter of type 'StoreNames<DBType>'.
+      const res = await this.db!.get("verification", waczname + filename);
+      // @ts-expect-error [TODO] - TS2339 - Property 'expected' does not exist on type
+      if (!res?.expected || res.matched !== null) {
+        continue;
+      }
+      // loadCDX・loadIDX と同じく、索引はいつも計る（ziprangereader.ts）
+      const { reader, hasher } = await this.loadFileFromNamedWACZ(waczname, filename, {
+        computeHash: "always",
+      });
+      await reader.readFully();
+      if (hasher) {
+        // @ts-expect-error [TODO] - TS2339 - Property 'expected' does not exist on type
+        await this.addVerifyData(waczname, filename, res.expected, hasher.getHash());
+      }
     }
   }
 
