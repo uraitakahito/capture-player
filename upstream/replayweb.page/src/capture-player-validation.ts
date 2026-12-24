@@ -22,18 +22,21 @@ export function bundleLines(verify: ItemType["verify"]) {
     numArchivesChecked = 0,
     invalidArchives = [],
     checkedOnRead = false,
+    numArchivesUnchecked = 0,
   } = verify ?? {};
   if (numArchives < 2) {
     return nothing;
   }
   const rest = numArchives - numArchivesChecked;
+  // 照らせなかった物（読めない・取り込めない）と、後で照らす物（pagesQueryUrl の合本で、まだ索引を読んでいない物）
+  const couldNot = checkedOnRead ? Math.min(numArchivesUnchecked, rest) : rest;
+  const later = rest - couldNot;
   return html`<p class="archives-checked">
       Checked ${numArchivesChecked} of ${numArchives}
-      archives${rest > 0
-        ? checkedOnRead
-          ? html`; the other ${rest} are checked when a page from them is
-            read`
-          : html`; the other ${rest} could not be checked`
+      archives${couldNot > 0
+        ? html`; ${couldNot} could not be checked`
+        : nothing}${later > 0
+        ? html`; the other ${later} are checked when a page from them is read`
         : nothing}.
     </p>
     ${invalidArchives.length

@@ -141,9 +141,13 @@ const queryBundle = (rev: number, title: string, names: string[], pages: string[
   const resources = names.map((name) => ({
     name,
     path: `/wacz/${PLACE}/${name}`,
-    hash: `sha256:${createHash("sha256")
-      .update(readFileSync(join(bucket, name)))
-      .digest("hex")}`,
+    ...(existsSync(join(bucket, name))
+      ? {
+          hash: `sha256:${createHash("sha256")
+            .update(readFileSync(join(bucket, name)))
+            .digest("hex")}`,
+        }
+      : {}),
     crawlId: CRAWL,
   }));
   const replay = {
@@ -171,9 +175,9 @@ const queryBundle = (rev: number, title: string, names: string[], pages: string[
   writeFileSync(join(dir, "pages.json"), `${pagesJson}\n`);
 };
 queryBundle(1, "signed, page query (CAPTURE-69)", ["a.wacz", "b.wacz"], ["a.wacz", "b.wacz"]);
-// 壊した WACZ のページだけを引く合本と、正しい WACZ のページだけを引く合本（もう 1 本は照らさない）
+// 壊した WACZ のページだけを引く合本と、置き場に無い WACZ が混ざる合本
 queryBundle(2, "tampered, page query (CAPTURE-69)", ["a.wacz", "tampered.wacz"], ["tampered.wacz"]);
-queryBundle(3, "one of two read, page query (CAPTURE-69)", ["a.wacz", "tampered.wacz"], ["a.wacz"]);
+queryBundle(3, "one missing, page query (CAPTURE-69)", ["a.wacz", "missing.wacz"], ["a.wacz"]);
 // datapackage.json の読めない WACZ だけの合本（照らしは落ちるが、再生は止まらない）
 queryBundle(
   4,

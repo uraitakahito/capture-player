@@ -439,7 +439,14 @@ export class MultiWACZ
       for (const res of results) {
         // @ts-expect-error [TODO] - TS2339 - Property 'id' does not exist on type
         const id = String(res.id);
-        const name = archives.find((n) => id.startsWith(n));
+        // 署名の記録は <名>:…、file の記録は <名><知っている path>（区切りが無いので、path まで見て当てる）
+        const name = archives.find(
+          (n) =>
+            id.startsWith(n + ":") ||
+            id === n + "datapackage.json" ||
+            id.startsWith(n + "pages/") ||
+            id.startsWith(n + "indexes/"),
+        );
         if (!name) {
           // @ts-expect-error [TODO] - TS2339 - Property 'matched' does not exist on type
           if (res.matched === false && packages.length) {
@@ -457,6 +464,8 @@ export class MultiWACZ
       }
       info["numArchives"] = archives.length;
       info["numArchivesChecked"] = checked.size;
+      // 取り込めなかった・読めなかった WACZ（後で照らせない物。照らせた物は除く）
+      info["numArchivesUnchecked"] = unchecked.filter((n) => !checked.has(n)).length;
       info["invalidArchives"] = [...invalid].sort();
       // 照らしていない WACZ を、後で照らすか（pagesQueryUrl の在る合本）・照らせなかったか（取り込みが落ちた）
       info["checkedOnRead"] = !!this.pagesQueryUrl;
@@ -522,10 +531,13 @@ export class MultiWACZ
   verifying = new Map<string, Promise<void>>();
   // 照らしの記録が在ると分かった WACZ の名（索引を引くたびに IndexedDB を読まないため）
   verified = new Set<string>();
+  // 読めずに照らせなかった時刻（読めない WACZ を、索引を引くたびに読み直さない。30 秒あける）
+  verifyFailedAt = new Map<string, number>();
 
   // capture-player: 2026-12-24 に足した。その WACZ の署名の記録（<名>:signature）が無ければ、照らす。照らしたかは
   // 記録の有る無しで決める（読めなかった時は verify() が何も書かないので、次に索引を引く時に照らし直す）。
-  // 照らしが落ちても再生は止めない（CAPTURE-69）
+  // 照らしが落ちても再生は止めない。同じ名で中身の替わった WACZ は、前の照らしの記録を使う（索引も上流から名ごとに
+  // 残るのと揃える。capture-ledger の合本では、同じ名の WACZ は替わらない）（CAPTURE-69）
   async verifyOnce(waczname: string) {
     if (this.verified.has(waczname)) {
       return;
@@ -534,18 +546,27 @@ export class MultiWACZ
     if (running) {
       return await running;
     }
+    const failedAt = this.verifyFailedAt.get(waczname);
+    if (failedAt !== undefined && Date.now() - failedAt < 30_000) {
+      return;
+    }
     const recorded = async () =>
       (await this.getVerifyExpected(waczname + ":signature")) !== undefined;
+    // 照らしの中の誤り（IndexedDB の読みも）は、みなここで拾う。再生は止めない
     const run = (async () => {
-      if (!(await recorded())) {
-        try {
+      try {
+        if (!(await recorded())) {
           await new WACZImporter(this, this.waczfiles[waczname]!, false).verify();
-        } catch (e) {
-          console.warn(`verify ${waczname}`, e);
         }
-      }
-      if (await recorded()) {
-        this.verified.add(waczname);
+        if (await recorded()) {
+          this.verified.add(waczname);
+          this.verifyFailedAt.delete(waczname);
+        } else {
+          this.verifyFailedAt.set(waczname, Date.now());
+        }
+      } catch (e) {
+        console.warn(`verify ${waczname}`, e);
+        this.verifyFailedAt.set(waczname, Date.now());
       }
     })();
     this.verifying.set(waczname, run);
@@ -562,7 +583,22 @@ export class MultiWACZ
     }
 
     if (!this.waczfiles[waczname].entries) {
-      await this.waczfiles[waczname].init();
+      try {
+        await this.waczfiles[waczname].init();
+      } catch (e) {
+        // capture-player: 2026-12-24 に足した。pagesQueryUrl の在る合本で読めない（無い）WACZ は、照らせなかったと
+        // 言うため、記録を残す（matched は null で、数えない。CAPTURE-69）
+        if (this.pagesQueryUrl) {
+          try {
+            await this.addVerifyDataList(waczname + ":", [
+              { id: "unchecked", expected: true, matched: null },
+            ]);
+          } catch (e2) {
+            console.warn(e2);
+          }
+        }
+        throw e;
+      }
     }
 
     // capture-player: 2026-12-24 に足した。pagesQueryUrl の在る合本は WACZ ごとの取り込みをしない（addNewWACZ）ので、

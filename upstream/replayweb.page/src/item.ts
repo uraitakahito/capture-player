@@ -2198,7 +2198,8 @@ class Item extends LitElement {
         return;
       }
       const { verify } = (await resp.json()) as { verify?: ItemType["verify"] };
-      if (verify) {
+      // 答えが届く前に元（合本）が替わっていたら、書かない
+      if (verify && this.itemInfo?.apiPrefix === prefix) {
         // itemInfo は替えない（替えると、一覧・資源・story の要素が組み直される）。Archive Info と receipt にだけ渡す
         this.verifyInfo = verify;
       }

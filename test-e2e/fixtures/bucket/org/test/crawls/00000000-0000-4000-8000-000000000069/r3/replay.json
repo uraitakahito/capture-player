@@ -1,5 +1,5 @@
 {
-  "title": "one of two read, page query (CAPTURE-69)",
+  "title": "one missing, page query (CAPTURE-69)",
   "resources": [
     {
       "name": "a.wacz",
@@ -8,9 +8,8 @@
       "crawlId": "00000000-0000-4000-8000-000000000069"
     },
     {
-      "name": "tampered.wacz",
-      "path": "/wacz/signed/tampered.wacz",
-      "hash": "sha256:34f962851ba67bfe2f7cd95c7c13d15f0ea5c5a71f39f2f5c49528062ec3caad",
+      "name": "missing.wacz",
+      "path": "/wacz/signed/missing.wacz",
       "crawlId": "00000000-0000-4000-8000-000000000069"
     }
   ],

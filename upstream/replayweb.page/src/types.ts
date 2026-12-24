@@ -78,6 +78,7 @@ export type ItemType = {
     numArchivesChecked?: number;
     invalidArchives?: string[];
     checkedOnRead?: boolean;
+    numArchivesUnchecked?: number;
     domain?: string;
     certFingerprint?: string;
     datapackageHash?: string;

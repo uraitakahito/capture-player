@@ -47,8 +47,8 @@ its index is read, when a page or a page-list row from it is shown: it reads
 `datapackage-digest.json` and `datapackage.json` of that archive only. Until
 then, an archive is not counted, and the line says how many are left; "8
 hashes verified" with "Checked 2 of 5 archives" does not say that the other
-three are correct. An archive that could not be read is checked again the next
-time its index is looked up, and an archive that could not be loaded at all is
+three are correct. An archive that could not be read is checked again when its
+index is looked up after 30 seconds, and an archive that could not be loaded at all is
 counted and named as one that "could not be checked". A failed check never
 stops replay. The receipt of an embedded viewer (`replay-with-info`) shows the
 same lines.
