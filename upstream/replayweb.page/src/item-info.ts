@@ -12,7 +12,6 @@ import { dateTimeFormatter } from "./utils/dateTimeFormatter";
 import { WARC_NOT_CHECKED } from "./capture-player-validation";
 
 // ===========================================================================
-
 class ItemInfo extends LitElement {
   @property({ type: Object })
   item: ItemType | Record<string, never> | null = null;

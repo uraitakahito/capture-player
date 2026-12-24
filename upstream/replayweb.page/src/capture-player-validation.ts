@@ -7,7 +7,7 @@ export const WARC_NOT_CHECKED_DOCS =
   "https://uraitakahito.github.io/capture-player/what-it-changes/#signatures";
 
 export const WARC_NOT_CHECKED = html`<p class="warc-not-checked">
-  WARC files not checked: a record changed after signing is not found here.
+  WARC files not checked: a changed record is not found here.
   <a href="${WARC_NOT_CHECKED_DOCS}" target="_blank"
     >How to check the whole archive</a
   >
