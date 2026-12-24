@@ -11,7 +11,7 @@ import { clickOnSpacebarPress } from "./misc";
 import { LitElement, html, css, nothing } from "lit";
 import { tsToDate } from "./pageutils";
 // capture-player: 2026-12-24 に足した（CAPTURE-69）
-import { WARC_NOT_CHECKED } from "./capture-player-validation";
+import { WARC_NOT_CHECKED, bundleLines } from "./capture-player-validation";
 import prettyBytes from "pretty-bytes";
 import { property } from "lit/decorators.js";
 import type { ItemType } from "./types";
@@ -289,12 +289,14 @@ export class RWPEmbedReceipt extends LitElement {
                     <p class="show-key">${publicKey}</p>`
                 : ""}
               <h3 class="mt-2">Validation:</h3>
-              ${numValid > 0 || numInvalid > 0
+              ${numValid > 0 ||
+              numInvalid > 0 ||
+              (this.collInfo?.verify?.numArchives ?? 0) > 1
                 ? html` <p>
                       ${numValid} hashes
                       verified${numInvalid ? html`, ${numInvalid} invalid` : ""}
                     </p>
-                    ${WARC_NOT_CHECKED}`
+                    ${bundleLines(this.collInfo?.verify)} ${WARC_NOT_CHECKED}`
                 : html` <p>Not Available</p> `}
               <h3 class="mt-2">Package Hash:</h3>
               <p class="show-hash">${datapackageHash}</p>
@@ -353,6 +355,12 @@ export class RWPEmbedReceipt extends LitElement {
   onEmbedDrop(event) {
     event.stopPropagation();
     this.active = !this.active;
+    // capture-player: 2026-12-24 に足した。開く時に、照合の数を読み直すよう頼む（item.ts。CAPTURE-69）
+    if (this.active) {
+      this.dispatchEvent(
+        new CustomEvent("verify-refresh", { bubbles: true, composed: true }),
+      );
+    }
   }
 }
 

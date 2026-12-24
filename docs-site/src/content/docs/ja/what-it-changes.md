@@ -11,7 +11,9 @@ capture-player は、[wacz-signer](https://github.com/uraitakahito/wacz-signer) 
 
 署名は hash で `datapackage.json` を覆い、`datapackage.json` はほかの file の hash を持ちます。capture-player は、まるごと読む file でこの鎖を照らします。`datapackage.json`・`pages/pages.jsonl`・索引の hash を計り、あるはずの hash と比べます。上流は、そう頼まれた時（`useHashCheck=1`）だけ照らすので、署名の後に変えたアーカイブも、変えていない物と同じ数に見えました。署名を有効と数えるのは、署名が合い、しかもアーカイブの中の `datapackage.json` を覆う時だけです。`datapackage.json` が無いか署名した物でない時、`datapackage-digest.json` の hash が署名した物でない時、署名を照合できない時（証明書が崩れているなど）は、capture-player は署名を無効と数えます。上流は、これらを有効と、「not signed」と、または数えずにいました。読める `datapackage-digest.json` の無いアーカイブは「not signed」と数えます。
 
-Archive Info の Validation の行（「4 hashes verified, 1 invalid」）は、照らした物だけを数えます。署名と、hash を比べた file です。まだ照らしていない file は数えません。上流はそれを無効と数えたので、正しく署名したアーカイブでも「1 invalid」と出て、合本ではどのアーカイブも無効の数を足しました。索引はアーカイブの初めのページを読む時に照らすので、その後に数が増えることがあります（Archive Info を開き直すと出ます）。
+Archive Info の Validation の行（「4 hashes verified, 1 invalid」）は、照らした物だけを数えます。署名と、hash を比べた file です。まだ照らしていない file は数えません。上流はそれを無効と数えたので、正しく署名したアーカイブでも「1 invalid」と出て、合本ではどのアーカイブも無効の数を足しました。索引はアーカイブの初めのページを読む時に照らすので、その後に数が増えることがあります。Archive Info は、開くたびに数を読み直します。
+
+合本では、Archive Info は、いくつのアーカイブを照らしたか（「Checked 2 of 5 archives」）と、無効の記録の在るアーカイブの名（「Invalid in: …」）も出します。ページの索引（`pagesQueryUrl`。capture-ledger が書く合本の形）の在る合本は、開く時に全部のアーカイブを読まず、上流はどれも照らしていませんでした。capture-player は、アーカイブの索引を初めて読む時（そのアーカイブのページか、ページの一覧の行を出す時）に、そのアーカイブの `datapackage-digest.json` と `datapackage.json` だけを読んで照らします。それまでのアーカイブは数えず、残りの数を行が言います。「8 hashes verified」と「Checked 2 of 5 archives」は、残りの 3 本が正しいとは言いません。読めなかったアーカイブは、30 秒より後にその索引を引く時に照らし直し、取り込めなかったアーカイブは、数に入れて「could not be checked」と言います。照らしが落ちても、再生は止まりません。埋め込んだビューア（`replay-with-info`）の receipt にも、同じ行が出ます。
 
 WARC の file は hash を計りません。ビューアは、ページに要るレコードだけを読み、file のまるごとは読みません。署名の後に変えたレコードはここでは見つからないので、アーカイブ全体は、すべての file の hash を計る [wacz-validator](https://github.com/uraitakahito/wacz-validator) で確かめます。Archive Info は、1 本でも合本でも、Validation の数の下にそう書き（「WARC files not checked」）、この節へのリンクを出します。
 

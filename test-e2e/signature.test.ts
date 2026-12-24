@@ -165,6 +165,19 @@ describe("合本（multi-WACZ の JSON）", () => {
   });
 });
 
+describe("合本の中の取り込めない WACZ", () => {
+  it("取り込めなかった WACZ は、照らせなかったと言う（後で照らすとは言わない）", async () => {
+    const { records, text, page } = await openAndRead("/wacz/signed/missing.json", [
+      "a.wacz:signature",
+      "a.waczindexes/index.cdxj",
+    ]);
+    expect(records["a.wacz:signature"]).toBe(true);
+    expect(records["missing.wacz:signature"]).toBeUndefined();
+    expect(text).toBe("4 hashes verified");
+    expect(await deepText(page)).toContain("Checked 1 of 2 archives; 1 could not be checked.");
+  });
+});
+
 describe("WARC を照らしていない事の注記", () => {
   /** Validation の数の下の注記の字と、リンクの先 */
   const note = (page: Page) =>
@@ -197,5 +210,110 @@ describe("WARC を照らしていない事の注記", () => {
       expect(found.href).toBe(DOCS);
       expect(await deepText(page)).toMatch(/hashes verified/);
     }
+  });
+});
+
+describe("pagesQueryUrl の在る合本（capture-ledger の形）", () => {
+  const CRAWL = "00000000-0000-4000-8000-000000000069";
+  const URL = "http://capture-fixtures.capture-ledger:8080/plain-html";
+  const source = (rev: number) => `/wacz/org/test/crawls/${CRAWL}/r${String(rev)}/replay.json`;
+  const sigs = (names: string[]) => names.map((n) => `${n}:signature`);
+
+  /** Archive Info を開く（開くたびに照合の数を読み直す） */
+  const showInfo = (page: Page) =>
+    page.evaluate(() => {
+      const walk = (root: Document | ShadowRoot): boolean => {
+        for (const el of root.querySelectorAll("*")) {
+          const e = el as unknown as { onShowInfoDialog?: () => void };
+          if (typeof e.onShowInfoDialog === "function") {
+            e.onShowInfoDialog();
+            return true;
+          }
+          if (el.shadowRoot && walk(el.shadowRoot)) return true;
+        }
+        return false;
+      };
+      return walk(document);
+    });
+
+  /**
+   * 一覧を開き、ページを再生し、`ids` の記録が照らされるまで待ってから Archive Info を開き、Validation の字を返す。
+   * 照らすのは、その WACZ の索引を初めて読む時（一覧の絵か再生）
+   */
+  const replayAndRead = async (rev: number, ids: string[], checked: string) => {
+    const context = await browser.createBrowserContext();
+    const page = await context.newPage();
+    await page.setViewport({ width: 1200, height: 900 });
+    await page.goto(`${origin}/?source=${encodeURIComponent(source(rev))}#view=pages`);
+    // 一覧の行が出るまで（行の絵が、その WACZ の索引を読む）
+    await waitFor(
+      async () => ((await deepText(page)).includes("Snapshot after load") ? true : undefined),
+      "一覧の行",
+    );
+    await page.goto(
+      `${origin}/?source=${encodeURIComponent(source(rev))}#view=replay&url=${encodeURIComponent(URL)}&ts=20261110190700`,
+    );
+    const records = await waitFor(
+      async () => {
+        const r = await verification(page);
+        return r && ids.every((id) => typeof r[id] === "boolean") ? r : undefined;
+      },
+      `照合の記録 ${ids.join(", ")}`,
+    );
+    const text = await waitFor(async () => {
+      await showInfo(page);
+      const t = await deepText(page);
+      // 読み直しが届くまで、開いた時の数が出ている
+      return t.includes(checked) ? t : undefined;
+    }, "Archive Info の照らした数");
+    return { page, records, text };
+  };
+
+  it("署名の正しい 2 本は、ページを読んだ WACZ から照らし、invalid に数えない", async () => {
+    const ids = [...sigs(["a.wacz", "b.wacz"]), "a.waczdatapackage.json", "b.waczdatapackage.json"];
+    const { records, text } = await replayAndRead(1, ids, "Checked 2 of 2 archives.");
+    expect(ids.map((id) => records[id])).toEqual(ids.map(() => true));
+    expect(text).not.toMatch(/hashes verified, \d+ invalid/);
+    expect(text).toContain("Checked 2 of 2 archives.");
+    expect(text).not.toContain("Invalid in:");
+  });
+
+  // 合本に無い URL（favicon など）を引くと、上流は全部の WACZ の索引を読み、読んだ WACZ は照らされる。どの WACZ が
+  // いつ照らされるかは要求の順で替わるので、数でなく、照らした物の結果と、残りの言い方を見る
+  it("壊した WACZ のページを読むと、その WACZ を invalid に数え、名を出す", async () => {
+    const { records, text } = await replayAndRead(
+      2,
+      [...sigs(["tampered.wacz"]), "tampered.waczindexes/index.cdxj"],
+      "Invalid in: tampered.wacz",
+    );
+    expect(records["tampered.wacz:signature"]).toBe(false);
+    expect(records["a.wacz:signature"] ?? true).toBe(true);
+    expect(text).toMatch(/hashes verified, 1 invalid/);
+  });
+
+  it("置き場に無い WACZ が混ざると、照らした 1 本だけを数え、残りを照らせなかったか、後で照らすと言う", async () => {
+    // 索引の照らしは署名の後なので、索引の記録も待ち、数の揃った字を待つ
+    const { records, text } = await replayAndRead(
+      3,
+      [...sigs(["a.wacz"]), "a.waczindexes/index.cdxj"],
+      "3 hashes verified",
+    );
+    expect(records["a.wacz:signature"]).toBe(true);
+    expect(text).toContain("3 hashes verified");
+    expect(text).not.toMatch(/hashes verified, \d+ invalid/);
+    expect(text).toMatch(
+      /Checked 1 of 2 archives; (1 could not be checked|the other 1 are checked when a page from them is read)\./,
+    );
+  });
+
+  it("datapackage.json が読めず照らしが落ちても、再生は止まらず、署名は invalid に数える", async () => {
+    const { page, records } = await replayAndRead(4, sigs(["broken-package.wacz"]), "2 invalid");
+    expect(records["broken-package.wacz:signature"]).toBe(false);
+    const body = await waitFor(async () => {
+      const frame = page.frames().find((f) => f.url().includes("mp_/"));
+      const t = frame ? await frame.evaluate(() => document.body.innerText).catch(() => "") : "";
+      return t.trim() !== "" ? t : undefined;
+    }, "再生したページの字");
+    expect(body).toContain("ok");
   });
 });

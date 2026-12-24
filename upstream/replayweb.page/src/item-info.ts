@@ -9,7 +9,7 @@ import type { ItemType } from "./types";
 import "./components/labeled-field";
 import { dateTimeFormatter } from "./utils/dateTimeFormatter";
 // capture-player: 2026-12-24 に足した（CAPTURE-69）
-import { WARC_NOT_CHECKED } from "./capture-player-validation";
+import { WARC_NOT_CHECKED, bundleLines } from "./capture-player-validation";
 
 // ===========================================================================
 class ItemInfo extends LitElement {
@@ -147,6 +147,8 @@ class ItemInfo extends LitElement {
       numInvalid = 0,
       // capture-player: 2026-11-12 に足した。署名の無い WACZ の数（wabac の multiwacz.ts）
       numUnsigned = 0,
+      // capture-player: 2026-12-24 に足した。合本の WACZ の数（下の bundleLines が残りを言う。CAPTURE-69）
+      numArchives = 0,
       domain,
       certFingerprint,
       datapackageHash,
@@ -204,7 +206,7 @@ class ItemInfo extends LitElement {
         : nothing}
 
       <wr-labeled-field label="Validation" class="column">
-        ${numValid > 0 || numInvalid > 0 || numUnsigned > 0
+        ${numValid > 0 || numInvalid > 0 || numUnsigned > 0 || numArchives > 1
           ? html` <div style="display: block">
               <p>
                 ${numValid} hashes
@@ -212,6 +214,7 @@ class ItemInfo extends LitElement {
                   ? html`, not signed`
                   : nothing}
               </p>
+              ${bundleLines(this.item!.verify)}
               ${WARC_NOT_CHECKED}
             </div>`
           : html` Not Available`}

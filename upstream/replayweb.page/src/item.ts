@@ -491,6 +491,8 @@ class Item extends LitElement {
       coll: item,
       ...json,
     };
+    // capture-player: 2026-12-24 に足した。新しく読んだ itemInfo の数を使う（CAPTURE-69）
+    this.verifyInfo = null;
 
     if (this.loadInfo?.extraConfig?.headers) {
       const headers = this.loadInfo.extraConfig.headers;
@@ -1749,7 +1751,8 @@ class Item extends LitElement {
     }
 
     return html`<rwp-embed-receipt
-      .collInfo=${this.itemInfo || {}}
+      .collInfo=${this.withVerifyInfo(this.itemInfo) || {}}
+      @verify-refresh=${() => void this.refreshVerifyInfo()}
       url=${this.url}
       ts=${this.ts}
     >
@@ -1797,7 +1800,7 @@ class Item extends LitElement {
       </sl-alert>`;
     return html`<wr-item-info
       class="is-list"
-      .item="${this.itemInfo}"
+      .item="${this.withVerifyInfo(this.itemInfo)}"
       ?detailed="${true}"
       ?canDelete="${!this.embed}"
       @item-purge="${this.onPurgeCache}"
@@ -2166,6 +2169,43 @@ class Item extends LitElement {
     // TODO: Fix this the next time the file is edited.
     // eslint-disable-next-line @typescript-eslint/no-floating-promises
     this.archiveInfoDialog.value?.show();
+    // capture-player: 2026-12-24 に足した（CAPTURE-69）
+    void this.refreshVerifyInfo();
+  }
+
+  // capture-player: 2026-12-24 に足した。読み直した照合の数（refreshVerifyInfo。CAPTURE-69）
+  @state()
+  verifyInfo: ItemType["verify"] | null = null;
+
+  // capture-player: 2026-12-24 に足した。読み直した照合の数が在れば、それを載せた写し（CAPTURE-69）
+  withVerifyInfo<T extends ItemType | Record<string, never> | null>(info: T): T {
+    if (!info || !this.verifyInfo) {
+      return info;
+    }
+    return { ...info, verify: this.verifyInfo } as T;
+  }
+
+  // capture-player: 2026-12-24 に足した。Archive Info を開くたびに照合の数を読み直す。索引や、pagesQueryUrl の在る
+  // 合本の WACZ は、ページを読む時に照らすので、開いた時の数のままだと古くなる（CAPTURE-69）
+  async refreshVerifyInfo() {
+    const prefix = this.itemInfo?.apiPrefix;
+    if (!prefix) {
+      return;
+    }
+    try {
+      const resp = await fetch(prefix + "?verify=1");
+      if (resp.status !== 200) {
+        return;
+      }
+      const { verify } = (await resp.json()) as { verify?: ItemType["verify"] };
+      // 答えが届く前に元（合本）が替わっていたら、書かない
+      if (verify && this.itemInfo?.apiPrefix === prefix) {
+        // itemInfo は替えない（替えると、一覧・資源・story の要素が組み直される）。Archive Info と receipt にだけ渡す
+        this.verifyInfo = verify;
+      }
+    } catch (e) {
+      console.warn(e);
+    }
   }
   onHideInfoDialog() {
     // TODO: Fix this the next time the file is edited.

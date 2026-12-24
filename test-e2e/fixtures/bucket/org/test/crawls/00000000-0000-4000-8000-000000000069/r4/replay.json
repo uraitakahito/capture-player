@@ -1,0 +1,42 @@
+{
+  "title": "broken datapackage, page query (CAPTURE-69)",
+  "resources": [
+    {
+      "name": "broken-package.wacz",
+      "path": "/wacz/signed/broken-package.wacz",
+      "hash": "sha256:ce27a93465270175b61af314540c28f492bccd16f79c0810e9fead2e003b48c4",
+      "crawlId": "00000000-0000-4000-8000-000000000069"
+    }
+  ],
+  "initialPages": [
+    {
+      "id": "409d7ff3-d5df-46a1-b4b9-7bc1d65e165b-broken-package.wacz",
+      "url": "http://capture-fixtures.capture-ledger:8080/plain-html",
+      "ts": "2026-11-10T19:07:00.211Z",
+      "title": "ok",
+      "filename": "broken-package.wacz",
+      "isSeed": true,
+      "crawl_id": "00000000-0000-4000-8000-000000000069"
+    },
+    {
+      "id": "409d7ff3-d5df-46a1-b4b9-7bc1d65e165b-after-load-broken-package.wacz",
+      "url": "urn:browserhive:snapshot:after-load:http://capture-fixtures.capture-ledger:8080/plain-html",
+      "ts": "2026-11-10T19:07:02.622Z",
+      "title": "ok",
+      "filename": "broken-package.wacz",
+      "isSeed": true,
+      "crawl_id": "00000000-0000-4000-8000-000000000069"
+    },
+    {
+      "id": "409d7ff3-d5df-46a1-b4b9-7bc1d65e165b-after-behaviors-broken-package.wacz",
+      "url": "urn:browserhive:snapshot:after-behaviors:http://capture-fixtures.capture-ledger:8080/plain-html",
+      "ts": "2026-11-10T19:07:03.884Z",
+      "title": "ok",
+      "filename": "broken-package.wacz",
+      "isSeed": true,
+      "crawl_id": "00000000-0000-4000-8000-000000000069"
+    }
+  ],
+  "totalPages": 3,
+  "pagesQueryUrl": "/q/org/test/crawls/00000000-0000-4000-8000-000000000069/r4/pages"
+}
