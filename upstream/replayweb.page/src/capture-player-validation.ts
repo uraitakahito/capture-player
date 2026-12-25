@@ -65,6 +65,8 @@ export function bundleLines(verify: ItemType["verify"]) {
     numArchivesValid = 0,
     innerSigners = [],
     outerSignature = "unknown",
+    numArchivesUnsigned = 0,
+    numArchivesSigned = 0,
   } = verify ?? {};
   if (numArchives < 2 && !(wrappedPackage && numArchives > 0)) {
     return nothing;
@@ -85,12 +87,13 @@ export function bundleLines(verify: ItemType["verify"]) {
           It holds ${numArchives} WACZ file${numArchives === 1 ? "" : "s"};
           each one's own signature is checked below.
         </p>
-        <p class="inner-signatures">
-          Signatures inside: ${numArchivesValid} of ${numArchives}
-          valid${innerSigners.length
-            ? html` (signed by ${innerSigners.join(", ")})`
-            : nothing}.
-        </p>`
+        <p class="inner-signatures">${innerSignatures(
+          numArchives,
+          numArchivesValid,
+          numArchivesSigned,
+          numArchivesUnsigned,
+          innerSigners,
+        )}</p>`
     : nothing;
   return html`${wrapped}<p class="archives-checked">
       Checked ${numArchivesChecked} of ${numArchives}
@@ -120,4 +123,45 @@ export function bundleLines(verify: ItemType["verify"]) {
             : nothing}
         </p>`
       : nothing}`;
+}
+
+// capture-player: 2026-12-25 に足した（CAPTURE-69）。包んだ file の中の署名の行。署名の無い WACZ を「有効でない」の
+// 数に混ぜない: 署名した物のうち有効な数と、署名の無い数を分けて言う（「0 of 5 valid」が、5 つとも無効と読めたため）
+export function innerSignatures(
+  numArchives: number,
+  numValid: number,
+  numSigned: number,
+  numUnsigned: number,
+  signers: string[],
+) {
+  const signedBy = signers.length
+    ? html` (signed by ${signers.join(", ")})`
+    : nothing;
+  // 署名を読めていない物（取り込みが落ちた・まだ照らしていない）
+  const numNotChecked = Math.max(0, numArchives - numSigned - numUnsigned);
+  if (numSigned === numArchives) {
+    return html`Signatures inside: ${numValid} of ${numArchives}
+      valid${signedBy}.`;
+  }
+  if (numUnsigned === numArchives) {
+    return numArchives === 1
+      ? html`Signatures inside: the WACZ file inside is not signed.`
+      : html`Signatures inside: none of the ${numArchives} WACZ files is
+          signed.`;
+  }
+  const parts = [];
+  if (numSigned > 0) {
+    parts.push(
+      html`${numValid} of ${numSigned} signed WACZ
+      file${numSigned === 1 ? "" : "s"} valid${signedBy}`,
+    );
+  }
+  if (numUnsigned > 0) {
+    parts.push(html`${numUnsigned} not signed`);
+  }
+  if (numNotChecked > 0) {
+    parts.push(html`${numNotChecked} not checked`);
+  }
+  return html`Signatures inside:
+    ${parts.map((p, k) => (k === 0 ? p : html`; ${p}`))}.`;
 }
