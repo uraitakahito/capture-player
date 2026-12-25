@@ -84,8 +84,12 @@ certificate), the hash that was signed (Package Hash) and the signer's public
 key only when the signature verified. When it did not, it says "Not verified:
 the signature did not verify" instead of the name, and shows neither the hash
 nor the key. A signature can verify while the name it claims (`signedData.domain`) is not the
-name in its certificate (the CN in the certificate's subject, compared without
-regard to case): the name is then shown as "Not verified: no certificate for
+name in its certificate (compared as a TLS client does, the way
+wacz-validator does: the DNS names in the certificate's subjectAltName when it
+has any, otherwise the CN in its subject; without regard to case; a wildcard
+only in the leftmost label, at its start or end, so "_.example.com" covers
+"a.example.com" but not "example.com", and "b_.example.com" covers
+"buzz.example.com"): the name is then shown as "Not verified: no certificate for
 this name signed it", and neither name is shown. A signature made with a public
 key and no certificate claims no name, and Observed By is left out. The same
 rule holds for the signers inside a wrapped file ("signed by …").

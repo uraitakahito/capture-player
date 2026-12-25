@@ -79,14 +79,13 @@ export async function verifyWACZSignature({
       matched: null,
     });
 
-    // [TODO]
-    // eslint-disable-next-line @typescript-eslint/prefer-optional-chain
-    // capture-player: 2026-12-25 に改変。subject の中の CN= を探す（上流は頭が CN= の時だけ取り、「C=US, O=…, CN=x」の
-    // 形では名が取れなかった。この名と署名の名乗る domain が合うかで、署名した者の名を出すかを決める。CAPTURE-69）
-    const cn = /(?:^|,\s*)CN=([^,]+)/.exec(cert.subject || "");
-    if (cn) {
-      domainActual = cn[1]!.trim();
-    }
+    // capture-player: 2026-12-25 に改変。証明書が名乗る domain を覆うかを、TLS のクライアントと同じ規則で照らす
+    // （certificateCovers）。覆えば domain の記録の matched を名乗る domain に、覆わなければ証明書の名（SAN の初めの
+    // DNS 名か CN）にする。上流は subject の頭の CN= だけを取り、比べもしなかった。この結果で、署名した者の名を出す
+    // かを決める（CAPTURE-69）
+    domainActual = certificateCovers(cert, domain)
+      ? domain
+      : (certificateNames(cert).dns[0] ?? certificateNames(cert).cn);
 
     //signature = parseASN1Signature(signature);
   } else {
@@ -225,4 +224,65 @@ export function derToRawSignature(
   out.set(ints[0]!, 0);
   out.set(ints[1]!, size);
   return out;
+}
+
+// capture-player: 2026-12-25 に足した（CAPTURE-69）。証明書の名: SAN（subjectAltName）の DNS 名と、subject の CN。
+// CN は subject の中の CN= を探す（「C=US, O=…, CN=x」の形も）
+export function certificateNames(cert: x509.X509Certificate): {
+  dns: string[];
+  cn?: string;
+} {
+  const san = cert.getExtension(x509.SubjectAlternativeNameExtension);
+  const dns = san
+    ? san.names.items.filter((n) => n.type === "dns").map((n) => n.value)
+    : [];
+  const cn = /(?:^|,\s*)CN=([^,]+)/.exec(cert.subject || "")?.[1]?.trim();
+  return cn === undefined ? { dns } : { dns, cn };
+}
+
+// capture-player: 2026-12-25 に足した（CAPTURE-69）。証明書が host を覆うか。Node の X509Certificate.checkHost の既定
+// （OpenSSL の X509_check_host。wacz-validator が使う）と同じ規則: SAN に DNS 名が在れば、それだけを見る（CN は見ない）。
+// 無ければ CN を見る。照らし方は hostMatches。答えが Node と同じになることを、openssl で作った証明書で確かめた
+export function certificateCovers(
+  cert: x509.X509Certificate,
+  host: string,
+): boolean {
+  const { dns, cn } = certificateNames(cert);
+  const names = dns.length ? dns : cn === undefined ? [] : [cn];
+  return names.some((name) => hostMatches(name, host));
+}
+
+// 大小を区別せず、末尾の . を外して比べる。名がまるごと同じなら覆う。ワイルドカードは左端のラベルに 1 つだけ、
+// ラベルの頭か終わりに在る時（「*」「b*」「*z」。「b*z」は受けない）で、空にも当たる。ラベルが 3 つより少ない名
+// （「*.com」）と、xn-- で始まるラベルには使わない。host の左端のラベルは、英数字と - だけの時に当てる
+export function hostMatches(pattern: string, host: string): boolean {
+  const pat = pattern.toLowerCase().replace(/\.$/, "");
+  const name = host.toLowerCase().replace(/\.$/, "");
+  if (pat === name) {
+    return true;
+  }
+  const p = pat.split(".");
+  const h = name.split(".");
+  if (p.length !== h.length || p.length < 3 || h.some((l) => l === "")) {
+    return false;
+  }
+  const [first, ...rest] = p as [string, ...string[]];
+  if (rest.some((l, k) => l.includes("*") || l !== h[k + 1])) {
+    return false;
+  }
+  const stars = first.split("*").length - 1;
+  if (stars !== 1 || first.startsWith("xn--")) {
+    return false;
+  }
+  const [pre, post] = first.split("*") as [string, string];
+  if (pre !== "" && post !== "") {
+    return false;
+  }
+  const label = h[0]!;
+  return (
+    /^[a-z0-9-]+$/.test(label) &&
+    label.length >= pre.length + post.length &&
+    label.startsWith(pre) &&
+    label.endsWith(post)
+  );
 }
