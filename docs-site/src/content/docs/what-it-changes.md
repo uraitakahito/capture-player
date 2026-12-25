@@ -277,6 +277,22 @@ A page can keep reloading when the URL of its sync request changes on every load
 is looked up by URL, so it is never found. Upstream did the same up to wombat
 3.10.7. jQuery's own `cache: false` parameter (`_`) is not affected.
 
+## Frames with an empty `src` that a page's script moves
+
+Some pages write a frame as `<iframe src="">` and move it later from a script
+(`frame.contentWindow.location.replace(url)`), to load it only when it comes
+into view. An `src` attribute that is the empty string leaves the frame at
+`about:blank`, but `iframe.src` resolves it to the URL of the page that holds
+the frame. wombat decides from `iframe.src` whether a frame is blank, so it did
+not treat such a frame as blank and did not rewrite its `location`. The script
+then moved the frame to the original URL, outside the archive, the replay's
+Content Security Policy (`frame-src`) blocked it, and the frame stayed empty
+(the related videos on a Niconico Pedia article, for example). capture-player
+treats a frame whose `src` attribute is the empty string as blank, as one with
+no `src`: the move goes to the replay URL, and the frame shows what the archive
+holds. What the page's script reads (`getAttribute('src')`, `iframe.src`) does
+not change.
+
 ## Download Resource in Resources
 
 In upstream, the Download Resource icon in the Resources tab downloads nothing in Chrome: the link carries the `download` attribute, Chrome then sends the request past the service worker, and the server answers 404. capture-player drops the attribute, and the service worker answers the download (CAPTURE-24):

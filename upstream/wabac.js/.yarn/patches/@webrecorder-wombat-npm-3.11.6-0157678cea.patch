@@ -1,5 +1,5 @@
 diff --git a/src/wombat.js b/src/wombat.js
-index 6c68fadd1745424fe2267dec6a2539c01fa0d8b2..87779737d8c2a02df9e92cf17bb0d653d02386de 100755
+index 6c68fadd1745424fe2267dec6a2539c01fa0d8b2..b04433fda8789cffc62dc41f32fdfa606f418fae 100755
 --- a/src/wombat.js
 +++ b/src/wombat.js
 @@ -4928,7 +4928,9 @@ Wombat.prototype.initHTTPOverrides = function() {
@@ -13,3 +13,16 @@ index 6c68fadd1745424fe2267dec6a2539c01fa0d8b2..87779737d8c2a02df9e92cf17bb0d653
          }
        }
  
+@@ -5648,6 +5650,12 @@ Wombat.prototype.initIframeWombat = function(iframe) {
+ 
+   var src = iframe.src;
+   //var src = this.wb_getAttribute.call(iframe, 'src');
++  // capture-player: an iframe whose src attribute is the empty string shows about:blank (HTML spec), but
++  // iframe.src resolves "" to the parent document's URL, so wombat did not treat it as blank and left the
++  // frame's location unrewritten; a page's location.replace() then went to the original URL (CAPTURE-578).
++  if (this.wb_getAttribute && this.wb_getAttribute.call(iframe, 'src') === '') {
++    src = '';
++  }
+ 
+   this.initNewWindowWombat(win, src);
+ };
