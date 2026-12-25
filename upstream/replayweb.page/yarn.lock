@@ -1349,10 +1349,10 @@ __metadata:
 
 "@webrecorder/wombat@patch:@webrecorder/wombat@npm%3A3.11.6#./.yarn/patches/@webrecorder-wombat-npm-3.11.6-0157678cea.patch::locator=%40webrecorder%2Fwabac%40portal%3A..%2Fwabac.js%3A%3Alocator%3Dreplaywebpage%2540workspace%253A.":
   version: 3.11.6
-  resolution: "@webrecorder/wombat@patch:@webrecorder/wombat@npm%3A3.11.6#./.yarn/patches/@webrecorder-wombat-npm-3.11.6-0157678cea.patch::version=3.11.6&hash=9c3491&locator=%40webrecorder%2Fwabac%40portal%3A..%2Fwabac.js%3A%3Alocator%3Dreplaywebpage%2540workspace%253A."
+  resolution: "@webrecorder/wombat@patch:@webrecorder/wombat@npm%3A3.11.6#./.yarn/patches/@webrecorder-wombat-npm-3.11.6-0157678cea.patch::version=3.11.6&hash=b2c5d3&locator=%40webrecorder%2Fwabac%40portal%3A..%2Fwabac.js%3A%3Alocator%3Dreplaywebpage%2540workspace%253A."
   dependencies:
     warcio: "npm:^2.4.12"
-  checksum: 10c0/026cd0973ded7828c45431a19094704d545e24ed71b4953e656f0489ca84effa2b860bd906c2148d5142f8bfdc987da43e989a415f92793810b6d5b3179d91b0
+  checksum: 10c0/346f660258ae2d59852272d26bbbc1f240d134d0e07678c4ab7dfeb410d228a1a77be953e66bfcab15a83ecd66206bd799be736c691b48922aeef5d5b419f90f
   languageName: node
   linkType: hard
 

@@ -214,3 +214,17 @@ https://www.ana.co.jp/group/ が、この形の読み方で読み直しを起こ
 | `language-no-window.wacz`  | 要求の記録は `language.wacz` と同じ・`settings` が空（窓の記録が無い） | 言語は返し、帯は窓の無い形（No capture window recorded）で言語も出す               |
 | `language-no-request.wacz` | 要求の記録が無い                                                       | 上流のまま（日本語で `/ja/` へ移り Not Found・帯に言語が無い）                     |
 | `language-asked.wacz`      | 要求の記録の `accept-language: ja`・`settings.acceptLanguage: "ja"`    | 上流のまま（頼んだ見出しは、ページの JS が見た言語ではないので読まない）           |
+
+## src が空の枠を、ページのスクリプトが移す（`empty-src-frame.wacz`・CAPTURE-578）
+
+`empty-src-frame.test.ts` が使う。`node test-e2e/fixtures/make-empty-src-frame.ts` が `pack-wacz.ts` で手で組む WACZ。
+`http://fixture.test/` のページに枠が 2 つ在り、IntersectionObserver が見えた枠に
+`contentWindow.location.replace(dataset.src)` を打つ（ニコニコ大百科の `nicopedia_pc_defer.js` と同じ形）。
+
+| 枠       | 書き方                                                  | 移し先の記録         | 見る物                                                                                                                           |
+| -------- | ------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `#blank` | `<iframe src="" data-src="…/child?frame=blank">`        | `/child?frame=blank` | 再生の URL（`…/http://fixture.test/child?frame=blank`）に移って `child loaded` が出る。wombat の patch が外れると CSP に遮られる |
+| `#nosrc` | `<iframe data-src="…/child?frame=nosrc">`（src が無い） | `/child?frame=nosrc` | 対照。上流の wombat のままでも出る                                                                                               |
+
+2026-12-26 に、直しの無い v0.13.0 のビューア（release の `capture-player-viewer-v0.13.0.tar.gz` を `public/` に置いた）で
+流し、`#nosrc` は出て `#blank` だけが移らずに落ちることを確かめた。

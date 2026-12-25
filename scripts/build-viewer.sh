@@ -25,10 +25,13 @@ export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 cd "$root/upstream/wabac.js"
 corepack yarn install --immutable
 corepack yarn build
-# wombat への patch（.yarn/patches/。同期の XHR を送らない `return;` を外す）が、build した物に入ったかを見る。
-# wombat は sw.js の中に、縮めずに文字列として入る（改行は \n の 2 字）。
+# wombat への patch（.yarn/patches/）が、build した物に入ったかを見る。直しは 2 か所: 同期の XHR を送らない
+# `return;` を外す（t-xm8s）・src の属性が空の字の iframe を空の枠と判じる（CAPTURE-578）。上流の新しい版で patch を
+# 作り直す時に 1 か所を落とすと、ここで止まる。wombat は sw.js の中に、縮めずに文字列として入る（改行は \n の 2 字）。
 if ! grep -qF 'capture-player: removed `return;` (added in wombat 3.10.8)' dist/sw.js ||
-  grep -qF "xhrResponseOverride(this, 'responseXML');\\n          return;" dist/sw.js; then
+  grep -qF "xhrResponseOverride(this, 'responseXML');\\n          return;" dist/sw.js ||
+  ! grep -qF "capture-player: an iframe whose src attribute is the empty string" dist/sw.js ||
+  ! grep -qF "this.wb_getAttribute.call(iframe, 'src') === ''" dist/sw.js; then
   echo "build-viewer: sw.js の wombat に capture-player の patch が当たっていない（upstream/wabac.js/package.json の @webrecorder/wombat を見る）" >&2
   exit 1
 fi

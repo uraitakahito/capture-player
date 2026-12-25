@@ -97,6 +97,10 @@ Chrome は、同期の `XMLHttpRequest` を service worker に渡しません。
 
 同期の要求の URL が読み込むたびに替わるページ（名が `_` で始まらない query に時刻を付ける、など）は、読み直しが止まらないことがあります。取っておいた物は URL で探すので、見つからないためです。wombat 3.10.7 までの上流も同じでした。jQuery の `cache: false` が付ける `_` は当たりません。
 
+## src が空の枠を、ページのスクリプトが移す
+
+ページの中には、枠を `<iframe src="">` で書いておき、見える所に来た時にスクリプトで移す（`frame.contentWindow.location.replace(url)`）物があります。`src` の属性が空の字の枠は `about:blank` のままですが、`iframe.src` は空の字を、枠の在るページの URL に解きます。wombat は、枠が空かを `iframe.src` で判じるので、この枠を空の枠と判じず、枠の `location` を書き換えませんでした。スクリプトは枠をアーカイブの外の元の URL へ移そうとし、再生の Content Security Policy（`frame-src`）が遮って、枠は空のままでした（ニコニコ大百科の記事の関連動画など）。capture-player は、`src` の属性が空の字の枠を、`src` の無い枠と同じに空の枠と判じます。移し先は再生の URL になり、枠にはアーカイブの中の物が出ます。ページのスクリプトが読む値（`getAttribute('src')`・`iframe.src`）は変わりません。
+
 ## Resources の Download
 
 上流では、Resources のタブの Download Resource のアイコンを押しても、Chrome では何も落ちません。リンクに `download` の属性があると、Chrome は要求を service worker に渡さずにサーバーへ送り、サーバーは 404 を返します。capture-player は属性を外し、download を service worker が答えます（CAPTURE-24）。
