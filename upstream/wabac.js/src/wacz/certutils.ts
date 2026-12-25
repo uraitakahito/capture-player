@@ -241,10 +241,8 @@ export function certificateNames(cert: x509.X509Certificate): {
 }
 
 // capture-player: 2026-12-25 に足した（CAPTURE-69）。証明書が host を覆うか。Node の X509Certificate.checkHost の既定
-// （wacz-validator が使う）と同じ規則: SAN に DNS 名が在れば、それだけを見る（CN は見ない）。無ければ CN を見る。大小を
-// 区別しない。ワイルドカードは、左端のラベルがまるごと * の時だけ（「*.example.com」は a.example.com を覆い、
-// example.com と a.b.example.com を覆わない。「b*z.example.com」のようなラベルの一部の * と「*.com」は受けない。
-// Node の checkHost と同じ答えになることを、openssl で作った証明書で確かめた）
+// （OpenSSL の X509_check_host。wacz-validator が使う）と同じ規則: SAN に DNS 名が在れば、それだけを見る（CN は見ない）。
+// 無ければ CN を見る。照らし方は hostMatches。答えが Node と同じになることを、openssl で作った証明書で確かめた
 export function certificateCovers(
   cert: x509.X509Certificate,
   host: string,
@@ -254,22 +252,37 @@ export function certificateCovers(
   return names.some((name) => hostMatches(name, host));
 }
 
+// 大小を区別せず、末尾の . を外して比べる。名がまるごと同じなら覆う。ワイルドカードは左端のラベルに 1 つだけ、
+// ラベルの頭か終わりに在る時（「*」「b*」「*z」。「b*z」は受けない）で、空にも当たる。ラベルが 3 つより少ない名
+// （「*.com」）と、xn-- で始まるラベルには使わない。host の左端のラベルは、英数字と - だけの時に当てる
 export function hostMatches(pattern: string, host: string): boolean {
-  const p = pattern.toLowerCase().replace(/\.$/, "").split(".");
-  const h = host.toLowerCase().replace(/\.$/, "").split(".");
-  if (p.length !== h.length || h.some((l) => l === "")) {
+  const pat = pattern.toLowerCase().replace(/\.$/, "");
+  const name = host.toLowerCase().replace(/\.$/, "");
+  if (pat === name) {
+    return true;
+  }
+  const p = pat.split(".");
+  const h = name.split(".");
+  if (p.length !== h.length || p.length < 3 || h.some((l) => l === "")) {
     return false;
   }
-  // 左端のラベルのほかに * が在る名と、ラベルが 2 つより少ない名のワイルドカードは受けない
-  if (p.slice(1).some((l) => l.includes("*"))) {
+  const [first, ...rest] = p as [string, ...string[]];
+  if (rest.some((l, k) => l.includes("*") || l !== h[k + 1])) {
     return false;
   }
-  const [first, ...rest] = p;
-  if (rest.some((l, k) => l !== h[k + 1])) {
+  const stars = first.split("*").length - 1;
+  if (stars !== 1 || first.startsWith("xn--")) {
     return false;
   }
-  if (!first!.includes("*")) {
-    return first === h[0];
+  const [pre, post] = first.split("*") as [string, string];
+  if (pre !== "" && post !== "") {
+    return false;
   }
-  return first === "*" && p.length >= 3;
+  const label = h[0]!;
+  return (
+    /^[a-z0-9-]+$/.test(label) &&
+    label.length >= pre.length + post.length &&
+    label.startsWith(pre) &&
+    label.endsWith(post)
+  );
 }

@@ -104,12 +104,21 @@ test("ワイルドカードは左端の 1 つのラベルだけを覆う", async
   t.is((await results(await signedWithCert("CN=x", "a.b.signer.example", ["*.signer.example"]))).domain, "*.signer.example");
 });
 
-test("hostMatches: ワイルドカードの細かい形", (t) => {
-  // ラベルの一部の * は受けない（Node の checkHost と同じ）
+test("hostMatches: ワイルドカードの細かい形（Node の checkHost と同じ答え）", (t) => {
+  // ラベルの頭か終わりの * は受け、空にも当たる。真ん中の * は受けない
+  t.true(hostMatches("b*.example.com", "buzz.example.com"));
+  t.true(hostMatches("b*.example.com", "b.example.com"));
+  t.false(hostMatches("b*.example.com", "abuzz.example.com"));
+  t.true(hostMatches("*z.example.com", "buzz.example.com"));
+  t.true(hostMatches("*z.example.com", "z.example.com"));
   t.false(hostMatches("b*z.example.com", "buzz.example.com"));
+  t.false(hostMatches("xn--b*.example.com", "xn--bar.example.com"));
   t.false(hostMatches("*.com", "example.com"));
   t.false(hostMatches("a.*.example.com", "a.b.example.com"));
   t.false(hostMatches("**.example.com", "a.example.com"));
+  // 名乗る名の側の * は、まるごと同じ時だけ
+  t.false(hostMatches("*.example.com", "x*.example.com"));
+  t.true(hostMatches("*.example.com", "*.example.com"));
   t.true(hostMatches("example.com.", "EXAMPLE.com"));
 });
 
