@@ -27,7 +27,7 @@
     "Dependabot security updates は無効にしてある (2026-12-23。訳は同じページ)。alert は残る。"
   ],
   "name": "capture-player",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "The Web Capture viewer — a modified ReplayWeb.page and wabac.js, served with the replayweb-player code.",
   "license": "AGPL-3.0-or-later",
   "private": true,
