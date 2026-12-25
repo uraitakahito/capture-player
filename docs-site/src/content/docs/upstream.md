@@ -104,10 +104,11 @@ opens an issue when there is a newer version.
      `initIframeWombat` (CAPTURE-578). `corepack yarn patch` without a flag
      gives the package without either change, so a `patch-commit -s` after
      editing one place drops the other. For the same version, run
-     `corepack yarn patch -u @webrecorder/wombat@npm:<version>` and check that
-     the wombat source in the folder it gives holds every `capture-player:` change
-     (on 2026-12-26 `-u` did not bring them back; apply the current patch file
-     there with `patch -p1` before editing). On a new version, make the changes
+     `corepack yarn patch @webrecorder/wombat@npm:<version>`, apply the current
+     patch file in the folder it gives with `patch -p1`, then edit (`-u` is
+     meant to apply the current changes, but on 2026-12-26 it did not; if you
+     use it, check that the wombat source in that folder holds every
+     `capture-player:` change). On a new version, make the changes
      that do not apply by hand. After `patch-commit -s`, check that the patch
      file holds a hunk for every change. Carry both into the new version, or drop
      one when upstream has made the same change (and drop its check in
