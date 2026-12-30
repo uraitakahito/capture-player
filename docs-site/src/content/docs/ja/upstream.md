@@ -18,9 +18,9 @@ capture-player の直しには、見え方を変える物があります。Brows
 
 もう 1 つ、capture-player は BrowserHive WACZ のページを、撮った時の窓（`datapackage.json` の `browserhive:capture.settings` の `viewport` と `devicePixelRatios`）で開きます（CAPTURE-422）。窓の幅・高さ・DPR で絵の版を選ぶページは、replayweb-player では見る人の窓の版を求めて記録に無いことがあり、capture-player では撮った時の版を求めます。
 
-ページの一覧の絵も違います（CAPTURE-440）。上流の一覧は絵を `urn:thumbnail:<ページの URL>` の名前だけで引きますが、BrowserHive WACZ に在るのは節目のスクリーンショット（`urn:browserhive:screenshot:<時点>:<文書の URL>`）です。replayweb-player（手元の dev の一式では 8899 番）の一覧には絵が出ず、capture-player（8897 番）では文書の行に after-load の絵、写しの行に同じ時点の絵が出ます。
+ページの一覧の絵も違います（CAPTURE-440）。上流の一覧は絵を `urn:thumbnail:<ページの URL>` の名前だけで引きますが、BrowserHive WACZ に在るのは節目のスクリーンショット（`urn:browserhive:screenshot:<時点>:<文書の URL>`）です。replayweb-player（手元の dev の一式では 8899 番）の一覧には絵が出ず、capture-player（8897 番）では文書の行に after-load の絵、スナップショットの行に同じ時点の絵が出ます。
 
-写しの枠も違います（CAPTURE-147）。BrowserHive v31.2.0 からの写し（`urn:browserhive:snapshot:`）の中の `<frame>`・`<iframe>` は、`src` を元のまま残し、子フレームの写しの URI（`urn:browserhive:frame-snapshot:`）を `data-browserhive-snapshot` に持ちます（[BrowserHive WARC Profile 1.5.0](https://uraitakahito.github.io/browserhive-warc-spec/1.5.0/ja/#frame-snapshot-references)）。replayweb-player は属性を読まず、枠に記録した元の文書（読み込んだ時の物）を出します。capture-player は枠を子の写しで開くので、capture scripts が枠の中に足した物は capture-player にだけ出ます。写しに capture scripts が足した要素（`data-capture-script`）が在れば、capture-player の再生の帯に「Elements added by capture scripts: N」と出ます。
+スナップショットの枠も違います（CAPTURE-147）。BrowserHive v31.2.0 からのスナップショット（`urn:browserhive:snapshot:`）の中の `<frame>`・`<iframe>` は、`src` を元のまま残し、子フレームのスナップショットの URI（`urn:browserhive:frame-snapshot:`）を `data-browserhive-snapshot` に持ちます（[BrowserHive WARC Profile 1.5.0](https://uraitakahito.github.io/browserhive-warc-spec/1.5.0/ja/#frame-snapshot-references)）。replayweb-player は属性を読まず、枠に記録した元の文書（読み込んだ時の物）を出します。capture-player は枠を子のスナップショットで開くので、capture scripts が枠の中に足した物は capture-player にだけ出ます。スナップショットに capture scripts が足した要素（`data-capture-script`）が在れば、capture-player の再生の帯に「Elements added by capture scripts: N」と出ます。
 
 同期の `XMLHttpRequest` で部品を読むページ（jQuery の `async: false` など）は、replayweb-player では部品が欠け、capture-player では出ることがあります（[上流から変えたこと](../what-it-changes/#同期の-xhr-で読む部品)）。
 
