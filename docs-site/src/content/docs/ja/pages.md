@@ -100,4 +100,4 @@ Capture scripts は、取り込みを頼む側が付けて、BrowserHive がペ�
 
 ## 決まりの在り処
 
-ページの一覧と写しは、BrowserHive WACZ Profile が決めています: [Pages](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.28.0/#pages)・[snapshots](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.28.0/#snapshots)・[screenshots](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.28.0/#screenshots)。capture-player がページの一覧で変えたこと（「Snapshot after …」の題と小さな絵）は、[上流から変えたこと](../what-it-changes/) にあります。
+ページの一覧と写しは、BrowserHive WACZ Profile が決めています: [Pages](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.28.0/ja/#pages)・[snapshots](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.28.0/ja/#snapshots)・[screenshots](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.28.0/ja/#screenshots)。capture-player がページの一覧で変えたこと（「Snapshot after …」の題と小さな絵）は、[上流から変えたこと](../what-it-changes/) にあります。

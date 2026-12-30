@@ -33,7 +33,7 @@ WARC の file は hash を計りません。ビューアは、ページに要る
 
 ## 写しの中の枠
 
-BrowserHive の写しは、枠を BrowserHive がその枠を撮った写しで開きます（[BrowserHive WARC Profile 1.5.0](https://uraitakahito.github.io/browserhive-warc-spec/1.5.0/#frame-snapshots)・[BrowserHive WACZ Profile 1.27.0](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.27.0/#snapshot-frames)）。写しの中の `<frame>`・`<iframe>` は、元の `src` を残し、子の写し（`urn:browserhive:frame-snapshot:`）を `data-browserhive-snapshot` で名指します。
+BrowserHive の写しは、枠を BrowserHive がその枠を撮った写しで開きます（[BrowserHive WARC Profile 1.5.0](https://uraitakahito.github.io/browserhive-warc-spec/1.5.0/ja/#frame-snapshots)・[BrowserHive WACZ Profile 1.27.0](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.27.0/ja/#snapshot-frames)）。写しの中の `<frame>`・`<iframe>` は、元の `src` を残し、子の写し（`urn:browserhive:frame-snapshot:`）を `data-browserhive-snapshot` で名指します。
 
 改変していない ReplayWeb.page はこの属性を読まず、枠に記録した文書を出します。そのため枠には、写しを撮った時ではなく、読み込んだ時のページが出ます。capture-player は枠を子の写しで開き、子の写しの中の枠も同じように開きます。記録した文書（写しでない物）の枠は、上流と同じに開きます。
 
@@ -62,7 +62,7 @@ Archive Info に BrowserHive の欄があります。すべての本文を残し
 
 ## 記録した乱数
 
-撮ったページのスクリプトが受け取った乱数を BrowserHive WACZ が持つとき（`random/values.jsonl`、[BrowserHive WACZ Profile 1.26.0](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.26.0/#random-reading)）、再生した文書の中でスクリプトが `Math.random`・`crypto.getRandomValues`・`crypto.randomUUID` を呼ぶ n 回目には、そのスクリプトと関数について記録した n 番目の値を返します。乱数で見せる物を選ぶページは、撮った時に選んだ物を選べます。記録した値の無い呼び出しには、改変していない ReplayWeb.page と同じ値を返します。
+撮ったページのスクリプトが受け取った乱数を BrowserHive WACZ が持つとき（`random/values.jsonl`、[BrowserHive WACZ Profile 1.26.0](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.26.0/ja/#random-reading)）、再生した文書の中でスクリプトが `Math.random`・`crypto.getRandomValues`・`crypto.randomUUID` を呼ぶ n 回目には、そのスクリプトと関数について記録した n 番目の値を返します。乱数で見せる物を選ぶページは、撮った時に選んだ物を選べます。記録した値の無い呼び出しには、改変していない ReplayWeb.page と同じ値を返します。
 
 値を使うのは、sha256 が `datapackage.json` と合うときだけです。`random/recorder.js` は走らせません。ページが乱数の記録の値を 1 つでも受け取ると、再生の帯に「Random: recorded values」と出て、hover で数が出ます。
 
