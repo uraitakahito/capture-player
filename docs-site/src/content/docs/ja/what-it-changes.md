@@ -27,27 +27,27 @@ WARC の file は hash を計りません。ビューアは、ページに要る
 
 途中で切れた file（`.multi.wacz` の落としが途中で止まった時など）は、「This file is incomplete: its zip directory does not end where the end record says. It may have been cut short while it was downloaded or copied; get it again.」と断ります。上流は、そうした file をページの無いアーカイブとして開いた（「0 pages」）ので、空のクロールに見えました。切れた file の末尾には、中に入れた WACZ の終わりの記録が残っていることが多く、上流はそれを読むか、記録が無ければ中央ディレクトリを当て推量で探していました。capture-player は、zip の中央ディレクトリが、終わりの記録の言う所（ZIP64 なら ZIP64 の終わりの記録の始まり）でちょうど終わるかを確かめます。欠けの無い zip ならどれも合い、後ろに余りの在る zip も合います。合わない時と、終わりの記録が無い時に断ります。URL で開く時（範囲で読む）も、手元の file を選んで開く時も同じです。
 
-## ページの一覧の写し
+## ページの一覧のスナップショット
 
-ページの一覧で、BrowserHive の写しは `urn:` の代わりに、時点（「Snapshot after load」）と元の文書の URL を出します。Capture scripts の後の時点は、BrowserHive WACZ Profile 1.30.0 から `after-capture-scripts`、それより前は `after-behaviors` で、どちらも「Snapshot after capture scripts」と出ます。
+ページの一覧で、BrowserHive のスナップショットは `urn:` の代わりに、時点（「Snapshot after load」）と元の文書の URL を出します。Capture scripts の後の時点は、BrowserHive WACZ Profile 1.30.0 から `after-capture-scripts`、それより前は `after-behaviors` で、どちらも「Snapshot after capture scripts」と出ます。
 
-## 写しの中の枠
+## スナップショットの中の枠
 
-BrowserHive の写しは、枠を BrowserHive がその枠を撮った写しで開きます（[BrowserHive WARC Profile 1.5.0](https://uraitakahito.github.io/browserhive-warc-spec/1.5.0/ja/#frame-snapshots)・[BrowserHive WACZ Profile 1.27.0](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.27.0/ja/#snapshot-frames)）。写しの中の `<frame>`・`<iframe>` は、元の `src` を残し、子の写し（`urn:browserhive:frame-snapshot:`）を `data-browserhive-snapshot` で名指します。
+BrowserHive のスナップショットは、枠を BrowserHive がその枠を撮ったスナップショットで開きます（[BrowserHive WARC Profile 1.5.0](https://uraitakahito.github.io/browserhive-warc-spec/1.5.0/ja/#frame-snapshots)・[BrowserHive WACZ Profile 1.27.0](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.27.0/ja/#snapshot-frames)）。スナップショットの中の `<frame>`・`<iframe>` は、元の `src` を残し、子のスナップショット（`urn:browserhive:frame-snapshot:`）を `data-browserhive-snapshot` で名指します。
 
-改変していない ReplayWeb.page はこの属性を読まず、枠に記録した文書を出します。そのため枠には、写しを撮った時ではなく、読み込んだ時のページが出ます。capture-player は枠を子の写しで開き、子の写しの中の枠も同じように開きます。記録した文書（写しでない物）の枠は、上流と同じに開きます。
+改変していない ReplayWeb.page はこの属性を読まず、枠に記録した文書を出します。そのため枠には、スナップショットを撮った時ではなく、読み込んだ時のページが出ます。capture-player は枠を子のスナップショットで開き、子のスナップショットの中の枠も同じように開きます。記録した文書（スナップショットでない物）の枠は、上流と同じに開きます。
 
-合本では、写しはページの一覧の行（WACZ を名指す）から開き、子の写しは同じ WACZ から読みます。
+合本では、スナップショットはページの一覧の行（WACZ を名指す）から開き、子のスナップショットは同じ WACZ から読みます。
 
 ## Capture scripts が足した要素
 
-写しか、その枠の子の写しに、capture scripts が足した要素（`data-capture-script`。[capture-scripts](https://github.com/uraitakahito/capture-scripts) の capture scripts が足した物に付ける属性）が在ると、再生の帯に「Elements added by capture scripts: N」と出ます。capture script ごとの数は、hover と click で出ます。
+スナップショットか、その枠の子のスナップショットに、capture scripts が足した要素（`data-capture-script`。[capture-scripts](https://github.com/uraitakahito/capture-scripts) の capture scripts が足した物に付ける属性）が在ると、再生の帯に「Elements added by capture scripts: N」と出ます。capture script ごとの数は、hover と click で出ます。
 
 ## ページの一覧の絵
 
 ページの一覧に、BrowserHive の節目のスクリーンショットを出します。上流は `urn:thumbnail:<url>` だけを探しますが、BrowserHive WACZ にはそれが無いので、絵が出ませんでした。
 
-- 文書の行には after-load のスクリーンショット（`urn:browserhive:screenshot:after-load:<url>`）、写しの行には同じ時点のスクリーンショットを出します。
+- 文書の行には after-load のスクリーンショット（`urn:browserhive:screenshot:after-load:<url>`）、スナップショットの行には同じ時点のスクリーンショットを出します。
 - 無ければ、上流と同じに出します（`urn:thumbnail:`、次に favicon か「No image」）。
 - 合本では、行には自分の WACZ のスクリーンショットだけを出し、同じ URL を別に撮った物は出しません。
 - 読み込む前に遷移したページの文書の行には、スクリーンショットを出しません（スクリーンショットは読み込んだ URL で名付くため）。
@@ -58,7 +58,7 @@ BrowserHive の写しは、枠を BrowserHive がその枠を撮った写しで�
 
 ## Archive Info
 
-Archive Info に BrowserHive の欄があります。すべての本文を残したか、何を残さなかったか、文書、写し、viewport、署名の方針、BrowserHive の版とブラウザ、BrowserHive WACZ Profile へのリンク、WebRTC の通信は止めないという知らせです。
+Archive Info に BrowserHive の欄があります。すべての本文を残したか、何を残さなかったか、文書、スナップショット、viewport、署名の方針、BrowserHive の版とブラウザ、BrowserHive WACZ Profile へのリンク、WebRTC の通信は止めないという知らせです。
 
 ## 記録した乱数
 
