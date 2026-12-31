@@ -1,5 +1,5 @@
 diff --git a/src/syncxhr.js b/src/syncxhr.js
-index 3ec1122a075d9fbcaf2c77d5cf8b324b249494ef..7dd13e1d4e31a679404dabca9fdb23fca240480c 100644
+index 3ec1122a075d9fbcaf2c77d5cf8b324b249494ef..4116b788645d7a3057139ef9f40ec5ccb13f526a 100644
 --- a/src/syncxhr.js
 +++ b/src/syncxhr.js
 @@ -1,3 +1,11 @@
@@ -48,15 +48,15 @@ index 3ec1122a075d9fbcaf2c77d5cf8b324b249494ef..7dd13e1d4e31a679404dabca9fdb23fc
      const blob = await resp.blob();
  
      // use etag if available
-@@ -101,8 +129,47 @@ export class SyncXHRCache {
+@@ -101,10 +129,51 @@ export class SyncXHRCache {
      }
  
      if (this.wombat.syncXHRReloadNeeded && !this.syncXHRCachePending.size) {
 -      this.win.location.href = this.reload_url;
 +      this.reload();
-+    }
-+  }
-+
+     }
+   }
+ 
 +  // capture-player: the one way to reload (CAPTURE-615). Reload once per document, only if this load cached
 +  // something, and only while the reloads in a row stay under CAPTURE_PLAYER_RELOAD_LIMIT. Without the limit, a
 +  // page whose sync URL changes on every load (never found in the cache) reloads without end.
@@ -85,19 +85,23 @@ index 3ec1122a075d9fbcaf2c77d5cf8b324b249494ef..7dd13e1d4e31a679404dabca9fdb23fc
 +        'wombat.js: not reloading for a sync XHR again: ' + count + ' reloads in a row'
 +      );
 +      return;
-     }
++    }
 +    if (this.store) {
 +      try {
 +        this.store.setItem(key, JSON.stringify({ count: count + 1, at: now }));
 +      } catch (e) {
++        // the count could not be kept, so the limit could not stop the next load: do not reload
 +        console.log(e);
++        return;
 +      }
 +    }
 +    this.win.location.href = this.reload_url;
-   }
- 
++  }
++
    addCacheOverride(xhr) {
-@@ -113,6 +180,10 @@ export class SyncXHRCache {
+     const dataUri = this.getFromStorage();
+     if (dataUri) {
+@@ -113,6 +182,10 @@ export class SyncXHRCache {
        return true;
      }
  
@@ -108,7 +112,7 @@ index 3ec1122a075d9fbcaf2c77d5cf8b324b249494ef..7dd13e1d4e31a679404dabca9fdb23fc
      this.syncXHRCachePending.add(this.key);
      this.fetchPromise = this.fetchToBlob().catch(e => console.log(e));
      this.throwNeeded = true;
-@@ -126,7 +197,15 @@ export class SyncXHRCache {
+@@ -126,7 +199,15 @@ export class SyncXHRCache {
      await this.fetchPromise;
  
      if (!this.syncXHRCachePending.size) {
