@@ -5,7 +5,7 @@ description: BrowserHive の 1 回の取り込みが、ページの一覧に 2 �
 
 BrowserHive WACZ を開くと、ページの一覧に、同じ題と URL がたいてい 2 つか 3 つ並びます。
 
-- **文書** — ページの題だけ。例えば「Example shop」
+- **再生したページ** — ページの題だけ。例えば「Example shop」
 - **Snapshot after load** — 「Snapshot after load: Example shop」
 - **Snapshot after capture scripts** — 「Snapshot after capture scripts: Example shop」
 
@@ -16,7 +16,7 @@ BrowserHive WACZ を開くと、ページの一覧に、同じ題と URL がた�
 BrowserHive は、ブラウザでページを開き、ブラウザが受け取った応答を全部記録します。ページが落ち着くまで待って、その時点でブラウザが表示しているページを保存します（**スナップショット**）。続けて capture scripts（例えば、下までのスクロール）を走らせ、もう一度保存します。
 
 <figure>
-<svg viewBox="0 0 760 230" width="100%" role="img" aria-label="1 回の取り込みの時の流れ: 文書の行は取り込みの始まり。ページが落ち着いたら Snapshot after load を保存し、スクロールなどの capture scripts を走らせ、その後に Snapshot after capture scripts を保存する。応答の記録は取り込みの間ずっと続く" style="max-width:760px;font-family:inherit">
+<svg viewBox="0 0 760 230" width="100%" role="img" aria-label="1 回の取り込みの時の流れ: 再生したページの行は取り込みの始まり。ページが落ち着いたら Snapshot after load を保存し、スクロールなどの capture scripts を走らせ、その後に Snapshot after capture scripts を保存する。応答の記録は取り込みの間ずっと続く" style="max-width:760px;font-family:inherit">
   <defs><marker id="pages-arrow-ja" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--sl-color-gray-3)"/></marker></defs>
   <g font-size="13" style="fill:var(--sl-color-white)">
     <line x1="20" y1="110" x2="740" y2="110" style="stroke:var(--sl-color-gray-3)" stroke-width="2" marker-end="url(#pages-arrow-ja)"/>
@@ -27,7 +27,7 @@ BrowserHive は、ブラウザでページを開き、ブラウザが受け取�
     <text x="495" y="141" text-anchor="middle" font-size="11">capture scripts（下までスクロール など）</text>
     <line x1="40" y1="105" x2="40" y2="62" style="stroke:var(--sl-color-accent)" stroke-width="2"/>
     <circle cx="40" cy="110" r="5" style="fill:var(--sl-color-accent)"/>
-    <text x="40" y="34" font-weight="bold">① 文書</text>
+    <text x="40" y="34" font-weight="bold">① 再生したページ</text>
     <text x="40" y="52" font-size="11">時刻 = 取り込みの始まり</text>
     <line x1="310" y1="105" x2="310" y2="62" style="stroke:var(--sl-color-accent)" stroke-width="2"/>
     <circle cx="310" cy="110" r="5" style="fill:var(--sl-color-accent)"/>
@@ -49,7 +49,7 @@ Capture scripts は、取り込みを頼む側が付けて、BrowserHive がペ�
 
 ## それぞれが何か
 
-|                                  | ① 文書                                                                       | ② Snapshot after load                                                                    | ③ Snapshot after capture scripts                                          |
+|                                  | ① 再生したページ                                                             | ② Snapshot after load                                                                    | ③ Snapshot after capture scripts                                          |
 | -------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | 何か                             | 記録した応答から**作り直した**ページ                                         | ページが落ち着いた時に、ブラウザが持っていたページの**スナップショット**。スクロールの前 | Capture scripts の後に、ブラウザが持っていたページの**スナップショット**  |
 | 一覧の時刻                       | 取り込みを始めた時                                                           | 保存した時                                                                               | 保存した時                                                                |
@@ -58,7 +58,7 @@ Capture scripts は、取り込みを頼む側が付けて、BrowserHive がペ�
 | スクロールして初めて読み込む画像 | 記録されていれば出る                                                         | **出ない**ことが多い                                                                     | capture scripts がスクロールした後なので出る                              |
 | 撮った時と違い得るか             | 違い得る。開くたびに組み立て直すので、ページが見せていた物と同じとは限らない | HTML は保存した時のまま。見る人のブラウザが、記録した画像・スタイルで描く                | HTML は保存した時のまま。見る人のブラウザが、記録した画像・スタイルで描く |
 
-一覧の小さな絵は、BrowserHive が ② と ③ の時に撮ったスクリーンショットです（文書の行は ② の物を使います）。スクリーンショットに写るのはページの上の、取り込みの窓の大きさの所だけなので、下の方が違っても、絵は同じに見えることがよくあります。
+一覧の小さな絵は、BrowserHive が ② と ③ の時に撮ったスクリーンショットです（再生したページの行は ② の物を使います）。スクリーンショットに写るのはページの上の、取り込みの窓の大きさの所だけなので、下の方が違っても、絵は同じに見えることがよくあります。
 
 ## 例: スクロールで読む画像
 
@@ -76,9 +76,9 @@ Capture scripts は、取り込みを頼む側が付けて、BrowserHive がペ�
 
 ![New arrivals まで下げた Snapshot after capture scripts: Lamp・Chair・Table の色の付いた絵](../../../assets/pages/after-capture-scripts.png)
 
-**① 文書** — こちらも絵がある。ページの JavaScript がもう一度動き、アーカイブから絵を読むため（autoscroll が絵を記録していた）:
+**① 再生したページ** — こちらも絵がある。ページの JavaScript がもう一度動き、アーカイブから絵を読むため（autoscroll が絵を記録していた）:
 
-![New arrivals まで下げた文書: 同じ色の付いた絵。住所の欄は元の URL](../../../assets/pages/document.png)
+![再生したページを New arrivals まで下げた所: 同じ色の付いた絵。住所の欄は元の URL](../../../assets/pages/document.png)
 
 スナップショットの住所の欄には、`urn:browserhive:snapshot:` の住所が出ます。スナップショットは、元の URL が返した応答ではないためです。
 
@@ -86,7 +86,7 @@ Capture scripts は、取り込みを頼む側が付けて、BrowserHive がペ�
 
 | 知りたいこと                                                                                             | 見る物                           |
 | -------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| ページがどう動いたか: リンクを辿る・メニューを開く・動画を流す                                           | ① 文書                           |
+| ページがどう動いたか: リンクを辿る・メニューを開く・動画を流す                                           | ① 再生したページ                 |
 | 来た人が、スクロールする前に見た物（ページが落ち着いた後。取り込みが外した帯は無い）                     | ② Snapshot after load            |
 | 取り込みの終わりにページが持っていた物の全部（スクロールして初めて出る物を含む）                         | ③ Snapshot after capture scripts |
 | ① が崩れる・真っ白になる時（ページの JavaScript がビューアの中でうまく動かない）に、ページが持っていた物 | ② か ③                           |
