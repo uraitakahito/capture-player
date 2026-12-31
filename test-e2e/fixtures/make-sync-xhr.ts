@@ -54,8 +54,10 @@ const guardPage = (
   const show = (t) => { document.getElementById("part").textContent = t; };
   const send = (url) => { const x = new XMLHttpRequest(); x.open("GET", url, false); x.send(); return x; };
   const statusOnly = (url) => { const x = send(url); show(x.status === 200 ? "loaded:" + x.responseText : "status:" + String(x.status)); };
-  const readerShow = (url) => { const x = send(url); const t = x.responseText; show(x.status === 200 ? "loaded:" + t : "status:" + String(x.status)); };
-  const reader = (url) => { const x = send(url); void x.responseText; };
+  // wombat は、取り損ねた同期の XHR の中身を読むと例外を投げる（jQuery は受け止める）
+  const read = (x) => { try { return x.responseText; } catch (e) { return ""; } };
+  const readerShow = (url) => { const x = send(url); const t = read(x); show(x.status === 200 ? "loaded:" + t : "status:" + String(x.status)); };
+  const reader = (url) => { read(send(url)); };
   const changing = () => "/poll.txt?n=" + String(Math.floor(performance.timeOrigin));
   ${script}
 </script></body></html>`;
