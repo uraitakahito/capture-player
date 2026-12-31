@@ -61,13 +61,14 @@ only ① and ②.
 
 ## What each one is
 
-|                         | ① the document                                                                                | ② Snapshot after load                                                                   | ③ Snapshot after capture scripts                                                 |
-| ----------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| What it is              | The page **rebuilt** from the recorded responses                                              | A **copy** of the page as the browser held it once it had settled, before any scrolling | A **copy** of the page as the browser held it after the capture scripts          |
-| Time in the list        | When the capture started                                                                      | When the copy was made                                                                  | When the copy was made                                                           |
-| The page's JavaScript   | **Runs** in your browser. Videos, menus and carousels move                                    | **Does not run.** BrowserHive took the scripts out when it made the copy                | **Does not run**                                                                 |
-| Images below the fold   | Shown if the capture recorded them (the capture scripts usually make the page load them)      | Often **missing**, if the page loads images only when they scroll into view             | Shown, once the capture scripts scrolled them into view                          |
-| Can differ from capture | Yes. It is put together again each time you open it, so it is not always what the page showed | The HTML is as copied. Your browser draws it with the recorded images and styles        | The HTML is as copied. Your browser draws it with the recorded images and styles |
+|                                               | ① the document                                                                                | ② Snapshot after load                                                                   | ③ Snapshot after capture scripts                                                 |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| What it is                                    | The page **rebuilt** from the recorded responses                                              | A **copy** of the page as the browser held it once it had settled, before any scrolling | A **copy** of the page as the browser held it after the capture scripts          |
+| Time in the list                              | When the capture started                                                                      | When the copy was made                                                                  | When the copy was made                                                           |
+| The page's JavaScript                         | **Runs** in your browser. Videos, menus and carousels move                                    | **Does not run.** BrowserHive took the scripts out when it made the copy                | **Does not run**                                                                 |
+| Ordinary images                               | Shown                                                                                         | Shown                                                                                   | Shown                                                                            |
+| Images that load only when you scroll to them | Shown if the capture recorded them                                                            | Often **missing**                                                                       | Shown, once the capture scripts have scrolled the page                           |
+| Can differ from capture                       | Yes. It is put together again each time you open it, so it is not always what the page showed | The HTML is as copied. Your browser draws it with the recorded images and styles        | The HTML is as copied. Your browser draws it with the recorded images and styles |
 
 The thumbnails in the list are the screenshots BrowserHive took at ② and ③
 (the document uses the one from ②). A screenshot shows only the top of the
@@ -76,7 +77,7 @@ when the pages below differ.
 
 ## An example: images that load on scroll
 
-Many pages load an image only when you scroll to it. Until then, the page holds
+Some pages load an image only when you scroll to it. Until then, the page holds
 an empty placeholder. ② is copied before anything scrolls, so those images are
 still placeholders in it. ③ is copied after the autoscroll capture script has
 scrolled the whole page, so they are there.
