@@ -192,13 +192,25 @@ metadata の `document-record` は、どれも同じ WARC の子の文書の res
 
 本文を残さなかった行は、前からある `truncated-document.wacz` の `redirect-target` の行で見る。
 
-## 同期の XHR で読む部品（`sync-xhr.wacz`・t-xm8s）
+## 同期の XHR で読む部品（`sync-xhr.wacz`・t-xm8s、`sync-xhr-guards.wacz`・CAPTURE-615）
 
 `sync-xhr.test.ts` が使う。`node test-e2e/fixtures/make-sync-xhr.ts` が手で組む WACZ（組み方は `download.wacz` と同じで、
-どちらも `pack-wacz.ts` を使う）。`http://fixture.test/` のページが、同期の XHR で `/part.txt` を読んで差し込む。読み方は
-jQuery の `$.ajax({ async: false })` と同じ（送った後に `readyState` が 4 なら `responseText` を必ず読む）。本物では
-https://www.ana.co.jp/group/ が、この形の読み方で読み直しを起こし、読み直した後にヘッダーとフッターを出す
-（2026-12-24 に確かめた）。status だけを見てやめるページでは、読み直しは起きない。
+どちらも `pack-wacz.ts` を使う）。`sync-xhr.wacz` では、`http://fixture.test/` のページが、同期の XHR で `/part.txt` を読んで
+差し込む。読み方は jQuery の `$.ajax({ async: false })` と同じ（送った後に `readyState` が 4 なら `responseText` を必ず読む）。
+
+`sync-xhr-guards.wacz` は、読み方の違うページを 1 つずつ持つ。どのページも `#part` に結果を書く（読めたら `loaded:<中身>`、
+状態が 200 でなければ `status:<番号>`）。「読み込み」は再生の枠が読み込まれた数（1 は読み直し無し）。
+`/poll.txt?n=` の値はページの実の時刻（`performance.timeOrigin`）で、読み込みごとに必ず変わる。wabac は query の違う記録
+`/poll.txt?n=1` に寄せて 200 で答えるが、取り置きは URL で探すので見つからない。
+
+| ページ          | 読み方                                                         | 何を見るか                                        |
+| --------------- | -------------------------------------------------------------- | ------------------------------------------------- |
+| `/status`       | 状態の番号だけを見る（200 でなければ中身を読まない）           | `loaded:part`・読み込み 2                         |
+| `/race`         | 中身を読む `/a.txt` の 800 ms 後に、状態だけを見る `/part.txt` | `loaded:part`・読み込み 3（取り合いで欠けた形）   |
+| `/missing`      | 記録に無い `/nothing.txt` を、中身を読んでから状態で見る       | `status:404`・読み込み 1（取り置かない）          |
+| `/ignored`      | 送るが結果を読まない                                           | 読み込み 1（読み直さない）                        |
+| `/count-reader` | 読み込みごとに変わる `/poll.txt?n=` を中身で読む               | 読み込み 5（4 度で止まる）。30 秒空けると数え直す |
+| `/count-status` | 同じく変わる URL を状態だけで見る                              | `status:404`・読み込み 5（直しで増える読み直し）  |
 
 ## ページのスクリプトが見た言語（`language*.wacz`・CAPTURE-585）
 

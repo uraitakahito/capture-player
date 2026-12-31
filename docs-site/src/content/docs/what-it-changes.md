@@ -269,13 +269,37 @@ completes, a page that waits for it to complete (jQuery's
 does not happen, and the parts stay missing. capture-player sends it, as upstream did
 up to 3.10.7: its own server answers 404, and the reload follows.
 
-A page that looks only at the status of the failed request, and never reads the
-response, still does not get its parts, in capture-player as in upstream.
+Upstream reloads only when the page reads the response (`response`,
+`responseText` or `responseXML`). capture-player also reloads when the page reads
+the status (`status`); nothing is thrown, and the page sees the 404 as before. A
+page that looks only at the status, and gives up when it is not 200, gets its
+parts in upstream only when another sync request on the page has asked for a
+reload in time. In capture-player it reads them from the archive, with a 200,
+after the reload.
 
-A page can keep reloading when the URL of its sync request changes on every load
-(a timestamp in a query parameter whose name does not start with `_`): the copy
-is looked up by URL, so it is never found. Upstream did the same up to wombat
-3.10.7. jQuery's own `cache: false` parameter (`_`) is not affected.
+The reload has two guards.
+
+- A response that is not a success is not kept. One that is not in the archive
+  (404) is remembered: later loads do not fetch it again, and the sync request
+  ends with capture-player's 404. Upstream keeps it too, so a page that reads the
+  response gets a 200 and the replay's "not found" text after the reload. Other
+  failures are not remembered, as they may not happen again.
+- The page reloads only when that load kept something, and at most 4 times in a
+  row. When the URL of a sync request changes on every load (a timestamp in a
+  query parameter whose name does not start with `_`), the copy is looked up by
+  URL and never found, and upstream can keep reloading. capture-player stops after 4. In return, a page that reads only the status of such a URL is reloaded 4
+  times in capture-player, and not at all in upstream. The count starts again 30
+  seconds after the last reload. jQuery's own `cache: false` parameter (`_`) is
+  not affected.
+
+Some parts still stay missing:
+
+- A page that reads neither the status nor the response, and decides from
+  `readyState` or `onload` alone.
+- A page with 5 or more sync reads in a row, each URL decided by the response
+  before it (the reloads stop at 4).
+- A page whose reloads are more than 30 seconds apart: the count starts again,
+  so the limit does not stop it.
 
 ## Frames with an empty `src` that a page's script moves
 

@@ -1327,10 +1327,10 @@ __metadata:
 
 "@webrecorder/wombat@patch:@webrecorder/wombat@npm%3A3.11.6#./.yarn/patches/@webrecorder-wombat-npm-3.11.6-0157678cea.patch::locator=%40webrecorder%2Fwabac%40workspace%3A.":
   version: 3.11.6
-  resolution: "@webrecorder/wombat@patch:@webrecorder/wombat@npm%3A3.11.6#./.yarn/patches/@webrecorder-wombat-npm-3.11.6-0157678cea.patch::version=3.11.6&hash=b2c5d3&locator=%40webrecorder%2Fwabac%40workspace%3A."
+  resolution: "@webrecorder/wombat@patch:@webrecorder/wombat@npm%3A3.11.6#./.yarn/patches/@webrecorder-wombat-npm-3.11.6-0157678cea.patch::version=3.11.6&hash=24a3ff&locator=%40webrecorder%2Fwabac%40workspace%3A."
   dependencies:
     warcio: "npm:^2.4.12"
-  checksum: 10c0/346f660258ae2d59852272d26bbbc1f240d134d0e07678c4ab7dfeb410d228a1a77be953e66bfcab15a83ecd66206bd799be736c691b48922aeef5d5b419f90f
+  checksum: 10c0/4719621a145739c00e8f0776848ef98898ca25e2924f80fdff1bcd1082b6bc15d5832ccace530b50e6601fb45baab5dc926269637676b62a043641e080f5070a
   languageName: node
   linkType: hard
 

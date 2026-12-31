@@ -1,19 +1,159 @@
+diff --git a/src/syncxhr.js b/src/syncxhr.js
+index 3ec1122a075d9fbcaf2c77d5cf8b324b249494ef..4116b788645d7a3057139ef9f40ec5ccb13f526a 100644
+--- a/src/syncxhr.js
++++ b/src/syncxhr.js
+@@ -1,3 +1,11 @@
++// capture-player: the guards added for a sync XHR that the page reads only by `status` (CAPTURE-615). A page
++// reloads only while the reloads in a row stay under this number, and the count starts again after this long
++// without a reload. The count is kept apart from the cached responses (`__wb_xhr_data:`), so that clearing them
++// when the storage is full does not clear it. The time is the real one: wombat sets `Date` back to the capture
++// time on every load.
++const CAPTURE_PLAYER_RELOAD_LIMIT = 4;
++const CAPTURE_PLAYER_RELOAD_RESET_MS = 30000;
++
+ export class SyncXHRCache {
+   constructor(wombat, orig_url, args, headers) {
+     this.syncXHRCachePending = wombat.syncXHRCachePending;
+@@ -33,6 +41,8 @@ export class SyncXHRCache {
+     }
+     this.store.setItem('__wb_xhr_data:url:' + this.key, hash);
+     this.syncXHRCachePending.delete(this.key);
++    // capture-player: this load cached something, so reloading can change what the page gets (CAPTURE-615)
++    this.wombat.syncXHRStored = true;
+   }
+ 
+   getFromStorage() {
+@@ -54,6 +64,24 @@ export class SyncXHRCache {
+       'X-Pywb-Requested-With': 'XMLHttpRequest'
+     };
+     const resp = await fetch(url, { method, headers });
++    // capture-player: a response that is not a success is not cached (CAPTURE-615). Cached, it was answered with
++    // 200 and its body after the reload. A 404 (not in the archive) is remembered, so the next loads let the sync
++    // request end with the server's 404 without fetching it again. Other failures are not remembered: they may not
++    // happen again.
++    if (!resp.ok) {
++      if (resp.status === 404 && this.store) {
++        try {
++          this.store.setItem('__wb_xhr_data:none:' + this.key, '1');
++        } catch (e) {
++          console.log(e);
++        }
++      }
++      this.syncXHRCachePending.delete(this.key);
++      if (this.wombat.syncXHRReloadNeeded && !this.syncXHRCachePending.size) {
++        this.reload();
++      }
++      return;
++    }
+     const blob = await resp.blob();
+ 
+     // use etag if available
+@@ -101,10 +129,51 @@ export class SyncXHRCache {
+     }
+ 
+     if (this.wombat.syncXHRReloadNeeded && !this.syncXHRCachePending.size) {
+-      this.win.location.href = this.reload_url;
++      this.reload();
+     }
+   }
+ 
++  // capture-player: the one way to reload (CAPTURE-615). Reload once per document, only if this load cached
++  // something, and only while the reloads in a row stay under CAPTURE_PLAYER_RELOAD_LIMIT. Without the limit, a
++  // page whose sync URL changes on every load (never found in the cache) reloads without end.
++  reload() {
++    const wombat = this.wombat;
++    if (wombat.syncXHRReloading || !wombat.syncXHRStored) {
++      return;
++    }
++    wombat.syncXHRReloading = true;
++    const key = '__wb_xhr_reloads:' + this.reload_url;
++    const perf = this.win.performance;
++    const now = perf.timeOrigin + perf.now();
++    let count = 0;
++    if (this.store) {
++      try {
++        const last = JSON.parse(this.store.getItem(key) || 'null');
++        if (last && now - last.at < CAPTURE_PLAYER_RELOAD_RESET_MS) {
++          count = last.count;
++        }
++      } catch (e) {
++        console.log(e);
++      }
++    }
++    if (count >= CAPTURE_PLAYER_RELOAD_LIMIT) {
++      console.warn(
++        'wombat.js: not reloading for a sync XHR again: ' + count + ' reloads in a row'
++      );
++      return;
++    }
++    if (this.store) {
++      try {
++        this.store.setItem(key, JSON.stringify({ count: count + 1, at: now }));
++      } catch (e) {
++        // the count could not be kept, so the limit could not stop the next load: do not reload
++        console.log(e);
++        return;
++      }
++    }
++    this.win.location.href = this.reload_url;
++  }
++
+   addCacheOverride(xhr) {
+     const dataUri = this.getFromStorage();
+     if (dataUri) {
+@@ -113,6 +182,10 @@ export class SyncXHRCache {
+       return true;
+     }
+ 
++    // capture-player: not in the archive (see fetchToBlob): no fetch, no reload (CAPTURE-615)
++    if (this.store && this.store.getItem('__wb_xhr_data:none:' + this.key)) {
++      return false;
++    }
+     this.syncXHRCachePending.add(this.key);
+     this.fetchPromise = this.fetchToBlob().catch(e => console.log(e));
+     this.throwNeeded = true;
+@@ -126,7 +199,15 @@ export class SyncXHRCache {
+     await this.fetchPromise;
+ 
+     if (!this.syncXHRCachePending.size) {
+-      this.win.location.href = this.reload_url;
++      this.reload();
++    }
++  }
++
++  // capture-player: like reloadIfNeeded, but does not throw: the page reading `status` still sees the server's
++  // 404, and after the reload the cached 200 (CAPTURE-615)
++  scheduleReload() {
++    if (this.throwNeeded) {
++      this.finishCacheAndReload().catch(e => console.log(e));
+     }
+   }
+ 
 diff --git a/src/wombat.js b/src/wombat.js
-index 6c68fadd1745424fe2267dec6a2539c01fa0d8b2..b04433fda8789cffc62dc41f32fdfa606f418fae 100755
+index 6c68fadd1745424fe2267dec6a2539c01fa0d8b2..035c14e218f2e04bcc1dcc12608a01be1af560ae 100755
 --- a/src/wombat.js
 +++ b/src/wombat.js
-@@ -4928,7 +4928,9 @@ Wombat.prototype.initHTTPOverrides = function() {
+@@ -4928,7 +4928,18 @@ Wombat.prototype.initHTTPOverrides = function() {
            xhrResponseOverride(this, 'response');
            xhrResponseOverride(this, 'responseText');
            xhrResponseOverride(this, 'responseXML');
 -          return;
++          // capture-player: reading `status` also asks for the reload (CAPTURE-615). A page that reads only the
++          // status (`if (xhr.status !== 200) give up`) never read the response, so it was reloaded only when another
++          // sync XHR on the page happened to ask for it in time.
++          const origStatusGetter = wombat.getOrigGetter(this, 'status');
++          const xhrObj = this;
++          wombat.defProp(this, 'status', undefined, function() {
++            sync_xhr.scheduleReload();
++            return origStatusGetter.call(xhrObj);
++          });
 +          // capture-player: removed `return;` (added in wombat 3.10.8), so that a sync XHR is sent and ends with
 +          // the server's 404, as in 3.10.7. With the `return` it stays at readyState 1, so code such as jQuery's
 +          // $.ajax({ async: false }) never reads the response, and that read is what triggers the reload (t-xm8s).
          }
        }
  
-@@ -5648,6 +5650,12 @@ Wombat.prototype.initIframeWombat = function(iframe) {
+@@ -5648,6 +5659,12 @@ Wombat.prototype.initIframeWombat = function(iframe) {
  
    var src = iframe.src;
    //var src = this.wb_getAttribute.call(iframe, 'src');

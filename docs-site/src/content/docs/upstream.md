@@ -98,22 +98,25 @@ opens an issue when there is a newer version.
      that line conflicts: make the patch again for the new version
      (`corepack yarn patch @webrecorder/wombat`, then `patch-commit -s`), and
      write its path as `#./.yarn/patches/…`, not `#~/…`, or the install in
-     `upstream/replayweb.page/` cannot find it. The patch makes two changes:
-     it removes the `return;` that stops a sync XHR (t-xm8s), and it treats an
+     `upstream/replayweb.page/` cannot find it. The patch makes three changes:
+     it removes the `return;` that stops a sync XHR (t-xm8s); it treats an
      iframe whose `src` attribute is the empty string as blank in
-     `initIframeWombat` (CAPTURE-578). `corepack yarn patch` without a flag
-     gives the package without either change, so a `patch-commit -s` after
-     editing one place drops the other. For the same version, run
+     `initIframeWombat` (CAPTURE-578); and it reloads also when a page reads the
+     `status` of a sync XHR, does not keep a response that is not a success, and
+     stops after 4 reloads in a row (syncxhr.js and wombat.js in wombat,
+     CAPTURE-615). `corepack yarn patch` without a flag gives the package
+     without any of them, so a `patch-commit -s` after editing one place drops
+     the others. For the same version, run
      `corepack yarn patch @webrecorder/wombat@npm:<version>`, apply the current
      patch file in the folder it gives with `patch -p1`, then edit (`-u` is
      meant to apply the current changes, but on 2026-12-26 it did not; if you
      use it, check that the wombat source in that folder holds every
      `capture-player:` change). On a new version, make the changes
      that do not apply by hand. After `patch-commit -s`, check that the patch
-     file holds a hunk for every change. Carry both into the new version, or drop
+     file holds a hunk for every change. Carry all three into the new version, or drop
      one when upstream has made the same change (and drop its check in
      `scripts/build-viewer.sh` with it). `scripts/build-viewer.sh` stops when the
-     built `sw.js` does not hold both changes.
+     built `sw.js` does not hold all three changes.
 5. Compare a build without capture-player's changes byte for byte with
    `index.html` and `ui.js` of that `replaywebpage` version on npm, and with
    `dist/sw.js` of that `@webrecorder/wabac` version (they were the same for
