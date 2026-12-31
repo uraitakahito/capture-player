@@ -103,7 +103,7 @@ opens an issue when there is a newer version.
      iframe whose `src` attribute is the empty string as blank in
      `initIframeWombat` (CAPTURE-578); and it reloads also when a page reads the
      `status` of a sync XHR, does not keep a response that is not a success, and
-     stops after 4 reloads in a row (`src/syncxhr.js` and `src/wombat.js`,
+     stops after 4 reloads in a row (syncxhr.js and wombat.js in wombat,
      CAPTURE-615). `corepack yarn patch` without a flag gives the package
      without any of them, so a `patch-commit -s` after editing one place drops
      the others. For the same version, run
