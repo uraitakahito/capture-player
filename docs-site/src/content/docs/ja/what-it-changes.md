@@ -58,7 +58,7 @@ BrowserHive のスナップショットは、枠を BrowserHive がその枠を�
 
 ## Archive Info
 
-Archive Info に BrowserHive の欄があります。すべての本文を残したか、何を残さなかったか、文書、スナップショット、viewport、署名の方針、BrowserHive のバージョンとブラウザ、BrowserHive WACZ Profile へのリンク、WebRTC の通信は止めないという知らせです。
+Archive Info に BrowserHive の欄があります。全ての本文を残したか、何を残さなかったか、文書、スナップショット、viewport、署名の方針、BrowserHive のバージョンとブラウザ、BrowserHive WACZ Profile へのリンク、WebRTC の通信は止めないという知らせです。
 
 ## 記録した乱数
 
