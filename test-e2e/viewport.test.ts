@@ -2,8 +2,8 @@
 // /viewport/* を、手元の BrowserHive v31.1.0 で 1280×800・DPR 1 などで撮った物）。
 //
 // ページはどれも、窓に合わせて選んだ絵の名前を描いた SVG（/viewport/img/<名前>.svg）を求める。記録に在るのは撮った窓が
-// 求めた版だけ。撮った時の窓で再生すれば、見る人の窓が何でも、記録に在る版を求める。見せ方を「いまの窓」にすると、
-// 見る人の窓の版を求める（対照）。名前は試験に書き込む（capture-fixtures の表を写さない）。
+// 求めた絵の候補だけ。撮った時の窓で再生すれば、見る人の窓が何でも、記録に在る絵の候補を求める。見せ方を「いまの窓」にすると、
+// 見る人の窓に合う絵の候補を求める（対照）。名前は試験に書き込む（capture-fixtures の表を写さない）。
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Browser, Frame, Page } from "puppeteer-core";
@@ -174,21 +174,24 @@ describe("撮った時の窓（既定）", () => {
     WINDOWS.flatMap((win) =>
       Object.entries(CAPTURED).map(([name, images]) => [win.label, name, win, images] as const),
     ),
-  )("%s の窓で %s は、撮った時の窓の版だけを求める", async (_label, name, win, images) => {
-    const url = `${HOST}/viewport/${name}`;
-    const { page, documentLoads } = await open(
-      sourceOf(`viewport-${name}`),
-      url,
-      TS[`viewport-${name}`]!,
-      win,
-    );
-    const seen = await seenIn(await frameOf(page, url), images.length);
-    expect(seen.images).toEqual(images);
-    // 先に環境を訊けたので、文書は 1 度だけ読む
-    expect(documentLoads()).toBe(1);
-    await barText(page, /^Capture window 1280×800 · DPR 1 — scaled to \d+%/);
-    await page.browserContext().close();
-  });
+  )(
+    "%s の窓で %s は、撮った時の窓に合う絵の候補だけを求める",
+    async (_label, name, win, images) => {
+      const url = `${HOST}/viewport/${name}`;
+      const { page, documentLoads } = await open(
+        sourceOf(`viewport-${name}`),
+        url,
+        TS[`viewport-${name}`]!,
+        win,
+      );
+      const seen = await seenIn(await frameOf(page, url), images.length);
+      expect(seen.images).toEqual(images);
+      // 先に環境を訊けたので、文書は 1 度だけ読む
+      expect(documentLoads()).toBe(1);
+      await barText(page, /^Capture window 1280×800 · DPR 1 — scaled to \d+%/);
+      await page.browserContext().close();
+    },
+  );
 
   it("枠の中の窓は撮った時の値（1512×982・DPR 2 の窓で、1280×800・DPR 1・1dppx）", async () => {
     const url = `${HOST}/viewport/picture-width`;
@@ -239,7 +242,7 @@ describe("撮った時の窓（既定）", () => {
 });
 
 describe("切り替え", () => {
-  it("「Use my window」は見る人の窓で開き直し、DPR 2 の窓の版を求める。JS が読む DPR は撮った時のまま（対照）", async () => {
+  it("「Use my window」は見る人の窓で開き直し、DPR 2 の窓に合う絵の候補を求める。JS が読む DPR は撮った時のまま（対照）", async () => {
     const url = `${HOST}/viewport/picture-width`;
     const { page } = await open(
       sourceOf("viewport-picture-width"),
@@ -253,7 +256,7 @@ describe("切り替え", () => {
     const seen = await waitFor(async () => {
       const s = await seenIn(await frameOf(page, url), 1).catch(() => undefined);
       return s?.images.includes("width-xl-2x") ? s : undefined;
-    }, "いまの窓の版");
+    }, "いまの窓に合う絵の候補");
     expect(seen.res1).toBe(false);
     expect(seen.dpr).toBe(1);
     await press(page, "Use capture window");

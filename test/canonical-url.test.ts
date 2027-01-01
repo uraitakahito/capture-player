@@ -13,7 +13,7 @@ const vectors = JSON.parse(
 ) as Vectors;
 
 describe("canonicalUrl（合本の URL の正規化）", () => {
-  it("試験の例は形の版 1 で、例を持つ", () => {
+  it("試験の例は形のバージョン 1 で、例を持つ", () => {
     expect(vectors.version).toBe(1);
     expect(vectors.cases.length).toBeGreaterThan(0);
   });

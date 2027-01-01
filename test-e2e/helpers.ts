@@ -12,7 +12,7 @@ const FIXTURES = join(ROOT, "test-e2e", "fixtures");
 
 const CHROME_VERSION = "156.0.8078.47";
 
-/** CHROME_PATH か、puppeteer の置き場の Chrome for Testing（版を固定） */
+/** CHROME_PATH か、puppeteer の置き場の Chrome for Testing（バージョンを固定） */
 export const chromePath = (): string => {
   const fromEnv = process.env["CHROME_PATH"];
   if (fromEnv) return fromEnv;

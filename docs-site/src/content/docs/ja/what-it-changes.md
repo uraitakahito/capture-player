@@ -58,7 +58,7 @@ BrowserHive のスナップショットは、枠を BrowserHive がその枠を�
 
 ## Archive Info
 
-Archive Info に BrowserHive の欄があります。すべての本文を残したか、何を残さなかったか、文書、スナップショット、viewport、署名の方針、BrowserHive の版とブラウザ、BrowserHive WACZ Profile へのリンク、WebRTC の通信は止めないという知らせです。
+Archive Info に BrowserHive の欄があります。すべての本文を残したか、何を残さなかったか、文書、スナップショット、viewport、署名の方針、BrowserHive のバージョンとブラウザ、BrowserHive WACZ Profile へのリンク、WebRTC の通信は止めないという知らせです。
 
 ## 記録した乱数
 
@@ -75,7 +75,7 @@ capture-player は BrowserHive のページを、撮った時の窓で出しま�
 capture-player は、再生の枠を撮った時の窓の大きさにし、枠の DPR が撮った時と同じになるよう CSS の `zoom` を置き、見る人の窓に収まるよう枠を縮め、ページのスクリプトには撮った時の `devicePixelRatio` を読ませます（上流は、アーカイブが言わないときはいつも 2 を返します）。枠の上の帯がそう知らせ、ボタンが 2 つあります。
 
 - **Actual size** — 同じ枠を縮めずに出し、スクロールで見ます。
-- **Use my window** — 上流と同じに、枠を窓いっぱいにします。ページは見る人の窓の版を求め、それはアーカイブに無いことがあります。スクリプトは撮った時の `devicePixelRatio` を読むままです。
+- **Use my window** — 上流と同じに、枠を窓いっぱいにします。ページは見る人の窓に合う絵の候補を求め、それはアーカイブに無いことがあります。スクリプトは撮った時の `devicePixelRatio` を読むままです。
 
 窓を記録していないアーカイブは、上流と同じに再生します。
 

@@ -7,7 +7,7 @@
 // - __HELPER_PROXY__ を空にする（Google Drive の公開の確かめで、外の Webrecorder の worker を呼ばない）。
 // - __GDRIVE_API__ を空にする（googledrive:// の入力で apis.google.com の script を読まない。2026-12-25・CAPTURE-242）。
 //   capture-player は Google Drive に対応しない。gdrive.ts が、空の時は対応していない事を出す。
-// - capture-player の版とソースの URL を入れる（About の AGPL §13 の表示）。GIT_TAG が無ければ main を指す。
+// - capture-player のバージョンとソースの URL を入れる（About の AGPL §13 の表示）。GIT_TAG が無ければ main を指す。
 const webpack = require("webpack");
 const configs = require("./webpack.config.js");
 

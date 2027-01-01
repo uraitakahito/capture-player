@@ -50,7 +50,7 @@ const open = async (): Promise<{ page: Page; blocked: string[] }> => {
 
 /**
  * 移った枠（再生の URL が `/http://fixture.test/child?frame=<名>` で終わる）の #mark の字。まだ無ければ undefined。
- * 再生の URL の修飾子（`mp_`・`if_`）は直しの正しさと関わらず、上流の版で替わりうるので見ない
+ * 再生の URL の修飾子（`mp_`・`if_`）は直しの正しさと関わらず、上流のバージョンで替わりうるので見ない
  */
 const childMark = async (page: Page, name: string): Promise<string | null | undefined> => {
   const frame = page

@@ -128,7 +128,7 @@ class Replay extends LitElement {
 
   // 枠は about:blank で先に置き、zoom と大きさが枠の中の窓に効いてから（描画の 2 フレームの後）頁の URL を渡す。
   // 作ったばかりの枠に直に URL を渡すと、頁は zoom の効く前の窓（幅が zoom 倍・DPR が画面のまま）で読み始め、
-  // その窓の版を一度求める（Chrome 156 で実測）
+  // その窓に合う絵の候補を一度求める（Chrome 156 で実測）
   @state()
   private frameReadyFor: string | null = null;
 

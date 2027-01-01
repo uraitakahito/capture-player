@@ -35,8 +35,8 @@ describe("parsePagesJson（合本の pages.json の形 v1）", () => {
   it.each([
     ["JSON でない", "{"],
     ["object でない", "[]"],
-    ["版が 1 でない", JSON.stringify({ version: 2, pages: [] })],
-    ["版が無い", JSON.stringify({ pages: [] })],
+    ["バージョンが 1 でない", JSON.stringify({ version: 2, pages: [] })],
+    ["バージョンが無い", JSON.stringify({ pages: [] })],
     ["pages が配列でない", JSON.stringify({ version: 1, pages: {} })],
     [
       "行に id が無い",

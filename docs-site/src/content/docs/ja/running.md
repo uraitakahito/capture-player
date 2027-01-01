@@ -32,14 +32,14 @@ image の中では、443 を開くために root で起き、開いた後に `no
 
 ## 配る物
 
-| path                                   | 何か                                                 |
-| -------------------------------------- | ---------------------------------------------------- |
-| `/wacz/<鍵>`                           | 保管庫の `<S3_BUCKET_URL>/<鍵>`                      |
-| `/q/<置き場>/pages`                    | 合本のページの問い。合本の `pages.json` から答えます |
-| `/`・`/index.html`・`/ui.js`・`/sw.js` | ビューア                                             |
-| `/__version`                           | capture-player のタグと revision、上流の版の JSON    |
-| `/SOURCE.txt`                          | この build のソースの在処（AGPL-3.0 の §13）         |
-| `/LICENSE`                             | ライセンスの文                                       |
+| path                                   | 何か                                                      |
+| -------------------------------------- | --------------------------------------------------------- |
+| `/wacz/<鍵>`                           | 保管庫の `<S3_BUCKET_URL>/<鍵>`                           |
+| `/q/<置き場>/pages`                    | 合本のページの問い。合本の `pages.json` から答えます      |
+| `/`・`/index.html`・`/ui.js`・`/sw.js` | ビューア                                                  |
+| `/__version`                           | capture-player のタグと revision、上流のバージョンの JSON |
+| `/SOURCE.txt`                          | この build のソースの在処（AGPL-3.0 の §13）              |
+| `/LICENSE`                             | ライセンスの文                                            |
 
 ほかは 404 です。ビューアのファイルの一覧は [`src/static.ts`](https://github.com/uraitakahito/capture-player/blob/main/src/static.ts) にあります。
 
@@ -53,4 +53,4 @@ docker build --build-arg GIT_TAG=$(git describe --tags --abbrev=0) \
 docker run --rm -p 8080:8080 -e S3_BUCKET_URL=http://store.example:8333/browserhive capture-player
 ```
 
-`GIT_TAG` と `GIT_REV` は `/__version`・`/SOURCE.txt`・About に入り、About のソースのリンクはタグを指します。渡さないと、版は `unknown`、revision は `dev`、ソースのリンクは `main` になります。Web Capture では、[capture-ledger](https://github.com/uraitakahito/capture-ledger) の compose が submodule から image を建て、2 つを渡します。
+`GIT_TAG` と `GIT_REV` は `/__version`・`/SOURCE.txt`・About に入り、About のソースのリンクはタグを指します。渡さないと、バージョンは `unknown`、revision は `dev`、ソースのリンクは `main` になります。Web Capture では、[capture-ledger](https://github.com/uraitakahito/capture-ledger) の compose が submodule から image を建て、2 つを渡します。

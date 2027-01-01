@@ -33,7 +33,7 @@ describe("Google Drive", () => {
       });
       await page.goto(`${origin}/?source=${encodeURIComponent("googledrive://test-file-id")}`);
       const NOTICE = "Opening an archive from Google Drive is not supported in this viewer.";
-      // 知らせが出るか、外への要求が出るまで待つ（前の版では知らせが出ず、apis.google.com を引く）
+      // 知らせが出るか、外への要求が出るまで待つ（前のバージョンでは知らせが出ず、apis.google.com を引く）
       await waitFor(
         async () =>
           outside.length > 0 || (await deepText(page)).includes(NOTICE) ? true : undefined,

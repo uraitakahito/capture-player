@@ -10,7 +10,7 @@
 //   判じ方も、その file に在る (試験は test/audit-upstream.test.ts)。
 // - 除外は yarn の旗 (--ignore・--exclude) でなく、除外の表で照らす。--ignore は npm の勧告の番号しか
 //   受けず (GHSA では外れない。番号は勧告が直されると変わる)、--exclude は package の名ごと外すので、
-//   同じ名の配る側の版も見えなくなる。
+//   同じ名の配る側のバージョンも見えなくなる。
 // - 非推奨 (deprecated) の知らせは見ない (--no-deprecations)。見るのは勧告だけ。
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";

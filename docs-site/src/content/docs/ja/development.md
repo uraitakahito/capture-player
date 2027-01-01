@@ -16,7 +16,7 @@ description: capture-player の repo の置き場、ビューアの build、検�
 | `test-e2e/`                                      | build したビューアを headless の Chrome で開く試験。BrowserHive WACZ は `test-e2e/fixtures/`                                                                                       |
 | `docs-site/`                                     | このサイト（Astro と Starlight）                                                                                                                                                   |
 
-## Node の版は 2 つ
+## Node のバージョンは 2 つ
 
 server と検査は Node 26 で動きます（`.nvmrc`）。ビューアは Node 22〜24 で build します。上流の ReplayWeb.page の `engines` が `node <25` だからです。上流の 2 つの repo は、それぞれ自分の yarn と lockfile で入れ、pnpm の workspace には入れません。
 
