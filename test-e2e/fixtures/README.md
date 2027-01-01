@@ -3,14 +3,14 @@
 最初の表の見本は、BrowserHive が dev の一式（capture-fixtures のページ）で撮った WACZ を 2026-11-12 に保管庫から読んだ物と、
 それを替えた物。後ろの節（合本・乱数の記録・撮った時の窓）の見本は、撮り方と日が違うので、由来を節ごとに書く。
 
-| ファイル                         | 元                                                                                                                                                                                                                                                                                          | 何を見るか                                                        |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `snapshots.wacz`                 | `409d7ff3-…_e895a212-….wacz`（`/plain-html`）                                                                                                                                                                                                                                               | 写しの 2 行（after-load・after-behaviors）                        |
-| `signed-der.wacz`                | `snapshots.wacz` の `datapackage-digest.json` を、wacz-signer v0.9.0 の DER の署名に替えた物                                                                                                                                                                                                | DER の署名を照合できる                                            |
-| `signed-tampered.wacz`           | `signed-der.wacz` の署名の 11 バイト目の 1 ビットを反転                                                                                                                                                                                                                                     | 照合に落ち、invalid に数える                                      |
-| `truncated-document.wacz`        | `c1208b32-…__e2e.wacz`（BrowserHive の e2e。文書が `WARC-Truncated: length`・本文 0 バイト）                                                                                                                                                                                                | 本文を残さなかった文書の帯                                        |
-| `no-browserhive.wacz`            | `snapshots.wacz` の `datapackage.json` から `browserhive:capture` だけを抜いた物                                                                                                                                                                                                            | BrowserHive の欄が出ない（BrowserHive WACZ でない WACZ の代わり） |
-| `snapshots-capture-scripts.wacz` | `snapshots.wacz` の時点の名 `after-behaviors` を `after-capture-scripts` に、名乗る版を WACZ Profile 1.30.0・WARC Profile 1.8.0 に替えた作り物（`node test-e2e/fixtures/derive-capture-scripts.ts` で作る。替えたレコードの長さと digest、索引、resources の hash は計り直す。CAPTURE-506） | 新しい名の写しの行も同じ題「Snapshot after capture scripts」      |
+| ファイル                         | 元                                                                                                                                                                                                                                                                                                  | 何を見るか                                                        |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `snapshots.wacz`                 | `409d7ff3-…_e895a212-….wacz`（`/plain-html`）                                                                                                                                                                                                                                                       | 写しの 2 行（after-load・after-behaviors）                        |
+| `signed-der.wacz`                | `snapshots.wacz` の `datapackage-digest.json` を、wacz-signer v0.9.0 の DER の署名に替えた物                                                                                                                                                                                                        | DER の署名を照合できる                                            |
+| `signed-tampered.wacz`           | `signed-der.wacz` の署名の 11 バイト目の 1 ビットを反転                                                                                                                                                                                                                                             | 照合に落ち、invalid に数える                                      |
+| `truncated-document.wacz`        | `c1208b32-…__e2e.wacz`（BrowserHive の e2e。文書が `WARC-Truncated: length`・本文 0 バイト）                                                                                                                                                                                                        | 本文を残さなかった文書の帯                                        |
+| `no-browserhive.wacz`            | `snapshots.wacz` の `datapackage.json` から `browserhive:capture` だけを抜いた物                                                                                                                                                                                                                    | BrowserHive の欄が出ない（BrowserHive WACZ でない WACZ の代わり） |
+| `snapshots-capture-scripts.wacz` | `snapshots.wacz` の時点の名 `after-behaviors` を `after-capture-scripts` に、名乗るバージョンを WACZ Profile 1.30.0・WARC Profile 1.8.0 に替えた作り物（`node test-e2e/fixtures/derive-capture-scripts.ts` で作る。替えたレコードの長さと digest、索引、resources の hash は計り直す。CAPTURE-506） | 新しい名の写しの行も同じ題「Snapshot after capture scripts」      |
 
 署名の証明書は、試験のためだけに `wacz-signer init --domain signer.example.invalid` で作った自己署名の CA の物。
 
@@ -87,9 +87,9 @@ WACZ Profile 1.26.0）。2026-11-14 に保管庫から写した（撮ったの�
 
 ## 撮った時の窓（`viewport-*.wacz`・`bucket/viewport/`・CAPTURE-422）
 
-`viewport.test.ts` が使う。capture-fixtures v0.37.0 の `/viewport/*`（窓の幅・高さ・DPR で絵の版を選ぶページ。どの絵も自分の名前を
+`viewport.test.ts` が使う。capture-fixtures v0.37.0 の `/viewport/*`（窓の幅・高さ・DPR で絵の候補を選ぶページ。どの絵も自分の名前を
 描いた SVG）を、手元で起こした capture-fixtures（`127.0.0.1:19461`）と、手元の BrowserHive（v31.1.0 のタグから build した写し。
-`datapackage.json` の版は `31.1.0+local`。ループバックを撮れるように 1 行だけ替えた。Chrome for Testing 156）で、2026-11-14 12:00 UTC
+`datapackage.json` のバージョンは `31.1.0+local`。ループバックを撮れるように 1 行だけ替えた。Chrome for Testing 156）で、2026-11-14 12:00 UTC
 頃に 1 本ずつ撮った物。保管庫もコンテナも使っていない。ページは `http://127.0.0.1:19461/viewport/...`。
 
 | ファイル                       | 撮り方                                                                 | 記録に在る絵       |
@@ -137,7 +137,7 @@ WACZ Profile 1.26.0）。2026-11-14 に保管庫から写した（撮ったの�
 ## 子フレームの写し（`frame-snapshots*.wacz`・`bucket/frame-snapshots/`・CAPTURE-147）
 
 `frame-snapshots.test.ts` が使う。capture-fixtures v0.38.0 のページを、手元で起こした capture-fixtures（v0.38.0 のタグから build・
-`127.0.0.1:19471`）と、手元の BrowserHive（v31.2.0 のタグから build した写し。`datapackage.json` の版は `31.2.0+local`。
+`127.0.0.1:19471`）と、手元の BrowserHive（v31.2.0 のタグから build した写し。`datapackage.json` のバージョンは `31.2.0+local`。
 ループバックを撮れるように 1 行だけ替えた。Chrome for Testing 156）で、2026-11-14 20:47〜20:52 UTC に 1 本ずつ撮った物。
 保管庫もコンテナも使っていない。ページは `http://127.0.0.1:19471/...`。どれも 1280×800・DPR [1]・WACZ Profile 1.27.0。
 

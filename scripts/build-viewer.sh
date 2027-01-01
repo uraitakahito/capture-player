@@ -27,7 +27,7 @@ corepack yarn install --immutable
 corepack yarn build
 # wombat への patch（.yarn/patches/）が、build した物に入ったかを見る。直しは 3 か所: 同期の XHR を送らない
 # `return;` を外す（t-xm8s）・src の属性が空の字の iframe を空の枠と判じる（CAPTURE-578）・同期の XHR の `status` を
-# 読んでも読み直し、記録に無い物を取り置かず、続けての読み直しを 4 度までにする（CAPTURE-615）。上流の新しい版で
+# 読んでも読み直し、記録に無い物を取り置かず、続けての読み直しを 4 度までにする（CAPTURE-615）。上流の新しいバージョンで
 # patch を作り直す時に 1 か所を落とすと、ここで止まる。wombat は sw.js の中に、縮めずに文字列として入る（改行は \n
 # の 2 字）。
 if ! grep -qF 'capture-player: removed `return;` (added in wombat 3.10.8)' dist/sw.js ||

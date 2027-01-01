@@ -60,7 +60,7 @@ describe("upstream/ の audit の判じ方", () => {
     expect(judge("upstream/wabac.js", found(SEMVER), accepted).problems).toHaveLength(1);
   });
 
-  it("同じ勧告でも、除外に無い版が出たら誤り", () => {
+  it("同じ勧告でも、除外に無いバージョンが出たら誤り", () => {
     const both = advisory(
       "semver",
       "GHSA-rfgr-cjwv-66j6",
@@ -69,10 +69,10 @@ describe("upstream/ の audit の判じ方", () => {
     );
     const result = judge(DIR, found(both), accepted);
     expect(result.problems).toHaveLength(1);
-    expect(result.problems[0]).toContain("除外に在る版は 7.7.4");
+    expect(result.problems[0]).toContain("除外に在るバージョンは 7.7.4");
   });
 
-  it("同じ勧告と版でも、除外に無い親が引いていたら誤り", () => {
+  it("同じ勧告とバージョンでも、除外に無い親が引いていたら誤り", () => {
     const other = advisory(
       "semver",
       "GHSA-rfgr-cjwv-66j6",
@@ -84,7 +84,7 @@ describe("upstream/ の audit の判じ方", () => {
     expect(result.problems[0]).toContain("引いている親は electron-updater・@webrecorder/wabac");
   });
 
-  it("除外の版・親が、報告より多くても誤り (もう無い版・親を表に残さない)", () => {
+  it("除外のバージョン・親が、報告より多くても誤り (もう無いバージョン・親を表に残さない)", () => {
     const [entry] = accepted;
     if (entry === undefined) throw new Error("試験の除外が無い");
     const moreVersions = [{ ...entry, versions: ["7.7.4", "7.7.3"] }];
@@ -122,7 +122,7 @@ describe("upstream/ の audit の判じ方", () => {
     ).toHaveLength(1);
   });
 
-  it("除外の 1 つずつに、版・親・訳・外す条件が書いてあり、directory は見る物で、組は重ならない", () => {
+  it("除外の 1 つずつに、バージョン・親・訳・外す条件が書いてあり、directory は見る物で、組は重ならない", () => {
     const keys = new Set<string>();
     for (const entry of ACCEPTED) {
       expect(DIRS, entry.name).toContain(entry.dir);

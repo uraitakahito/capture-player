@@ -761,7 +761,7 @@ export class MultiWACZ
   }
 
   // capture-player: 2026-12-25 に足した。索引をもう読んだ WACZ（初めの照らしが読めずに落ちた後に索引を読んだ物・前の
-  // 版で索引を読んだ合本）は、照らし（verify）が索引の待つ hash を書いても、loadIndex が indexType で戻り、loadCDX・
+  // バージョンで索引を読んだ合本）は、照らし（verify）が索引の待つ hash を書いても、loadIndex が indexType で戻り、loadCDX・
   // loadIDX はもう走らない。待つ hash が在り、まだ照らしていない索引を、ここでまるごと読んで計る。計らないと、
   // 照らす手の無い記録が Validation の「not checked yet」に残り続ける（CAPTURE-590）
   async hashLoadedIndexes(waczname: string) {
@@ -818,7 +818,7 @@ export class MultiWACZ
 
     // capture-player: 2026-12-24 に足した。pagesQueryUrl の在る合本は WACZ ごとの取り込みをしない（addNewWACZ）ので、
     // 署名を何も照らしていなかった。その WACZ の索引を引く時に、まだ照らしていなければ照らす（verifyOnce）。
-    // 索引を前に読んだ WACZ（indexType が残る。前の版で開いた合本など）も照らすので、indexType の前に置く（CAPTURE-69）
+    // 索引を前に読んだ WACZ（indexType が残る。前のバージョンで開いた合本など）も照らすので、indexType の前に置く（CAPTURE-69）
     if (this.pagesQueryUrl) {
       await this.verifyOnce(waczname);
     }

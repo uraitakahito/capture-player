@@ -5,11 +5,11 @@
 //
 // - 直せず、配る物に届かない勧告だけを、下の ACCEPTED に置く。**足すなら、なぜ・いつ外すかを一緒に書くこと**
 //   (pnpm-workspace.yaml の auditConfig と同じ決まり)。直せる物は、置かずに直す
-//   (lockfile の中の版で足りるなら `corepack yarn dedupe <名>`)。
-// - 除外は、勧告 (GHSA)・package・版・引いている親の 4 つが、報告と同じ時だけ効く。報告の版・親が
-//   表より多くても少なくても誤りにする。多ければ、同じ名の配る側の版を隠しかねない。少なければ、
-//   もう無い版・親が表に残る。
-// - ACCEPTED に在るのに、もう出ない勧告も誤りにする。除外の訳は「この版が、この親の下に在る」ことなので、
+//   (lockfile の中のバージョンで足りるなら `corepack yarn dedupe <名>`)。
+// - 除外は、勧告 (GHSA)・package・バージョン・引いている親の 4 つが、報告と同じ時だけ効く。報告のバージョン・親が
+//   表より多くても少なくても誤りにする。多ければ、同じ名の配る側のバージョンを隠しかねない。少なければ、
+//   もう無いバージョン・親が表に残る。
+// - ACCEPTED に在るのに、もう出ない勧告も誤りにする。除外の訳は「このバージョンが、この親の下に在る」ことなので、
 //   出なくなった除外を残すと、後で同じ勧告が別の所に出た時に、確かめずに隠してしまう。
 // - yarn が勧告の報告を返さずに終わった時・出力を読めなかった時は、誤りにする (「勧告なし」と読まない)。
 //   通信の失敗を緑と読むと、見張りが黙って止まる。この repo の Dependabot security updates は無効にしてある
@@ -34,7 +34,7 @@ export const ACCEPTED = [
       "読み込むのは src/electron-replay-app.ts (Electron 版の main) だけで、capture-player は browser の束 " +
       "(webpack.capture-player.cjs の ui.js) しか build しない。",
     until:
-      "electron-updater が semver ^7.8.6 に届く版を出し、上流の取り込みで lockfile がそれに上がった時 " +
+      "electron-updater が semver ^7.8.6 に届くバージョンを出し、上流の取り込みで lockfile がそれに上がった時 " +
       "(その時は、この検査が「もう出ない」と言う)。",
   },
 ];
@@ -111,10 +111,10 @@ export function judge(dir, run, acceptedAll) {
       continue;
     }
     used.add(entry);
-    // 報告の版・親が、表と同じ集まりか (多くても少なくても誤り)
+    // 報告のバージョン・親が、表と同じ集まりか (多くても少なくても誤り)
     if (!sameSet(advisory.versions, entry.versions)) {
       problems.push(
-        `${label}: 除外に在る版は ${entry.versions.join("・")}。違う版が届くかを確かめ、表を合わせること`,
+        `${label}: 除外に在るバージョンは ${entry.versions.join("・")}。違うバージョンが届くかを確かめ、表を合わせること`,
       );
     } else if (!sameSet(advisory.parents, entry.via)) {
       problems.push(

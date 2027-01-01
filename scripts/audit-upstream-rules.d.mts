@@ -7,9 +7,9 @@ export interface Accepted {
   ghsa: string;
   /** package の名 */
   name: string;
-  /** 届かないと確かめた版 (報告の Tree Versions と同じ集まり) */
+  /** 届かないと確かめたバージョン (報告の Tree Versions と同じ集まり) */
   versions: string[];
-  /** その版を引いている親 (報告の Dependents の名と同じ集まり) */
+  /** そのバージョンを引いている親 (報告の Dependents の名と同じ集まり) */
   via: string[];
   /** なぜ直せず、届かないか */
   why: string;

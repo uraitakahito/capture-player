@@ -47,7 +47,7 @@ describe("写しの時点の題", () => {
   });
 
   // 時点の名は WACZ Profile 1.30.0 から after-capture-scripts（それより前は after-behaviors。上の snapshots.wacz）。
-  // 見本は snapshots.wacz の時点の名と名乗る版だけを替えた物（fixtures/derive-capture-scripts.ts）
+  // 見本は snapshots.wacz の時点の名と名乗るバージョンだけを替えた物（fixtures/derive-capture-scripts.ts）
   it("WACZ Profile 1.30.0 の名（after-capture-scripts）の写しの行も、同じ題になる", async () => {
     const page = await open("snapshots-capture-scripts", "view=pages");
     const text = await waitFor(async () => {

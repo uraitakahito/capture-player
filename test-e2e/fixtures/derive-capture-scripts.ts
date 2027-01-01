@@ -4,10 +4,10 @@
 //
 // capture scripts の後の時点の名は、BrowserHive WACZ Profile 1.30.0（WARC Profile 1.8.0）から after-behaviors でなく
 // after-capture-scripts。新しい名の本物を撮れるようになる前に、新しい名の WACZ を開く試験を書くため、時点の名と
-// 名乗る版だけを替えた物を作る:
+// 名乗るバージョンだけを替えた物を作る:
 // - 時点の名: pages.jsonl・datapackage.json・accessibility/axtree.jsonl・索引の字と、WARC のレコードの見出し
 //   （WARC-Target-URI）と metadata の本文（snapshot: の欄）
-// - 名乗る版: datapackage.json の conformsTo を WACZ Profile 1.30.0 に、warcinfo の conformsTo を WARC Profile 1.8.0 に
+// - 名乗るバージョン: datapackage.json の conformsTo を WACZ Profile 1.30.0 に、warcinfo の conformsTo を WARC Profile 1.8.0 に
 // 本文を替えたレコードは Content-Length と WARC-Block-Digest を計り直し、索引の offset と length も WARC に合わせる。
 // datapackage.json の resources の hash と bytes、datapackage-digest.json も計り直す（作り物だが、中の数は合う）。
 //
@@ -84,7 +84,7 @@ const membersOf = (warc: Buffer): Buffer[] => {
   return members;
 };
 
-/** レコード 1 つの時点の名と版を替える。替えなければ undefined */
+/** レコード 1 つの時点の名とバージョンを替える。替えなければ undefined */
 const rewriteRecord = (record: Buffer): Buffer | undefined => {
   const split = record.indexOf("\r\n\r\n");
   const head = record.subarray(0, split).toString("latin1");
@@ -186,7 +186,7 @@ const changed = new Map<string, Buffer>([
   ],
 ]);
 
-// datapackage.json: 時点の名と版を替え、替えたエントリの hash と bytes を計り直す
+// datapackage.json: 時点の名とバージョンを替え、替えたエントリの hash と bytes を計り直す
 const pkgText = swap(
   swap(content(entryOf("datapackage.json")).toString("utf8"), OLD, NEW, "datapackage.json"),
   WACZ_PROFILE[0],

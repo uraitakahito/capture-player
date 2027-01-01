@@ -237,7 +237,7 @@ describe("/q/ が読む pages.json", () => {
     await send(viewer.base, `/q/${c}/pages`);
     await send(viewer.base, `/q/${a}/pages`);
     await send(viewer.base, `/q/${b}/pages`);
-    // url は /bucket/org/acme/crawls/3f2a/r<版>/pages.json
+    // url は /bucket/org/acme/crawls/3f2a/r<バージョン>/pages.json
     const reads = store.requests.map((seen) => seen.url.split("/")[6]);
     expect(reads).toEqual([a, b, c, b].map((dir) => dir.split("/")[4]));
   });
@@ -258,7 +258,7 @@ describe("/q/ が読む pages.json", () => {
 
   it.each([
     ["JSON でない", "{"],
-    ["版が 1 でない", JSON.stringify({ version: 2, pages: [] })],
+    ["バージョンが 1 でない", JSON.stringify({ version: 2, pages: [] })],
     ["行の形が違う", JSON.stringify({ version: 1, pages: [{ id: 1 }] })],
   ])("pages.json が%s物なら 502", async (_, body) => {
     const dir = freshDir();

@@ -14,7 +14,7 @@ Web Capture は、どのアーカイブにも 2 つのビューアへのリン�
 - [replayweb-player](https://github.com/uraitakahito/replayweb-player) は、**改変していない** ReplayWeb.page を配ります。アーカイブが ReplayWeb.page でそのまま再生できるかを見るための物です。
 - capture-player は、改変した物を配ります。BrowserHive WACZ が WACZ 1.1.1 に足した物（スナップショット、節目のスクリーンショット、撮った時の窓、記録した乱数、Archive Info の欄）を見せます。
 
-配り方は同じです。capture-player の server は replayweb-player から写しました。上流の版も同じにしてあるので、2 つのリンクの見え方の差は capture-player の直しから来ていて、版の差ではありません。
+配り方は同じです。capture-player の server は replayweb-player から写しました。上流のバージョンも同じにしてあるので、2 つのリンクの見え方の差は capture-player の直しから来ていて、バージョンの差ではありません。
 
 ## 次に読むページ
 
@@ -22,7 +22,7 @@ Web Capture は、どのアーカイブにも 2 つのビューアへのリン�
 - [上流から変えたこと](what-it-changes/) — capture-player が上流と違う所の全部。
 - [動かす](running/) — server の環境変数・port・配る物。
 - [開発](development/) — repo の置き場、ビューアの build、検査。
-- [上流への追随](upstream/) — ReplayWeb.page や wabac.js の新しい版を取り込む手順。
+- [上流への追随](upstream/) — ReplayWeb.page や wabac.js の新しいバージョンを取り込む手順。
 
 ## ライセンス
 

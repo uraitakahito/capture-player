@@ -45,7 +45,7 @@ BrowserHive は、ブラウザでページを開き、ブラウザが受け取�
 <figcaption>1 回の取り込み。① の時刻は取り込みの始まり、② ③ の時刻はそれぞれを保存した時。</figcaption>
 </figure>
 
-Capture scripts は、取り込みを頼む側が付けて、BrowserHive がページの中で走らせるスクリプトです（例えば、下までスクロールする autoscroll）。決まりの上の名は、BrowserHive WACZ Profile 1.30.0 から `after-capture-scripts`、それより前の版では `after-behaviors` です。どちらも「Snapshot after capture scripts」と出ます。capture scripts を走らせなかった取り込みには ③ が無く、ページの一覧は ① と ② だけです。
+Capture scripts は、取り込みを頼む側が付けて、BrowserHive がページの中で走らせるスクリプトです（例えば、下までスクロールする autoscroll）。決まりの上の名は、BrowserHive WACZ Profile 1.30.0 から `after-capture-scripts`、それより前のバージョンでは `after-behaviors` です。どちらも「Snapshot after capture scripts」と出ます。capture scripts を走らせなかった取り込みには ③ が無く、ページの一覧は ① と ② だけです。
 
 ## それぞれが何か
 
